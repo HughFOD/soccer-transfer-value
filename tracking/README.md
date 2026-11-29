@@ -8,3 +8,12 @@ After Transfermarkt's next update, re-pull current values and compare: did the "
 than the "fair" group, and the "overvalued" group fall? That is the real test of the model, and the result goes
 on the site's Track record section. Values are euros; `tm_value_nov2026_money` is the published value restated
 to 16 Nov 2026 money at 10% a year.
+
+## Five-league log (29 Nov 2026)
+
+`estimates_2026-11-29.csv` freezes the v20 site for all 2,618 valued players in the Premier League, La Liga,
+Bundesliga, Serie A and Ligue 1: the main estimate (`model_estimate`, out-of-sample; Premier League players
+average the five-league and Premier League-only models), the `stats_view` (underlying numbers only, no
+Transfermarkt history) and the `likely_fee`. `call` uses the same ±25% rule. `stats_call` flags where the stats
+view is at least 50% above (`stats_say_higher`) or a third below (`stats_say_lower`) Transfermarkt: in testing,
+Transfermarkt's next update moved toward such gaps 77% of the time. After the winter update, check both.
