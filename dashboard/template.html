@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Soccer transfer value model | Hugh O'Donnell</title>
-<meta name="description" content="A machine-learning model that predicts Premier League forwards' transfer values from FBref stats and Transfermarkt valuation history.">
+<meta name="description" content="A machine-learning model that estimates the market value of every player in Europe's big five leagues from underlying stats (xG, xA, duels, passing), Transfermarkt valuation history and popularity, with scouting cards and likely transfer fees.">
 <link rel="canonical" href="https://hughod.com/soccer-transfer-value/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d6b46'/%3E%3Crect x='6' y='6' width='20' height='20' rx='2' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 6v20' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -216,6 +216,7 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
     <label for="q" class="muted">Search</label><input id="q" type="search" placeholder="Player or club">
     <select id="lgf" aria-label="Filter by league"><option value="">All leagues</option></select>
     <select id="clubf" aria-label="Filter by club"><option value="">All clubs</option></select>
+    <select id="rolef" aria-label="Filter by position"><option value="">All positions</option><option value="GK">Goalkeepers</option><option value="CB">Centre-backs</option><option value="FB">Full-backs</option><option value="DM">Defensive midfielders</option><option value="CM">Central midfielders</option><option value="AM">Attacking midfielders</option><option value="W">Wingers</option><option value="CF">Centre-forwards</option></select>
     <div class="seg" role="group" aria-label="Filter by role">
       <button data-role="" aria-pressed="true">All</button><button data-role="FW" aria-pressed="false">Forwards</button><button data-role="MF" aria-pressed="false">Midfielders</button><button data-role="DF" aria-pressed="false">Defenders</button><button data-role="GK" aria-pressed="false">Goalkeepers</button>
     </div>
@@ -229,6 +230,18 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
   <h2>Scouting card</h2>
   <p class="muted">Click any player in the table or chart. Percentiles compare him with every player in his role across the five leagues, using up to five seasons of FotMob data (recent seasons count more). Attacking numbers are converted to Premier League terms; defensive counts are adjusted for how much of the ball his team has. Counting stats can't see positioning: a defender who rarely needs to tackle can rank low.</p>
   <div class="card" id="sc"></div>
+  <div class="controls" style="margin-top:18px"><label for="cmpq" class="muted">Compare with</label>
+    <input id="cmpq" list="cmplist" placeholder="Type a player's name" autocomplete="off"><datalist id="cmplist"></datalist>
+    <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button></div>
+  <div id="cmp2"></div>
+</section>
+
+<section id="disagree">
+  <h2>Where the numbers disagree with Transfermarkt</h2>
+  <p class="muted">Players whose underlying numbers point well away from their Transfermarkt value (stats view at least 50% higher, or a third lower), among players with at least 15 matches of data. When the stats view and Transfermarkt disagreed this much in testing, Transfermarkt's next update moved toward the stats 80% of the time. Click a name for his scouting card.</p>
+  <div class="sc-grid"><div><h3 style="margin-bottom:8px">The numbers say worth more</h3><div id="dis_up"></div></div>
+    <div><h3 style="margin-bottom:8px">The numbers say worth less</h3><div id="dis_dn"></div></div></div>
+  <p class="note" style="margin-top:10px">Filtered by the league and position chosen in the price table.</p>
 </section>
 
 <section>
@@ -259,8 +272,10 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
       <p><b>Training.</b> An equal blend of LightGBM, ridge regression and Extra Trees, trained on all 2,618 valued players in the five leagues (league and position flags let it separate them) and scored with cross-validation. The model predicts how far each player's value will move from his previous Transfermarkt valuation, rather than his value from scratch, which anchors established stars where Transfermarkt already has them. With five times the data it uses bigger trees (16 leaves instead of 4–8). For Premier League players the estimate is the average of this model and the earlier Premier League-only model; averaging the two cut their median error from 9.1% (Premier League-only) and 9.4% (five leagues) to 8.5%, and the mean from 13.7% to 13.4%. Repeating each player's previous valuation scores about 18%; the gap is what stats, age, contract and momentum add.</p>
       <p><b>Young players and past seasons.</b> Version 17 priced under-21s with a youth model that also learned from three past summers of Premier League revaluations. With all five leagues the past summers (10,501 player-seasons) no longer help, even for young players (median error 23% → 26% when added), so this version uses one model for everyone. Young players outside the Premier League remain the hardest group: about 26% median error, against 13% for under-21s in the Premier League.</p>
       <p><b>Likely fee.</b> Across 2,211 permanent transfers since 2021 involving these players, what a club paid depended mostly on who was buying. Premier League buyers paid above Transfermarkt's value at the time: about 1.25× for players worth €10–30m and 1.17× above €30m (more for cheap and young players). Clubs elsewhere paid about Transfermarkt's value or a little less. The Likely fee column applies the fitted multiple (value, age, time at the club, selling league) to each player's current Transfermarkt value, assuming a Premier League buyer; hover a fee for the range that half of real deals fell inside. For players over €30m a flat multiple is as accurate as the fitted one (both typically about 25% off), so treat the fee as a guide, not a quote. It can't see contract length at the time of past deals, which is a big lever in real negotiations.</p>
-      <p><b>Underlying metrics (stats view and scouting cards).</b> Up to five seasons per player from FotMob: xG, xA, xG on target, shots, chances and big chances created, dribbles, passes, long balls, tackles, interceptions, clearances, blocks, recoveries, possession won high up, goalkeepers' goals prevented, plus team xG for and against and possession. Rates pool the seasons (this season counts most) and shrink toward the role average so a few good games can't produce an elite number. Attacking output is converted to Premier League terms with factors learned from 285 players who changed league: the same player produces about 27% more xG + xA per 90 in the Bundesliga, 24% more in Ligue 1, 7% more in La Liga and 2% more in Serie A. Defensive counts are possession-adjusted, because a defender on a team that has the ball 65% of the time gets fewer chances to tackle. A two-step projection predicts next season's xG + xA per 90 (R² 0.78 out of sample, against 0.66 for "same as last season"), and an ageing curve says how output typically changes at each age. Together these cut the stats view's median error from 31.5% to 29.5% (Premier League 23.9% → 22.4%). It is a real signal: where the stats view sat more than 50% away from a player's previous Transfermarkt value, Transfermarkt's next update moved toward it 77% of the time (871 players).</p>
-      <p><b>Tested and left out.</b> The deep metrics don't improve the main estimate, which leans on Transfermarkt's own history (Premier League 8.5% either way), so they power the stats view and scouting cards instead. Using comparable players' values as an input didn't help (they're shown on the cards for context). FBref's passing, chance-creation, possession and defending tables were collected, but their advanced columns are now blank, so FotMob supplies those numbers. Past seasons as extra training rows, transfer-fee and breakout signals, and Opta league-strength scaling were also tested and didn't help. Everything uses the same nested cross-validation.</p>
+      <p><b>Underlying metrics (stats view and scouting cards).</b> Up to five seasons per player from FotMob season data, plus every league match of 2025-26 and 2026-27 (2,325 matches) for the numbers season totals miss: aerial and ground duels won, how often a player is dribbled past, line-breaking passes, passes into the final third, touches in the box and crosses, and goals prevented for every goalkeeper. Also: xG, xA, xG on target, shots, chances and big chances created, dribbles, passes, long balls, tackles, interceptions, clearances, blocks, recoveries, possession won high up, goalkeepers' goals prevented, plus team xG for and against and possession. Rates pool the seasons (this season counts most) and shrink toward the role average so a few good games can't produce an elite number. Attacking output is converted to Premier League terms with factors learned from 285 players who changed league: the same player produces about 27% more xG + xA per 90 in the Bundesliga, 24% more in Ligue 1, 7% more in La Liga and 2% more in Serie A. Defensive counts are possession-adjusted, because a defender on a team that has the ball 65% of the time gets fewer chances to tackle. A two-step projection predicts next season's xG + xA per 90 (R² 0.78 out of sample, against 0.66 for "same as last season"), and an ageing curve says how output typically changes at each age. Match data also adds output adjusted for opponent strength (xG + xA against teams that rarely concede counts for more), consistency (spread of match ratings, share of 7.5+ games), share of matches started, and form over the last five matches. European club competitions (Champions League, Europa League, Conference League) and the 2026 World Cup are tracked separately. Together these cut the stats view's median error from 31.5% to 29.3% (Premier League 23.9% → 22.4%, defenders 27.8%). It is a real signal: where the stats view sat more than 50% away from a player's previous Transfermarkt value, Transfermarkt's next update moved toward it 80% of the time (841 players).</p>
+      <p><b>Popularity.</b> Transfermarkt values follow attention as well as performance. Every player is linked to Wikipedia through Wikidata; the main estimate uses how many language editions have an article on him and his English page views in the 3 and 12 months before his valuation (and their trend). Only months before the valuation date are used, so a transfer saga that drives both views and value can't leak in. Adding it cut the main estimate's median error in every league (overall 12.1% → 11.9%, Premier League 9.1% → 8.8%, single-repeat test).</p>
+      <p><b>Likely ranges.</b> Each estimate has a range meant to contain the true Transfermarkt value 80% of the time. A second model learns how far off the estimate tends to be for players like him (young, few minutes, stale valuation, injured, little-known: wider), and a calibration step sets the scale on held-out players. Hover a Model figure or open a scouting card to see it.</p>
+      <p><b>Tested and left out.</b> Match stats and European / World Cup minutes don't improve the main estimate (it leans on Transfermarkt's own history, which already reflects them), so they power the stats view and scouting cards instead. Using comparable players' values as an input didn't help (they're shown on the cards for context). FBref's passing, chance-creation, possession and defending tables were collected, but their advanced columns are now blank, so FotMob supplies those numbers. Past seasons as extra training rows, transfer-fee and breakout signals, and Opta league-strength scaling were also tested and didn't help. Everything uses the same nested cross-validation.</p>
     </div>
     <div class="prose">
       <p><b>Limits.</b></p>
@@ -345,7 +360,7 @@ const COLS = [
   ["pos_group", "Pos", "l", p => ({FW:"FW", MF:"MF", DF:"DF", GK:"GK"})[p.pos_group]],
   ["age", "Age", "", p => p.age.toFixed(1)],
   ["market_value_eur", "Transfermarkt", "", p => eur(p.market_value_eur)],
-  ["pred_full", "Model", "", p => eur(p.pred_full)],
+  ["pred_full", "Model", "", p => p.range_lo ? `<span title="Likely range ${eur(p.range_lo)} – ${eur(p.range_hi)}">${eur(p.pred_full)}</span>` : eur(p.pred_full)],
   ["gap_pct", "Gap", "", p => `<span class="pill ${cls(p.gap_pct)}">${pct(p.gap_pct)}</span>`],
   ["fee_mid", "Likely fee", "", p => `<span title="Likely range ${eur(p.fee_lo)} – ${eur(p.fee_hi)}">${eur(p.fee_mid)}</span>`],
   ["pred_stats", "Stats view", "", p => eur(p.pred_stats)],
@@ -369,8 +384,8 @@ function fillClubs(){ const lf = $("#lgf").value; const cs = [...new Set(P.filte
 fillClubs();
 document.querySelectorAll(".nplayers").forEach(e => e.textContent = P.length.toLocaleString());
 function renderTable(){
-  const q = $("#q").value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), cf = $("#clubf").value, lf = $("#lgf").value;
-  let rows = P.map((p, i) => [p, i]).filter(([p]) => (!q || (p.name + " " + p.club).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)) && (!cf || p.club === cf) && (!lf || p.league === lf) && (!roleF || p.pos_group === roleF));
+  const q = $("#q").value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""), cf = $("#clubf").value, lf = $("#lgf").value, rf = $("#rolef").value;
+  let rows = P.map((p, i) => [p, i]).filter(([p]) => (!q || (p.name + " " + p.club).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(q)) && (!cf || p.club === cf) && (!lf || p.league === lf) && (!roleF || p.pos_group === roleF) && (!rf || p.role === rf));
   rows.sort((a, b) => { const x = a[0][sortKey], y = b[0][sortKey]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
   $("#tbl tbody").innerHTML = rows.map(([p, i]) => `<tr data-i="${i}">` + COLS.map(c => `<td class="${c[2]}">${c[3](p)}</td>`).join("") + "</tr>").join("");
   $("#count").textContent = rows.length + " players";
@@ -379,6 +394,7 @@ $("#tbl thead").addEventListener("click", e => { const th = e.target.closest("th
 $("#tbl thead").addEventListener("keydown", e => { if (e.key === "Enter") e.target.click(); });
 $("#q").addEventListener("input", renderTable); $("#clubf").addEventListener("change", renderTable);
 $("#lgf").addEventListener("change", () => { fillClubs(); renderTable(); });
+$("#rolef").addEventListener("change", renderTable);
 document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { roleF = b.dataset.role; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderTable(); }));
 renderTable();
 
@@ -392,12 +408,16 @@ const MET = {npxg:["Non-penalty xG", "u_npxg", 2], xa:["Expected assists (xA)", 
   passes:["Accurate passes", "u_passes", 0], long_balls:["Accurate long balls", "u_long_balls", 1], tackles:["Tackles", "u_tackles", 1],
   interceptions:["Interceptions", "u_interceptions", 1], clearances:["Clearances", "u_clearances", 1], blocks:["Blocks", "u_blocks", 1],
   recoveries:["Ball recoveries", "u_recoveries", 1], def_contrib:["Defensive actions", "u_def_contrib", 1], press_wins:["Possession won in final third", "u_press_wins", 1],
-  goals_prevented90:["Goals prevented (vs xG on target faced)", "u_goals_prevented90", 2], rating:["FotMob match rating", "u_rating", 2, ""]};
+  goals_prevented90:["Goals prevented (season data)", "u_goals_prevented90", 2], rating:["FotMob match rating", "u_rating", 2, ""],
+  m_touches_box:["Touches in the box", "u_m_touches_box", 1], m_final_third:["Passes into final third", "u_m_final_third", 1], m_line_breaking:["Line-breaking passes", "u_m_line_breaking", 1],
+  m_crosses:["Accurate crosses", "u_m_crosses", 1], m_aerials_won:["Aerial duels won", "u_m_aerials_won", 1], m_aerial_pct:["Aerial duel success", "u_m_aerial_pct", 0, "%"],
+  m_ground_duel_pct:["Ground duel success", "u_m_ground_duel_pct", 0, "%"], m_dribbled_past:["Rarely dribbled past", "u_m_dribbled_past", 2, "per90low"],
+  m_pass_pct:["Pass completion", "u_m_pass_pct", 0, "%"], m_long_ball_pct:["Long-ball accuracy", "u_m_long_ball_pct", 0, "%"], m_gk_prevented90:["Goals prevented (every match)", "u_m_gk_prevented90", 2]};
 const PCOL = DATA.deep ? Object.fromEntries(DATA.deep.pct_cols.map((c, j) => [c.slice(2), j])) : {};
 function pctRow(p, k){
   const j = PCOL[k], v = j == null ? null : p.pct[j]; if (v == null) return "";
   const m = MET[k] || [k], raw = m[1] ? p[m[1]] : null;
-  const rv = raw == null ? "" : m[3] === "" ? raw.toFixed(m[2]) : raw.toFixed(m[2]) + " per 90";
+  const rv = raw == null ? "" : m[3] === "%" ? Math.round(raw * 100) + "%" : m[3] === "" ? raw.toFixed(m[2]) : m[3] === "per90low" ? "dribbled past " + raw.toFixed(m[2]) + " times per 90" : raw.toFixed(m[2]) + " per 90";
   const col = v >= .8 ? "var(--green)" : v <= .25 ? "var(--red)" : "var(--mid)";
   return `<div class="pct"><span>${m[0]}<small>${rv}</small></span><span class="t"><i style="width:${Math.max(3, v * 100)}%;background:${col}"></i></span><span class="n">${Math.round(v * 100)}</span></div>`;
 }
@@ -425,17 +445,56 @@ function showCard(i, scroll){
   $("#sc").innerHTML = `<div class="sc-head"><div><div class="sc-name">${p.name}</div><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position} · ${p.age.toFixed(1)} yrs</div></div>
     <div class="sc-sub">Role score <b style="font-size:22px;color:var(--ink)">${p.role_score == null ? "–" : Math.round(p.role_score * 100)}</b> / 100 among ${ROLE_NAME[p.role]}</div></div>
     <div class="sc-nums"><div><div class="v">${eur(p.market_value_eur)}</div><div class="l">Transfermarkt</div></div>
-      <div><div class="v">${eur(p.pred_full)}</div><div class="l">Model estimate</div></div>
+      <div><div class="v">${eur(p.pred_full)}</div><div class="l">Model estimate${p.range_lo ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">likely ${eur(p.range_lo)} – ${eur(p.range_hi)}</span>` : ""}</div></div>
       <div><div class="v">${eur(p.pred_stats)}</div><div class="l">Stats view ${gap == null ? "" : `<span class="pill ${cls(gap)}">${pct(gap)}</span>`}</div></div>
       <div><div class="v">${eur(p.fee_mid)}</div><div class="l">Likely fee</div></div></div>
     <div class="sc-grid"><div><h3 style="margin-bottom:10px">What he's judged on as ${/^[aeiou]/.test(ROLE_NAME[p.role]) ? "an" : "a"} ${ROLE_NAME[p.role].replace(/s$/, "")}</h3>${keys.map(k => pctRow(p, k)).join("")}
       ${extra.length ? `<h3 style="margin:18px 0 10px">Also</h3>` + extra.map(k => pctRow(p, k)).join("") : ""}
-      <p class="note" style="margin-top:8px">${p.u_pooled_90s ? Math.round(p.u_pooled_90s) + " weighted matches of data" : ""}${p.team_xg_pm ? ` · team xG ${p.team_xg_pm.toFixed(2)} for, ${p.team_xga_pm.toFixed(2)} against per match` : ""}${p.involvement && p.role !== "GK" ? ` · ${Math.round(p.involvement * 100)}% of his team's xG per match comes from his own xG + xA` : ""}</p></div>
+      <p class="note" style="margin-top:8px">${p.u_pooled_90s ? Math.round(p.u_pooled_90s) + " weighted matches of data" : ""}${p.team_xg_pm ? ` · team xG ${p.team_xg_pm.toFixed(2)} for, ${p.team_xga_pm.toFixed(2)} against per match` : ""}${p.involvement && p.role !== "GK" ? ` · ${Math.round(p.involvement * 100)}% of his team's xG per match comes from his own xG + xA` : ""}</p>
+      <p class="note">${[p.m_form5 ? `Last five league games: rated ${p.m_form5.toFixed(2)} on average` : "", p.m_start_share != null ? `started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games this season` : "",
+        p.eu_minutes > 0 ? `Europe (last two seasons): ${Math.round(p.eu_minutes)} minutes${p.eu_xgxa90 != null && p.role !== "GK" ? `, ${p.eu_xgxa90.toFixed(2)} xG + xA per 90` : ""}` : "no European club football in the last two seasons",
+        p.wc_minutes > 0 ? `2026 World Cup: ${Math.round(p.wc_minutes)} minutes${p.role !== "GK" ? `, ${p.wc_ga} goals + assists` : ""}` : "", p.wiki_langs ? `Wikipedia articles in ${p.wiki_langs} languages` : ""].filter(Boolean).join(" · ")}.</p></div>
       <div><h3 style="margin-bottom:10px">xG + xA per 90, season by season</h3>${seriesSvg(p)}
       <h3 style="margin:18px 0 6px">Most similar ${ROLE_NAME[p.role]}</h3>${(p.similar || []).map(j => `<div class="sim" data-i="${j}"><span><b>${P[j].name}</b> <span class="muted">${P[j].club}, ${P[j].age.toFixed(0)}</span></span><span>${eur(P[j].market_value_eur)}</span></div>`).join("")}
       <p class="note">Closest role-percentile profile and age. Shown for context; not used in the estimates.</p></div></div>`;
   if (scroll) $("#scout").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
 }
+let CUR = 0;
+const _show = showCard;
+showCard = function(i, scroll){ CUR = i; _show(i, scroll); renderCompare(); };
+$("#cmplist").innerHTML = P.map(p => `<option value="${p.name} (${p.club})">`).join("");
+let CMP = null;
+$("#cmpq").addEventListener("change", e => { const v = e.target.value; const j = P.findIndex(p => `${p.name} (${p.club})` === v || p.name === v); CMP = j >= 0 ? j : null; renderCompare(); });
+$("#cmpclear").addEventListener("click", () => { CMP = null; $("#cmpq").value = ""; renderCompare(); });
+function renderCompare(){
+  const el = $("#cmp2"); if (CMP == null || CMP === CUR) { el.innerHTML = ""; return; }
+  const a = P[CUR], b = P[CMP];
+  const keys = [...new Set([...(DATA.deep.role_keys[a.role] || []), ...(DATA.deep.role_keys[b.role] || [])])];
+  const val = (p, k) => { const j = PCOL[k]; return j == null || p.pct[j] == null ? null : p.pct[j]; };
+  const bar = (v, win) => v == null ? '<span class="muted">–</span>' : `<span class="pct" style="grid-template-columns:1fr 2.4em;padding:0"><span class="t"><i style="width:${Math.max(3, v * 100)}%;background:${win ? "var(--green)" : "var(--mid)"}"></i></span><span class="n">${Math.round(v * 100)}</span></span>`;
+  const row = (label, x, y, fmt, higher = true) => { const w = x != null && y != null && x !== y ? ((x > y) === higher ? 0 : 1) : -1;
+    return `<tr style="cursor:default"><td class="l">${label}</td><td${w === 0 ? ' style="font-weight:700"' : ""}>${fmt(x)}</td><td${w === 1 ? ' style="font-weight:700"' : ""}>${fmt(y)}</td></tr>`; };
+  const m = v => v == null ? "–" : eur(v), n2 = v => v == null ? "–" : v.toFixed(2), r100 = v => v == null ? "–" : Math.round(v * 100);
+  el.innerHTML = `<div class="tablewrap" style="max-height:none;margin-top:12px"><table><thead><tr><th class="l">Head to head</th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>
+    ${row("Club", a.club, b.club, v => v, null)}${row("Age", a.age, b.age, v => v.toFixed(1), false)}
+    ${row("Transfermarkt", a.market_value_eur, b.market_value_eur, m)}${row("Model estimate", a.pred_full, b.pred_full, m)}${row("Stats view", a.pred_stats, b.pred_stats, m)}${row("Likely fee", a.fee_mid, b.fee_mid, m)}
+    ${row("Role score", a.role_score, b.role_score, r100)}${row("npxG + xA per 90", a.xgxa, b.xgxa, n2)}${row("Projected next season", a.proj_xgxa90, b.proj_xgxa90, n2)}
+    ${keys.map(k => { const x = val(a, k), y = val(b, k); const w = x != null && y != null && x !== y ? (x > y ? 0 : 1) : -1;
+      return `<tr style="cursor:default"><td class="l">${(MET[k] || [k])[0]} <span class="muted">percentile</span></td><td>${bar(x, w === 0)}</td><td>${bar(y, w === 1)}</td></tr>`; }).join("")}
+    </tbody></table></div><p class="note">Bold / green: better of the two. Percentiles compare each player with his own role.</p>`;
+}
+function renderDisagree(){
+  const lf = $("#lgf").value, rf = $("#rolef").value;
+  const pool = P.map((p, i) => [p, i]).filter(([p]) => p.pred_stats && p.market_value_eur >= 3e6 && (p.u_pooled_90s || 0) >= 15 && (!lf || p.league === lf) && (!rf || p.role === rf));
+  const g = ([p]) => p.pred_stats / p.market_value_eur;
+  const up = pool.filter(x => g(x) >= 1.5).sort((x, y) => g(y) - g(x)).slice(0, 10), dn = pool.filter(x => g(x) <= 2 / 3).sort((x, y) => g(x) - g(y)).slice(0, 10);
+  const li = ([p, i]) => `<div class="sim" data-i="${i}"><span><b>${p.name}</b> <span class="muted">${p.club}, ${p.age.toFixed(0)}</span></span><span>${eur(p.market_value_eur)} → ${eur(p.pred_stats)} <span class="pill ${cls(100 * (g([p]) - 1))}">${pct(100 * (g([p]) - 1))}</span></span></div>`;
+  $("#dis_up").innerHTML = up.map(li).join("") || '<p class="muted">None with these filters.</p>';
+  $("#dis_dn").innerHTML = dn.map(li).join("") || '<p class="muted">None with these filters.</p>';
+}
+$("#disagree").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) showCard(+r.dataset.i, true); });
+["#lgf", "#rolef"].forEach(s => $(s).addEventListener("change", renderDisagree));
+renderDisagree();
 $("#sc").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) showCard(+r.dataset.i, false); });
 $("#tbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) showCard(+tr.dataset.i, true); });
 $("#scatter").addEventListener("click", e => { const c = e.target.closest("circle"); if (c) showCard(+c.dataset.i, true); });
@@ -446,9 +505,15 @@ const NICE = {injured_now:"Injured now", days_out_365:"Days injured, last 12 mon
 const DEEP_NICE = {role_score:"Role score (mean role percentile)", proj_xgxa90:"Projected xG + xA per 90 next season", trend_xgxa90:"xG + xA trend across seasons",
   form_vs_past:"This season vs previous seasons (xG + xA)", age_curve:"Age curve (expected change)", team_xg_pm:"Team xG per match", team_xga_pm:"Team xG against per match",
   team_poss:"Team possession", involvement:"Share of team's xG (own xG + xA)", u_pooled_90s:"Matches of data (weighted)", u_xgxa:"xG + xA per 90 (multi-season)",
-  u_rating:"FotMob rating (multi-season)", u_goals_prevented90:"Goals prevented per 90 (keepers)", u_ball_loss:"Ball losses per touch"};
+  u_rating:"FotMob rating (multi-season)", u_goals_prevented90:"Goals prevented per 90 (keepers)", u_ball_loss:"Ball losses per touch",
+  eu_minutes:"Minutes in European club competitions", eu_xgxa90:"xG + xA per 90 in Europe", eu_rating:"Rating in Europe", eu_ucl:"Played in the Champions League", eu_ucl_cur:"Champions League minutes this season",
+  wc_minutes:"2026 World Cup minutes", wc_ga:"2026 World Cup goals + assists", wc_xgxa90:"2026 World Cup xG + xA per 90", wc_rating:"2026 World Cup rating",
+  m_opp_xgxa90:"xG + xA per 90 adjusted for opponents", m_rating_sd:"Match-rating consistency (spread)", m_big_games:"Share of 7.5+ rated games", m_start_share:"Share of league games started",
+  m_form5:"Form: rating over last five games", m_pooled_90s:"Matches of match-level data", m_gk_prevented_rate:"Goals prevented per xG on target faced",
+  wiki_langs:"Wikipedia language editions", wiki_has_en:"Has an English Wikipedia article", wiki_views_12m:"Wikipedia views (12 months)", wiki_views_3m:"Wikipedia views (3 months)",
+  wiki_trend:"Wikipedia attention trend", wiki_growth_prev:"Wikipedia views vs previous valuation"};
 function niceName(k){ if (NICE[k]) return NICE[k]; if (DEEP_NICE[k]) return DEEP_NICE[k];
-  if (k.startsWith("u_")) return ((MET[k.slice(2)] || [k.slice(2)])[0]) + " per 90";
+  if (k.startsWith("u_")) return ((MET[k.slice(2)] || MET["m_" + k.slice(4)] || [k.slice(2)])[0]) + (/pct$/.test(k) ? "" : " per 90");
   if (k.startsWith("p_")) return ((MET[k.slice(2)] || [k.slice(2)])[0]) + " (role percentile)"; return k; }
 function bars(sel, imp){ const top = imp.slice(0, 12), mx = top[0][1];
   $(sel).innerHTML = top.map(([k, v]) => `<div class="bar"><span>${niceName(k)}</span><span class="t"><i style="width:${v / mx * 100}%"></i></span><span class="n">${(v * 100).toFixed(1)}%</span></div>`).join(""); }

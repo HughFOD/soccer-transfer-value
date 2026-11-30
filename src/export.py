@@ -45,6 +45,14 @@ if V19:
     _pl = (df.league == "GB1").to_numpy() & df["id"].astype(str).isin(pl17).to_numpy()
     oof["blend"][_pl] = 0.5 * oof["blend"][_pl] + 0.5 * np.array([pl17[i] for i in df["id"].astype(str)[_pl]])
     df["model_used"] = np.where(_pl, "full+pl", np.where(df.prev_val.notna(), "full", "level"))
+    if os.environ.get("YOUNG_OOF"):
+        # v21: under-21s outside the Premier League: average with a model trained only on players aged 23 and under
+        # (median error for that group 29.4% -> 28.2%; it hurt everyone else, so it is used for this group only)
+        _yo = df[df.age <= 23]
+        _yd = dict(zip(_yo["id"].astype(str), pd.read_pickle(INTERIM / os.environ["YOUNG_OOF"])["blend"]))
+        _ym = ((df.age <= 21) & (df.league != "GB1")).to_numpy() & df["id"].astype(str).isin(_yd).to_numpy()
+        oof["blend"][_ym] = 0.5 * oof["blend"][_ym] + 0.5 * np.array([_yd[i] for i in df["id"].astype(str)[_ym]])
+        df.loc[_ym, "model_used"] = "full+young"
 else:
     _c, _y, _res = pd.read_pickle(INTERIM / f"aug_eval{TAGS}.pkl")
     _youth_oof = dict(zip(_c["id"].astype(str), _res["E1w0.3"]))
@@ -120,6 +128,11 @@ f = df.loc[fwd].copy()
 f["pred_full"] = np.exp(oof[CHOSEN])
 f["pred_stats"] = np.exp(oof_stats[CHOSEN])
 f["gap_pct"] = 100 * (f.pred_full - f.market_value_eur) / f.market_value_eur
+# v21: likely range for each estimate (src/ranges.py, 80% target coverage, checked by league and age)
+import ranges as R
+_lo, _hi, RANGE_REPORT = R.fit(f, oof[CHOSEN], y)
+print("range coverage:", RANGE_REPORT)
+f["range_lo"], f["range_hi"] = np.exp(_lo), np.exp(_hi)
 cols = ["name", "club", "position", "age", "market_value_eur", "pred_full", "pred_stats", "gap_pct",
         "mv_1y_ago", "mv_peak_1y_ago", "annual_wage_eur", "contract_years_left", "international_caps",
         "min_cur", "min_prev", "prev_season_league", "c_goals", "c_assists", "p_goals", "p_assists",
@@ -127,7 +140,7 @@ cols = ["name", "club", "position", "age", "market_value_eur", "pred_full", "pre
         "starts_cur", "starts_prev", "c_shots", "p_shots", "c_shots_on_target", "p_shots_on_target",
         "years_at_club", "years_since_extension", "senior_intl", "current_intl", "english", "intl_goals",
         "mv_2y_ago", "is_winger", "actual_value_reported", "prev_val", "months_since_prev", "val_12m_before",
-        "peak_before", "mv_date", "model_used", "injured_now", "days_out_season", "youth_caps", "pos_group", "xg_p90", "xa_p90", "def_contrib_p90", "fm_rating", "league"]
+        "peak_before", "mv_date", "model_used", "injured_now", "days_out_season", "youth_caps", "pos_group", "xg_p90", "xa_p90", "def_contrib_p90", "fm_rating", "league", "range_lo", "range_hi"]
 players = f[cols].astype(object).where(f[cols].notna(), None)
 players["age"] = players["age"].map(lambda a: round(a, 1))
 full_feats = list(dict.fromkeys(sum((m["features"] for m in models.values()), [])))   # union for the calculator
@@ -171,7 +184,10 @@ if os.environ.get("DEEP") == "1" and UND.exists():
     players["role"] = ROLE_OF
     show_u = ["u_npxg", "u_xa", "u_xgot_minus_xg", "u_npg", "u_shots", "u_sot", "u_xg_per_shot", "u_chances", "u_bcc", "u_dribbles",
               "u_passes", "u_long_balls", "u_tackles", "u_interceptions", "u_clearances", "u_blocks", "u_recoveries", "u_def_contrib",
-              "u_press_wins", "u_goals_prevented90", "u_rating"]
+              "u_press_wins", "u_goals_prevented90", "u_rating",
+              "u_m_touches_box", "u_m_final_third", "u_m_line_breaking", "u_m_crosses", "u_m_aerials_won", "u_m_aerial_pct",
+              "u_m_ground_duel_pct", "u_m_dribbled_past", "u_m_pass_pct", "u_m_long_ball_pct", "u_m_gk_prevented90",
+              "m_form5", "m_start_share", "eu_minutes", "eu_xgxa90", "wc_minutes", "wc_ga", "wiki_langs"]
     for c in show_u + ["role_score", "proj_xgxa90", "trend_xgxa90", "team_xg_pm", "team_xga_pm", "involvement", "u_pooled_90s"]:
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]
     pcols = sorted({"p_" + k for ks in U.ROLE_KEYS.values() for k in ks} | {"p_npxg", "p_xa", "p_chances", "p_dribbles", "p_passes", "p_tackles", "p_recoveries", "p_press_wins"})
@@ -232,6 +248,7 @@ for g, label in [("FW", "Forwards"), ("MF", "Midfielders"), ("DF", "Defenders"),
                        stats=T.metrics(y[m], oof_stats[CHOSEN][m]), naive_median_ape=round(100 * nv.median(), 1)))
 site = {
     "deep": DEEP_META,
+    "range_report": RANGE_REPORT,
     "meta": {"snapshot": "2026-11-16", "n_players": int(len(f)), "n_training": int(len(df)), "by_pos": by_pos,
              "features_union": full_feats, "logged": "2026-11-20", "youth_age": YOUTH_AGE,
              # walk-forward test (src/aug_eval.py): trained only on earlier summers, predicting a later summer

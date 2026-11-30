@@ -17,6 +17,9 @@ df = T.df
 SUBSET = os.environ.get("SUBSET")            # e.g. "FW,MF": train and score only these position groups
 if SUBSET:
     df = df[df.pos_group.isin(SUBSET.split(","))].reset_index(drop=True)
+AGEMAX = os.environ.get("AGEMAX")             # v21: e.g. "23": a separate model trained and scored on young players only
+if AGEMAX:
+    df = df[df.age <= float(AGEMAX)].reset_index(drop=True)
 X, y = df[feats], np.log(df.market_value_eur.to_numpy())
 # TARGET=change: learn log(value / previous valuation) where a previous valuation exists, then add it back.
 # Players without one fall back to the level model.
@@ -68,7 +71,7 @@ for grp in groups:
 naive = ((df.prev_val - df.market_value_eur).abs() / df.market_value_eur)
 for grp in [g for g in ["FW", "MF", "DF", "GK"] if (df.pos_group == g).any()]:
     print(grp, "naive prev-valuation median APE", round(100 * naive[df.pos_group == grp].median(), 1))
-tag = fs + ("_change" if TARGET == "change" else "") + ("_et" if USE_ET else "") + ("_" + SUBSET.replace(",", "") if SUBSET else "") + ("_" + os.environ["TAG"] if os.environ.get("TAG") else "")
+tag = fs + ("_change" if TARGET == "change" else "") + ("_et" if USE_ET else "") + ("_" + SUBSET.replace(",", "") if SUBSET else "") + ("_u" + AGEMAX if AGEMAX else "") + ("_" + os.environ["TAG"] if os.environ.get("TAG") else "")
 for nm in ["Declan Rice", "William Saliba", "Erling Haaland", "Junior Kroupi", "Florian Wirtz", "Bukayo Saka"]:
     i = np.where(df.name.values == nm)[0]
     if len(i):

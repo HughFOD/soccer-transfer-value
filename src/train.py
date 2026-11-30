@@ -68,6 +68,17 @@ if os.environ.get("DEEP") == "1" and _u.exists():
     df = df.drop(columns=[c for c in DEEP if c in df]).merge(_ud, on="id", how="left")
 DEEP_CORE = [c for c in DEEP if c.startswith(("u_", "role_score", "trend_", "form_vs", "age_curve", "team_", "involvement", "proj_"))]
 
+# v21: popularity (Wikipedia, src/popularity.py) and Europe / World Cup exposure (src/matchstats.py via DEEP)
+POP = []
+if os.environ.get("POP") == "1":
+    import popularity as _pop
+    _pf = _pop.features(df)
+    for _c in _pf:
+        df[_c] = _pf[_c].values
+    POP = list(_pf.columns)
+EUWC = [c for c in DEEP if c.startswith(("eu_", "wc_"))]
+MATCH = [c for c in DEEP if c.startswith(("u_m_", "p_m_", "m_"))]
+
 # v19: league of the current club (only varies when trained on all Big-5 leagues; BIG5=1 dataset)
 LEAGUE = ["lg_ES1", "lg_L1", "lg_IT1", "lg_FR1", "league_gap"]
 for _c in LEAGUE:
@@ -87,6 +98,9 @@ FEATURE_SETS = {
     "stats_deep": PROFILE + CLUB + LEAGUE + STATS + XG + DEF + DEEP,
     "stats_deep_core": PROFILE + CLUB + LEAGUE + ["min_cur", "min_prev", "minutes_share_cur"] + DEEP_CORE,
     "full_deep": PROFILE + CLUB + LEAGUE + STATS + WAGE + HISTORY + INJ + YOUTH + DEEP,
+    "full_pop": PROFILE + CLUB + LEAGUE + STATS + WAGE + HISTORY + INJ + YOUTH + POP,
+    "full_pop_euwc": PROFILE + CLUB + LEAGUE + STATS + WAGE + HISTORY + INJ + YOUTH + POP + EUWC,
+    "full_pop_euwc_match": PROFILE + CLUB + LEAGUE + STATS + WAGE + HISTORY + INJ + YOUTH + POP + EUWC + MATCH,
     "full_inj": PROFILE + CLUB + STATS + WAGE + HISTORY + INJ,
     "full_hist2": PROFILE + CLUB + STATS + WAGE + HISTORY + HIST2,
     "full_jump": PROFILE + CLUB + STATS + WAGE + HISTORY + JUMP,

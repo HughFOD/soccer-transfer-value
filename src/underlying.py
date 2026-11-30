@@ -56,16 +56,17 @@ RATES = ["npxg", "xa", "xgot_minus_xg", "npg", "shots", "sot", "chances", "bcc",
          "tackles", "interceptions", "clearances", "blocks", "recoveries", "def_contrib", "press_wins"]
 ATTACK = {"npxg", "xa", "npg", "shots", "sot", "chances", "bcc"}
 RATIOS = {"xg_per_shot": ("xg", "shots", 0.10, 8)}   # numerator, denominator, prior, pseudo-count
-ROLE_KEYS = {   # what each role is judged on (percentiles averaged into role_score)
-    "CF": ["npxg", "npg", "sot", "xgot_minus_xg", "xa", "xg_per_shot"],
-    "W": ["npxg", "xa", "chances", "dribbles", "bcc", "sot"],
-    "AM": ["xa", "chances", "bcc", "npxg", "dribbles", "passes"],
-    "CM": ["passes", "long_balls", "chances", "xa", "recoveries", "tackles"],
-    "DM": ["tackles", "interceptions", "recoveries", "passes", "long_balls", "def_contrib"],
-    "FB": ["xa", "chances", "tackles", "interceptions", "recoveries", "dribbles"],
-    "CB": ["clearances", "interceptions", "blocks", "def_contrib", "long_balls", "passes"],
-    "GK": ["goals_prevented90", "long_balls", "passes"],
+ROLE_KEYS = {   # what each role is judged on (percentiles averaged into role_score); m_ = match-by-match FotMob data
+    "CF": ["npxg", "npg", "sot", "xgot_minus_xg", "xa", "m_touches_box", "m_aerial_pct"],
+    "W": ["npxg", "xa", "chances", "dribbles", "m_touches_box", "m_final_third", "bcc"],
+    "AM": ["xa", "chances", "bcc", "npxg", "dribbles", "m_line_breaking", "m_final_third"],
+    "CM": ["m_line_breaking", "m_final_third", "chances", "xa", "recoveries", "m_ground_duel_pct", "m_pass_pct"],
+    "DM": ["tackles", "interceptions", "recoveries", "m_line_breaking", "m_ground_duel_pct", "m_dribbled_past", "m_pass_pct"],
+    "FB": ["xa", "chances", "m_crosses", "tackles", "interceptions", "m_ground_duel_pct", "m_dribbled_past"],
+    "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_dribbled_past", "interceptions", "clearances", "m_line_breaking"],
+    "GK": ["m_gk_prevented90", "goals_prevented90", "m_long_ball_pct", "long_balls"],
 }
+LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors"}
 OUTPUT = "xgxa90"   # the composite used for trends, ageing curves and the projection (npxG + xA per 90)
 
 
@@ -234,12 +235,23 @@ def build():
     feats["u_rating"] = ((fmr.fm_rating_s * fmr.w * fmr.n90).groupby(fmr.id).sum() + 6.7 * K) / ((fmr.w * fmr.n90).groupby(fmr.id).sum() + K)
     feats["u_goals_prevented90"] = (g.w * g.fm_goals_prevented.fillna(0)).groupby(g.id).sum() / (g.wn90.groupby(g.id).sum() + K)
 
+    # ---------- match-by-match FotMob features (duels, line-breaking passes, opponent strength, Europe, World Cup)
+    try:
+        import matchstats
+        cur_r = cur.copy()
+        feats = feats.join(matchstats.features(cur_r), how="left")
+    except FileNotFoundError:
+        pass
+
     # ---------- percentiles within role, role score
     feats = feats.join(cur.set_index("id")[["role", "age", "pos_group"]] if "pos_group" in cur else cur.set_index("id")[["role", "age"]])
     pct_cols = [c for c in feats.columns if c.startswith("u_") and c not in ("u_pooled_90s",)]
     enough = feats["u_pooled_90s"] >= 5
     for c in pct_cols:
         feats["p_" + c[2:]] = feats[c].where(enough).groupby(feats["role"]).rank(pct=True)
+    for k in LOWER_IS_BETTER:
+        if "p_" + k in feats:
+            feats["p_" + k] = 1 - feats["p_" + k]
     feats["role_score"] = [np.nanmean([feats.at[i, "p_" + k] for k in ROLE_KEYS[r] if "p_" + k in feats]) if enough[i] else np.nan
                            for i, r in zip(feats.index, feats.role)]
 

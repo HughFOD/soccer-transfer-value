@@ -28,4 +28,9 @@ The scraped inputs live outside the repo. To rebuild, place these in `data/raw/`
   Big-5 passing/GCA/possession/defense/keepersadv for 2023-24 to 2026-27 (advanced columns blank; kept for the
   record) and standard/shooting/misc/playing time for 2023-24 and 2024-25.
 
+- v21 (29-30 Nov 2026): `fotmob_matches.json` - FotMob player stats for every match: five leagues 2025-26 and
+  2026-27 (2,325 matches), Champions/Europa/Conference League 2025-26 and 2026-27 and the 2026 World Cup (887
+  matches); 99,990 player-match rows plus team xG per match. `wiki_pageviews.json` - Transfermarkt id ->
+  Wikidata (P2446) -> English Wikipedia article, number of language editions, monthly page views 2023-01 to 2026-11.
+
 Then run the pipeline in the top-level README. `data/interim/` and `out/` are generated.
