@@ -25,6 +25,8 @@ FS = os.environ.get("FS", "stats_deep")
 REPS = int(os.environ.get("REPEATS", "2"))
 COMPS = os.environ.get("COMPS") == "1"
 df = T.df.copy()
+if os.environ.get("POS"):                      # v22: e.g. POS=GK - a model trained and scored on one position only
+    df = df[df.pos_group == os.environ["POS"]].reset_index(drop=True)
 feats = list(dict.fromkeys(T.FEATURE_SETS[FS] + ["pos_DF", "pos_MF", "pos_GK"]))
 y = np.log(df.market_value_eur.to_numpy())
 ROLE = {"Goalkeeper": "GK", "Centre-Back": "CB", "Left-Back": "FB", "Right-Back": "FB", "Defensive Midfield": "DM",
@@ -75,7 +77,7 @@ def st(m):
     return f"median {100*np.median(a):.1f}  mean {100*a.mean():.1f}  within25 {100*(a<=.25).mean():.1f}  n {m.sum()}"
 
 
-tag = FS + ("_comps" if COMPS else "")
+tag = FS + ("_comps" if COMPS else "") + ("_" + os.environ["POS"] if os.environ.get("POS") else "")
 print("==", tag)
 print("ALL", st(np.ones(len(df), bool)))
 for lg in ["GB1", "ES1", "L1", "IT1", "FR1"]:

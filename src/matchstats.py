@@ -118,6 +118,21 @@ def features(cur):
     gk = dom[dom.is_gk == 1]
     out["u_m_gk_prevented90"] = (gk.w * gk.gk_prevented).groupby(gk.id).sum() / ((gk.w * gk.n90).groupby(gk.id).sum() + K)
     out["m_gk_prevented_rate"] = (gk.w * gk.gk_prevented).groupby(gk.id).sum() / ((gk.w * gk.gk_xgot_faced).groupby(gk.id).sum() + 5)
+    # v22 goalkeepers: shot-stopping against shot difficulty, save rate, workload, claiming, sweeping, punching
+    gk = gk.copy()
+    for k, f in {"saves": "saves", "conceded": "goals_conceded", "sweeps": "keeper_sweeper", "claims": "keeper_high_claim",
+                 "punches": "punches", "passes_acc": "accurate_passes"}.items():
+        gk[k] = gk[f].map(first).astype(float)
+    gw, gn = gk.w, gk.w * gk.n90
+    n90 = gn.groupby(gk.id).sum()
+    xgot = (gw * gk.gk_xgot_faced).groupby(gk.id).sum()
+    out["u_m_gk_prevent_rate"] = (gw * gk.gk_prevented).groupby(gk.id).sum() / (xgot + 10)      # per xG on target faced, shrunk to 0
+    sv = (gw * gk.saves).groupby(gk.id).sum(); cc = (gw * gk.conceded).groupby(gk.id).sum()
+    out["u_m_gk_save_pct"] = (sv + 0.70 * 15) / (sv + cc + 15)
+    out["m_gk_xgot_faced90"] = xgot / (n90 + 1)                                                  # workload (team defence)
+    for k in ("sweeps", "claims", "punches", "passes_acc"):
+        out["u_m_gk_" + k + "90"] = (gw * gk[k]).groupby(gk.id).sum() / (n90 + 3)
+
     # consistency, starts, form
     full = dom[dom.mins >= 45].dropna(subset=["rating"])
     out["m_rating_sd"] = full.groupby("id").rating.std()

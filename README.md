@@ -47,3 +47,12 @@ median APE 9.4% vs 16.3% for "no change". Each estimate on the site has a per-fa
 
 Scripts: `src/allpos.py` (per-position OOF), `src/cmp.py` (feature-set comparison on forwards),
 `src/fotmob.py` (FotMob features), `src/extras.py` (injuries, youth caps), `src/history.py` (past-season snapshots), `src/aug_eval.py` (past-season and walk-forward tests). Prediction log: `tracking/`.
+
+## Weekly refresh
+
+`scrape/fotmob_weekly.js` (run in a fotmob.com tab) and `scrape/fbref_weekly.js` (in an fbref.com tab) download
+`fotmob_weekly.json` / `fbref_weekly.json`; put them in `data/raw/` and run `./refresh.sh`, which merges them
+(`src/merge_weekly.py`), rebuilds the dataset and features, reruns the stats view, main and young-player models
+(nested CV), exports and rebuilds `docs/index.html`. Raw data is not in this repo; the refresh needs the data
+bundle (data/raw plus the frozen v17 files in data/interim). FotMob's match API needs a signed-in token since
+December 2026, so the script reads each match page instead.

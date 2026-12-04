@@ -64,7 +64,7 @@ ROLE_KEYS = {   # what each role is judged on (percentiles averaged into role_sc
     "DM": ["tackles", "interceptions", "recoveries", "m_line_breaking", "m_ground_duel_pct", "m_dribbled_past", "m_pass_pct"],
     "FB": ["xa", "chances", "m_crosses", "tackles", "interceptions", "m_ground_duel_pct", "m_dribbled_past"],
     "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_dribbled_past", "interceptions", "clearances", "m_line_breaking"],
-    "GK": ["m_gk_prevented90", "goals_prevented90", "m_long_ball_pct", "long_balls"],
+    "GK": ["m_gk_prevent_rate", "m_gk_save_pct", "m_gk_prevented90", "m_gk_claims90", "m_gk_sweeps90", "m_long_ball_pct"],
 }
 LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors"}
 OUTPUT = "xgxa90"   # the composite used for trends, ageing curves and the projection (npxG + xA per 90)
