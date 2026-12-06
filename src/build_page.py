@@ -11,7 +11,16 @@ for p in d["players"]:
     p.pop("fvec", None)
 for k in ("median_fvec", "features_union", "priors", "medians"):
     d["meta"].pop(k, None)
-html = open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
+# date of the newest league match in the stats, and matchdays played this season (for the page text)
+m = json.load(open(ROOT / "data/raw/fotmob_matches.json"))
+lg = [t for t in m["teams"] if t[3] in (47, 87, 54, 55, 53) and t[2] == "2026/2027" and t[1]]
+last = max(t[1] for t in lg)
+import datetime as _dt
+stats_date = _dt.date.fromisoformat(last).strftime("%-d %b %Y")
+pl = [t for t in lg if t[3] == 47]
+matchdays = round(2 * len(pl) / 20)
+html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
+        .replace("__STATS_DATE__", stats_date).replace("__MATCHDAYS__", str(matchdays)))
 for out in (ROOT / "dashboard/scouting_report.html", ROOT / "docs/index.html"):
     out.write_text(html)
 print("page bytes", len(html.encode()))
