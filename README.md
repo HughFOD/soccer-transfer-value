@@ -1,52 +1,58 @@
-# Premier League forward transfer-value model (2026-27)
+# Soccer transfer value model: Europe's big five leagues (2026-27)
 
-Predicts Transfermarkt market values for Premier League forwards and wingers from FBref stats,
-wages, contracts and Transfermarkt value history.
+Estimates the Transfermarkt market value of every player in the Premier League, La Liga, the Bundesliga,
+Serie A and Ligue 1 (2,618 players, goalkeepers included), from match stats, wages, contracts and each
+player's Transfermarkt value history. A second, stats-only view leaves out the value history, to show where
+the underlying numbers and the market disagree.
 
-**Live site: https://hughod.com/soccer-transfer-value/** (GitHub Pages, served from `docs/index.html`).
+**Live site: https://hughod.com/soccer-transfer-value/** (scouting cards, a searchable price table and likely transfer fees)
 
-## Rebuild
+## Result
+
+Every estimate is out-of-sample: nested 5-fold cross-validation with tuning inside each training fold, so each
+player is scored by a model that never saw him.
+
+- **Main estimate:** median error about 12% of Transfermarkt's value across the five leagues, and about 9% in the
+  Premier League (8.5% when averaged with the earlier Premier League-only model), against about 18% for just
+  repeating each player's previous valuation.
+- **Walk-forward test** (Premier League, trained on summers 2024-25 only, predicting summer 2026): median error
+  9.4% against 16.3% for "no change".
+- **Stats-only view:** median error about 29% across the five leagues (22% in the Premier League). Goalkeepers are
+  the hardest (about 35%): their value follows reputation more than a season of saves.
+
+What the target is matters: this predicts Transfermarkt's opinion, not what a club would pay. The main estimate
+leans heavily on Transfermarkt's own value history, so a gap between the model and Transfermarkt is not, on its
+own, evidence that a player is mispriced. The real test is still to come: frozen estimates are logged in
+`tracking/` and will be scored against Transfermarkt's next update.
+
+## Data
+
+- **Transfermarkt:** squads for every club in the five leagues, with market values, contracts, extensions, caps
+  and full value history.
+- **FotMob:** season stats and match-by-match data for the five leagues and European competitions.
+- **FBref:** standard, shooting, misc and playing-time tables, plus wages.
+- **Wikipedia/Wikidata:** page views, as a measure of attention.
+
+Raw data isn't in this repo.
+
+## How it works
+
+1. **Features:** age, position, minutes, contract length, wages, stats converted to Premier League terms, value
+   history anchored to each player's own valuation dates, injuries and youth caps, plus popularity.
+2. **Models:** a blend of gradient-boosted trees (LightGBM) and regularized linear models predicts the change from each player's previous
+   valuation. Values are restated to November 2026 money.
+3. **Ranges:** a second model learns how far off the estimate tends to be for players like him, calibrated so the
+   range holds the Transfermarkt value 80% of the time.
+4. **Likely fee:** what clubs actually paid, from 2,211 permanent transfers since 2021.
+
+## Run it
 
 ```bash
 pip install lightgbm scikit-learn pandas rapidfuzz unidecode
-python3 src/build_dataset.py        # data/raw/*.json -> data/interim/players_all.csv (Premier League, v17)
-python3 src/convert_big5.py         # v19: raw La Liga/Bundesliga/Serie A/Ligue 1 + FBref Big-5 scrape -> data/raw/*big5*
-BIG5=1 OUTFILE=players_b5.csv python3 src/build_dataset.py   # all five leagues -> data/interim/players_b5.csv
-python3 src/train.py > out/train_log.txt 2>&1   # nested-CV comparison (~6 min); don't pipe to head
-python3 src/fee.py                  # likely-fee ratios from 610 real transfers -> data/interim/fee_model.pkl
-# v19 site: five-league OOF runs, then export (also needs the v17 PL OOF files for the 50/50 PL average)
-(cd src && INPUT=players_b5.csv FS=full_iy_lg TARGET=change ET=1 REPEATS=2 TAG=b5big BIGGRID=1 python3 allpos.py)
-(cd src && INPUT=players_b5.csv FS=stats_xg_lg TARGET=level REPEATS=2 TAG=b5 BIGGRID=1 python3 allpos.py)
-V19=1 INPUT=players_b5.csv FULL_FS=full_iy_lg FULL_TAG=_b5big STATS_FS=stats_xg_lg TAG=b5 BIGGRID=1 python3 src/export.py > out/export_log.txt 2>&1
-# v21: data/raw/fotmob_matches.json (match-by-match, src/matchstats.py) and wiki_pageviews.json (src/popularity.py)
-python3 src/underlying.py           # v20/v21: deep FotMob metrics + match features (fotmob_deep.json + season files) -> underlying_b5.csv
-(cd src && INPUT=players_b5.csv DEEP=1 FS=stats_deep REPEATS=2 BIGGRID=1 python3 stats_first.py)   # stats view OOF
-(cd src && INPUT=players_b5.csv DEEP=1 POP=1 FS=full_pop TARGET=change ET=1 REPEATS=2 TAG=b5pop BIGGRID=1 python3 allpos.py)
-(cd src && INPUT=players_b5.csv DEEP=1 POP=1 FS=full_pop TARGET=change ET=1 REPEATS=2 TAG=b5pop BIGGRID=1 AGEMAX=23 python3 allpos.py)
-# export: V19=1 DEEP=1 POP=1 INPUT=players_b5.csv FULL_FS=full_pop FULL_TAG=_b5pop STATS_FS=stats_deep TAG=b5 BIGGRID=1
-#   SF_OOF=oof_sf_stats_deep.pkl YOUNG_OOF=oof_allpos_full_pop_change_et_u23_b5pop.pkl python3 src/export.py, then:
-python3 src/build_page.py           # -> dashboard/scouting_report.html + docs/index.html (publishes on push)
+./refresh.sh          # weekly: merge new match data, retrain, export, rebuild docs/index.html
 ```
 
-## Raw data (collected 2026-11-16 via the browser)
-
-- `data/raw/transfermarkt_2026.json`: 547 players from all 20 PL squads, including profiles, contracts, caps, full value history
-  (`/ceapi/marketValueDevelopment/graph/<id>`).
-- `data/raw/fbref_2026.json`: PL 2026-27 standard/shooting/misc/playing time/wages, PL 2025-26 equivalents, and Big-5
-  2025-26 standard/shooting/misc. FBref sits behind Cloudflare: it worked in the user's real Chrome (Claude in Chrome),
-  not in the built-in browser. FBref has no xG/xA/passing stats any more.
-
-## Result (v17, 2026-11-21)
-
-All 545 Premier League players. The full model (equal blend of LightGBM, ridge and Extra Trees) predicts the change
-from each player's previous Transfermarkt valuation, with injury and youth-international features; players aged 21
-or under use a youth model also trained on the 2024-2026 end-of-season revaluations (2,089 past player-seasons,
-weighted 0.3). Nested cross-validation over today's players: median APE 9.1%, mean 13.7%,
-86% within ±25%. Walk-forward test (trained on summers 2024-25 only, predicting summer 2026):
-median APE 9.4% vs 16.3% for "no change". Each estimate on the site has a per-factor breakdown.
-
-Scripts: `src/allpos.py` (per-position OOF), `src/cmp.py` (feature-set comparison on forwards),
-`src/fotmob.py` (FotMob features), `src/extras.py` (injuries, youth caps), `src/history.py` (past-season snapshots), `src/aug_eval.py` (past-season and walk-forward tests). Prediction log: `tracking/`.
+The full step-by-step rebuild and version history are in [REBUILD.md](REBUILD.md).
 
 ## Weekly refresh
 

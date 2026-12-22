@@ -1,5 +1,5 @@
 // Weekly FBref pull: 2026-27 Big-5 standard / shooting / misc / playing time (players), the tables the dataset
-// builder reads as b527_*. Paste into the console of a https://fbref.com tab (pass Cloudflare's check first).
+// builder reads as b527_*. Paste into the console of a https://fbref.com tab once the page has loaded.
 // Downloads fbref_weekly.json. Progress: window.FBW. ~30 s (FBref allows ~10 requests a minute).
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));

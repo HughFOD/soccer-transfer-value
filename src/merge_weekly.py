@@ -4,7 +4,7 @@
   data/raw/fbref_weekly.json   (scrape/fbref_weekly.js)   -> fbref_big5_2026.json (b527_* tables)
 
 Only current-season (2026/2027) entries are replaced; past seasons and the 2026 World Cup are kept as they are.
-Missing weekly files are skipped, so a run where FBref's Cloudflare check blocks the scrape still refreshes FotMob.
+Missing weekly files are skipped, so a run where the FBref download fails still refreshes FotMob.
 """
 import json
 from pathlib import Path

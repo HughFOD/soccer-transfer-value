@@ -11,6 +11,20 @@ for p in d["players"]:
     p.pop("fvec", None)
 for k in ("median_fvec", "features_union", "priors", "medians"):
     d["meta"].pop(k, None)
+
+# Shrink the page: drop player fields the page never reads, and round numbers (whole euros, 3 decimals otherwise).
+UNUSED = ["actual_value_reported", "c_shots", "c_shots_on_target", "current_intl", "days_out_season", "def_contrib_p90", "english", "fm_rating", "foot", "ga_per90", "height_cm", "id", "injured_now", "international_caps", "intl_goals", "is_winger", "min_prev", "model_used", "months_since_prev", "mv_1y_ago", "mv_2y_ago", "mv_date", "mv_peak_1y_ago", "nat", "p_assists", "p_goals", "p_shots", "p_shots_on_target", "peak_before", "peak_nom", "prev_months_ago", "prev_nom", "prev_season_league", "senior_intl", "sh_per90", "starts_cur", "starts_prev", "trend_xgxa90", "v12_nom", "val_12m_before", "xa_p90", "xg_p90", "years_at_club", "years_since_extension", "youth_caps"]
+def _r(x):
+    if isinstance(x, float):
+        if x != x: return None
+        return int(round(x)) if abs(x) >= 1000 else round(x, 3)
+    if isinstance(x, list): return [_r(v) for v in x]
+    if isinstance(x, dict): return {k: _r(v) for k, v in x.items()}
+    return x
+for p in d["players"]:
+    for k in UNUSED:
+        p.pop(k, None)
+d = _r(d)
 # date of the newest league match in the stats, and matchdays played this season (for the page text)
 m = json.load(open(ROOT / "data/raw/fotmob_matches.json"))
 lg = [t for t in m["teams"] if t[3] in (47, 87, 54, 55, 53) and t[2] == "2026/2027" and t[1]]

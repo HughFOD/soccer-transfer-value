@@ -1,5 +1,5 @@
-// Weekly FotMob pull for the Scouting Report. Paste into the console of a https://www.fotmob.com tab (or run via
-// Claude in Chrome). Downloads fotmob_weekly.json: current-season (2026/2027) season stat lists for the five
+// Weekly FotMob pull for the Scouting Report. Paste into the console of a https://www.fotmob.com tab.
+// Downloads fotmob_weekly.json: current-season (2026/2027) season stat lists for the five
 // leagues (same format as data/raw/fotmob_2026.json), the deep stat lists (fotmob_deep.json format) and every
 // finished match this season in the five leagues + Champions / Europa / Conference League (fotmob_matches.json
 // format). Progress: window.W. Keep the tab in front while it runs (~10-15 min).
