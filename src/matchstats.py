@@ -33,6 +33,8 @@ PER90 = {   # our name -> FotMob key ([value] or [won, attempted] pairs take the
     "headed_clear": "headed_clearance", "errors": "errors_led_to_goal", "sprints": "physical_metrics_number_of_sprints",
     "distance": "physical_metrics_distance_covered",
 }
+ZERO_IS_NULL = ["npxg_m", "xa_m", "final_third", "line_breaking", "crosses", "touches_box", "aerials_won",
+                "ground_duels_won", "dribbled_past", "dispossessed", "fouled", "def_actions", "headed_clear", "errors"]
 RATIOS = {  # success rate = won / attempted (FotMob gives [won, attempted])
     "aerial_pct": "aerials_won", "ground_duel_pct": "ground_duels_won", "cross_pct": "accurate_crosses",
     "long_ball_pct": "long_balls_accurate", "pass_pct": "accurate_passes",
@@ -63,11 +65,17 @@ def features(cur):
     m["n90"] = m.mins / 90
     m["rating"] = m["rating_title"].map(first).astype(float)
     m = m.merge(teams[["match_id", "date"]], on="match_id", how="left")
-    for k, f in PER90.items():
-        m[k] = m[f].map(first).astype(float) if f in m else np.nan
+    # ratios first: PER90 below reuses some FotMob key names and would overwrite the [won, attempted] pairs
     for k, f in RATIOS.items():
         m[k + "_won"] = m[f].map(first).astype(float)
         m[k + "_att"] = m[f].map(second).astype(float)
+    for k, f in PER90.items():
+        m[k] = m[f].map(first).astype(float) if f in m else np.nan
+    # FotMob leaves a stat out when it is zero. Where the player's team has the stat for that match,
+    # a missing value is a real zero; where the whole team lacks it, the data is missing.
+    for k in ZERO_IS_NULL:
+        has = m[k].notna().groupby([m.match_id, m.team_id]).transform("any")
+        m.loc[has & m[k].isna(), k] = 0.0
     m["xgxa"] = m["npxg_m"].fillna(0) + m["xa_m"].fillna(0)
     # goalkeepers: goals prevented = xG on target faced - goals conceded
     m["gk_prevented"] = m["goals_prevented"].map(first).astype(float)

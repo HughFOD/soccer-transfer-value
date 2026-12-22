@@ -17,6 +17,7 @@ log "stats view (nested CV)";        INPUT=players_b5.csv DEEP=1 FS=stats_deep R
 log "main model (nested CV)";        INPUT=players_b5.csv DEEP=1 POP=1 FS=full_pop TARGET=change ET=1 REPEATS=2 TAG=b5pop BIGGRID=1 python3 allpos.py > ../out/main.txt 2>&1
 log "young-player model";            INPUT=players_b5.csv DEEP=1 POP=1 FS=full_pop TARGET=change ET=1 REPEATS=2 TAG=b5pop BIGGRID=1 AGEMAX=23 python3 allpos.py > ../out/young.txt 2>&1
 cd ..
+log "past-season rows";              python3 src/history.py > out/history.txt 2>&1
 log "export";                        V19=1 DEEP=1 POP=1 INPUT=players_b5.csv FULL_FS=full_pop FULL_TAG=_b5pop STATS_FS=stats_deep TAG=b5 BIGGRID=1 \
                                      SF_OOF=oof_sf_stats_deep.pkl YOUNG_OOF=oof_allpos_full_pop_change_et_u23_b5pop.pkl python3 src/export.py > out/export.txt 2>&1
 log "page";                          python3 src/build_page.py

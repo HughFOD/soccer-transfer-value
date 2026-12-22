@@ -306,8 +306,10 @@ df = pd.concat([df, H], axis=1)
 df["actual_value_reported"] = df["market_value_eur"]
 df["market_value_eur"] = [infl(v, d) if d else v for v, d in zip(df["actual_value_reported"], df["mv_date"])]
 df["log_mv"] = np.log(df["market_value_eur"])
-g = df.groupby("club")["log_mv"]
-df["club_loo_log_mv"] = (g.transform("sum") - df["log_mv"]) / (g.transform("count") - 1)
+# v23: squad strength from teammates' PREVIOUS valuations, so no player's target leaks into a teammate's features
+lp = np.log(df["prev_val"].where(df["prev_val"] > 0))
+g = lp.groupby(df["club"])
+df["club_loo_log_mv"] = (g.transform("sum") - lp.fillna(0)) / (g.transform("count") - lp.notna().astype(int)).replace(0, np.nan)
 # How stale TM's current value is: a value set in June predates every 2026-27 minute (the Kroupi case).
 # Known for training rows; the calculator sets it to 0 ("valued today").
 df["months_since_valuation"] = [((TODAY - d).days / 30.44) if d else np.nan for d in df["mv_date"]]

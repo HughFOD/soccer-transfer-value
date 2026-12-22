@@ -236,7 +236,7 @@ med = {c: float(fw[c].median()) for c in ["years_since_extension", "height_cm", 
 med_vec = {g: [None if pd.isna(v) else float(v) for v in df[df.pos_group == g][full_feats].median().to_numpy()]
            for g in ["FW", "MF", "DF", "GK"]}
 
-comp = pd.read_csv(ROOT / "out/cmp_r11.csv")
+comp = pd.read_csv(ROOT / "tracking/cmp_r11.csv")   # frozen forwards feature-set comparison, round 11
 y_eur = np.exp(y)
 ape_naive = ((f.prev_val - f.market_value_eur).abs() / f.market_value_eur).dropna()
 ape_naive1y = ((f.mv_1y_ago - f.market_value_eur).abs() / f.market_value_eur).dropna()

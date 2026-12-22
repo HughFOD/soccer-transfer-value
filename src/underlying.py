@@ -58,12 +58,12 @@ ATTACK = {"npxg", "xa", "npg", "shots", "sot", "chances", "bcc"}
 RATIOS = {"xg_per_shot": ("xg", "shots", 0.10, 8)}   # numerator, denominator, prior, pseudo-count
 ROLE_KEYS = {   # what each role is judged on (percentiles averaged into role_score); m_ = match-by-match FotMob data
     "CF": ["npxg", "npg", "sot", "xgot_minus_xg", "xa", "m_touches_box", "m_aerial_pct"],
-    "W": ["npxg", "xa", "chances", "dribbles", "m_touches_box", "m_final_third", "bcc"],
+    "W": ["npxg", "xa", "chances", "dribbles", "m_touches_box", "bcc"],
     "AM": ["xa", "chances", "bcc", "npxg", "dribbles", "m_line_breaking", "m_final_third"],
     "CM": ["m_line_breaking", "m_final_third", "chances", "xa", "recoveries", "m_ground_duel_pct", "m_pass_pct"],
     "DM": ["tackles", "interceptions", "recoveries", "m_line_breaking", "m_ground_duel_pct", "m_dribbled_past", "m_pass_pct"],
     "FB": ["xa", "chances", "m_crosses", "tackles", "interceptions", "m_ground_duel_pct", "m_dribbled_past"],
-    "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_dribbled_past", "interceptions", "clearances", "m_line_breaking"],
+    "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_dribbled_past", "interceptions", "m_line_breaking"],
     "GK": ["m_gk_prevent_rate", "m_gk_save_pct", "m_gk_prevented90", "m_gk_claims90", "m_gk_sweeps90", "m_long_ball_pct"],
 }
 LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors"}
@@ -196,7 +196,7 @@ def build():
         if c not in long:
             long[c] = np.nan
     long["league"] = long["league"].fillna(long["fm_league"])
-    long["npxg"] = (long["xg"] - 0.76 * long["pens_att"].fillna(0)).clip(lower=0)
+    long["npxg"] = (long["xg"] - 0.79 * long["pens_att"].fillna(0)).clip(lower=0)
     long["xgot_minus_xg"] = long["xgot"] - long["xg"]
     # possession-adjusted defending: a defender on a team that has the ball 65% of the time faces 35% opposition
     # possession, so his raw tackles/interceptions/clearances undercount; scale to a 50/50 game (PAdj)

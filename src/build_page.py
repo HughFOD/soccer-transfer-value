@@ -33,6 +33,18 @@ import datetime as _dt
 stats_date = _dt.date.fromisoformat(last).strftime("%-d %b %Y")
 pl = [t for t in lg if t[3] == 47]
 matchdays = round(2 * len(pl) / 20)
+# smaller page: 4 significant figures and one column list instead of repeating every key for every player
+def rnd(x):
+    if isinstance(x, float):
+        return x if x != x or x in (float("inf"), float("-inf")) else float(f"{x:.4g}")
+    if isinstance(x, list):
+        return [rnd(v) for v in x]
+    if isinstance(x, dict):
+        return {k: rnd(v) for k, v in x.items()}
+    return x
+d = rnd(d)
+cols = list(dict.fromkeys(k for p in d["players"] for k in p))
+d["players"] = {"cols": cols, "rows": [[p.get(k) for k in cols] for p in d["players"]]}
 html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
         .replace("__STATS_DATE__", stats_date).replace("__MATCHDAYS__", str(matchdays)))
 for out in (ROOT / "dashboard/scouting_report.html", ROOT / "docs/index.html"):
