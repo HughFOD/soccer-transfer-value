@@ -29,7 +29,17 @@ oof = pd.read_pickle(INTERIM / f"oof_allpos_{FULL_FS}_change_et{os.environ.get('
 V19 = os.environ.get("V19") == "1"
 for k in ("lgbm", "ridge", "et", "blend"):
     oof[k] = oof[k].copy()
-if V19:
+FORECAST = os.environ.get("FORECAST") == "1" and T.PIT   # v23: point-in-time training, forecast from today's features
+if FORECAST:
+    # Accuracy, ranges and drivers come from the point-in-time model (features as of each valuation date). The
+    # estimate shown for each player is that model's forecast from today's numbers, with his current value as
+    # the previous valuation: where Transfermarkt's next update should put him. The v17 Premier League average and
+    # the young-player average estimated the current value rather than the next one, so they are not used.
+    YOUTH_AGE = -1
+    df["model_used"] = np.where(df.prev_val.notna(), "full", "level")
+    _fc = pd.read_pickle(INTERIM / os.environ["FC_FULL"]); _fcd = dict(zip(_fc["ids"], _fc["fc"]))
+    _fs = pd.read_pickle(INTERIM / os.environ["FC_STATS"]); _fsd = dict(zip(_fs["ids"], _fs["fc"]))
+elif V19:
     # v19: one model trained on all five leagues (past seasons and the youth model no longer helped: src/aug_eval.py).
     # Premier League players: 50/50 average with the v17 Premier League-only estimate (out-of-fold, same players):
     # PL median error 9.1% (v17) / 9.4% (five leagues) -> 8.5% averaged; mean 13.7 / 13.8 -> 13.4.
@@ -124,13 +134,38 @@ for name, feats in _specs:
                               "ridge": rp.predict(X.iloc[:5]).tolist()}}
     print(name, p, "top:", imp.head(8).round(3).to_dict())
 
-f = df.loc[fwd].copy()
-f["pred_full"] = np.exp(oof[CHOSEN])
-f["pred_stats"] = np.exp(oof_stats[CHOSEN])
-f["gap_pct"] = 100 * (f.pred_full - f.market_value_eur) / f.market_value_eur
-# v21: likely range for each estimate (src/ranges.py, 80% target coverage, checked by league and age)
 import ranges as R
-_lo, _hi, RANGE_REPORT = R.fit(f, oof[CHOSEN], y)
+if FORECAST:
+    # display rows: today's features (T.FC), in the training rows' order, with the real valuation history restored
+    _ids = df["id"].astype(str)
+    f = T.FC.assign(id=T.FC["id"].astype(str)).drop_duplicates("id").set_index("id").loc[_ids].reset_index()
+    f.index = df.index
+    _live = pd.read_csv(INTERIM / "players_b5.csv", low_memory=False).assign(id=lambda d: d["id"].astype(str)).set_index("id").loc[_ids]
+    for c in ("prev_val", "months_since_prev", "val_12m_before", "peak_before", "mv_date", "months_since_valuation"):
+        f[c] = _live[c].to_numpy()
+    f["model_used"] = "forecast"
+    _c_full = np.array([_fcd[i] for i in _ids]); _c_stats = np.array([_fsd[i] for i in _ids])
+    # Transfermarkt's in-season updates (Sep-Oct) went mostly to players who were rising, so the point-in-time
+    # model learned "fresh in-season update = rise" and leans the same way for every player it now sees with
+    # this season's minutes. The update timing is Transfermarkt's choice, not the player's, so the average lean
+    # is removed within each group (valued before / after 1 Aug); who sits above or below his value is kept.
+    _move = _c_full - np.log(f["market_value_eur"].to_numpy())
+    _grp = pd.to_datetime(f["mv_date"]) >= "2026-08-01"
+    DRIFT = {}
+    for gname, gm in (("valued_summer", ~_grp.to_numpy()), ("valued_in_season", _grp.to_numpy())):
+        DRIFT[gname] = round(float(np.median(_move[gm])), 4)
+        _c_full[gm] -= DRIFT[gname]
+    print("forecast lean removed (log):", DRIFT)
+    f["pred_full"] = np.exp(_c_full)
+    f["pred_stats"] = np.exp(_c_stats)
+    _lo, _hi, RANGE_REPORT = R.fit(df, oof[CHOSEN], y, apply_df=T.FC.assign(id=T.FC["id"].astype(str)).drop_duplicates("id").set_index("id").loc[_ids].reset_index(), center=_c_full)
+else:
+    f = df.loc[fwd].copy()
+    f["pred_full"] = np.exp(oof[CHOSEN])
+    f["pred_stats"] = np.exp(oof_stats[CHOSEN])
+    # v21: likely range for each estimate (src/ranges.py, 80% target coverage, checked by league and age)
+    _lo, _hi, RANGE_REPORT = R.fit(f, oof[CHOSEN], y)
+f["gap_pct"] = 100 * (f.pred_full - f.market_value_eur) / f.market_value_eur
 print("range coverage:", RANGE_REPORT)
 f["range_lo"], f["range_hi"] = np.exp(_lo), np.exp(_hi)
 cols = ["name", "club", "position", "age", "market_value_eur", "pred_full", "pred_stats", "gap_pct",
@@ -249,6 +284,7 @@ for g, label in [("FW", "Forwards"), ("MF", "Midfielders"), ("DF", "Defenders"),
 site = {
     "deep": DEEP_META,
     "range_report": RANGE_REPORT,
+    "forecast_drift": DRIFT if FORECAST else None,
     "meta": {"snapshot": "2026-11-16", "n_players": int(len(f)), "n_training": int(len(df)), "by_pos": by_pos,
              "features_union": full_feats, "logged": "2026-11-20", "youth_age": YOUTH_AGE,
              # walk-forward test (src/aug_eval.py): trained only on earlier summers, predicting a later summer

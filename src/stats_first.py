@@ -36,6 +36,8 @@ role = df.position.map(ROLE).fillna("CM").to_numpy()
 if os.environ.get("ROLE1H", "1") == "1":      # v23: the stats view sees the role (FB vs CB, CF vs W), not just DF/MF/GK
     for r in ("CB", "FB", "DM", "CM", "AM", "W", "CF"):
         df["role_" + r] = (role == r).astype(float)
+        if len(T.FC):
+            T.FC["role_" + r] = (T.FC.position.map(ROLE).fillna("CM") == r).astype(float)
     feats = list(dict.fromkeys(feats + ["role_" + r for r in ("CB", "FB", "DM", "CM", "AM", "W", "CF")]))
 PROF = [c for c in T.DEEP if c.startswith("p_")] + ["age"]
 P = df[PROF].copy()
@@ -81,7 +83,7 @@ def st(m):
     return f"median {100*np.median(a):.1f}  mean {100*a.mean():.1f}  within25 {100*(a<=.25).mean():.1f}  n {m.sum()}"
 
 
-tag = FS + ("_comps" if COMPS else "") + ("_" + os.environ["POS"] if os.environ.get("POS") else "")
+tag = FS + ("_comps" if COMPS else "") + ("_" + os.environ["POS"] if os.environ.get("POS") else "") + ("_pit" if T.PIT else "")
 print("==", tag)
 print("ALL", st(np.ones(len(df), bool)))
 for lg in ["GB1", "ES1", "L1", "IT1", "FR1"]:
@@ -98,3 +100,10 @@ hit = np.mean(np.sign(gap[big & (np.abs(move) > 0.05)]) == np.sign(move[big & (n
 print(f"yardstick: corr(stats gap, TM move) {np.corrcoef(gap, move)[0,1]:.3f}, slope {slope:.3f}; "
       f"stats >50% away from prev value: TM moved that way {100*hit:.0f}% of the time (n {int((big & (np.abs(move) > 0.05)).sum())})")
 pd.to_pickle({"oof": oof, "ids": df["id"].astype(str).to_numpy()}, T.INTERIM / f"oof_sf_{tag}.pkl")
+if T.PIT and len(T.FC) and not os.environ.get("POS"):
+    # v23 forecast: fit on every point-in-time row, apply to today's features
+    Xa, Xf = df[feats], T.FC[feats]
+    p = T.tune(Xa.reset_index(drop=True), y, 7)
+    fc = np.mean([T.lgbm(p).fit(Xa, y).predict(Xf), T.ridge().fit(Xa, y).predict(Xf), et().fit(Xa, y).predict(Xf)], axis=0)
+    pd.to_pickle({"fc": fc, "ids": T.FC["id"].astype(str).to_numpy()}, T.INTERIM / f"fc_sf_{tag}.pkl")
+    print("forecast rows", len(fc), "median stats view vs current TM", round(float(np.median(fc - np.log(T.FC.market_value_eur))), 3))

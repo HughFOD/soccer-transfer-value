@@ -10,15 +10,19 @@ the underlying numbers and the market disagree.
 ## Result
 
 Every estimate is out-of-sample: nested 5-fold cross-validation with tuning inside each training fold, so each
-player is scored by a model that never saw him.
+player is scored by a model that never saw him. Since v23 the training rows are also point-in-time: each
+player's features are rebuilt as of the day Transfermarkt set his value (`src/pit.py`), so a June value is never
+explained by November minutes, form, contracts or injuries. The site shows the trained model applied to today's
+numbers, with the current value as the latest valuation: a forecast of Transfermarkt's next update.
 
-- **Main estimate:** median error about 12% of Transfermarkt's value across the five leagues, and about 9% in the
-  Premier League (8.5% when averaged with the earlier Premier League-only model), against about 18% for just
-  repeating each player's previous valuation.
+- **Main estimate:** median error 11.9% of Transfermarkt's value across the five leagues, and 9.1% in the
+  Premier League, against about 18% for just repeating each player's previous valuation.
 - **Walk-forward test** (Premier League, trained on summers 2024-25 only, predicting summer 2026): median error
   9.4% against 16.3% for "no change".
-- **Stats-only view:** median error about 29% across the five leagues (22% in the Premier League). Goalkeepers are
-  the hardest (about 35%): their value follows reputation more than a season of saves.
+- **Stats-only view:** median error 31.1% across the five leagues (24.9% in the Premier League). Goalkeepers are
+  the hardest (about 40%): their value follows reputation more than a season of saves. Where it sat 50%+ away
+  from a previous value, Transfermarkt's update moved toward it 78% of the time; "up if under 24, down if not"
+  gets 70% on the same players.
 
 What the target is matters: this predicts Transfermarkt's opinion, not what a club would pay. The main estimate
 leans heavily on Transfermarkt's own value history, so a gap between the model and Transfermarkt is not, on its
@@ -58,7 +62,7 @@ The full step-by-step rebuild and version history are in [REBUILD.md](REBUILD.md
 
 `scrape/fotmob_weekly.js` (run in a fotmob.com tab) and `scrape/fbref_weekly.js` (in an fbref.com tab) download
 `fotmob_weekly.json` / `fbref_weekly.json`; put them in `data/raw/` and run `./refresh.sh`, which merges them
-(`src/merge_weekly.py`), rebuilds the dataset and features, reruns the stats view, main and young-player models
-(nested CV), exports and rebuilds `docs/index.html`. Raw data is not in this repo; the refresh needs the data
+(`src/merge_weekly.py`), rebuilds the dataset and features, builds the point-in-time rows, reruns the stats view and main
+model (nested CV) and their forecasts, exports and rebuilds `docs/index.html`. Raw data is not in this repo; the refresh needs the data
 bundle (data/raw plus the frozen v17 files in data/interim). FotMob's match API needs a signed-in token since
 December 2026, so the script reads each match page instead.

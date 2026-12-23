@@ -19,7 +19,7 @@ Features (one row per Transfermarkt id), written to data/interim/underlying_b5.c
   team_xg/xga     team xG for/against per match (this season + last), involvement = player's xG+xA share
   proj_xgxa90     two-step model: next season's xG+xA per 90 predicted from everything above
 """
-import json
+import json, os
 import re
 from pathlib import Path
 
@@ -163,7 +163,8 @@ def league_factors(fm):
 
 
 def build():
-    cur = pd.read_csv(INTERIM / "players_b5.csv", low_memory=False)
+    PIT = os.environ.get("PIT") == "1"   # v23: features as of each player's valuation date (pit.py)
+    cur = pd.read_csv(INTERIM / ("players_b5_pit.csv" if PIT else "players_b5.csv"), low_memory=False)
     cur["id"] = cur["id"].astype(str)
     cur["role"] = cur["position"].map(ROLE).fillna("CM")
     fb = fb_tables()
@@ -190,6 +191,12 @@ def build():
     for c in ("team_xg_pm", "team_xga_pm", "team_poss"):
         F[c] = F.pop(c + "_x") / F["fm_min"].replace(0, np.nan)
     long = L.merge(F, on=["id", "season"], how="outer")
+    if PIT:   # count only the part of 2026-27 played before his valuation date
+        r27 = long["id"].map(dict(zip(cur["id"], cur["r27"]))).fillna(0)
+        is27 = long["season"].astype(str) == "27"
+        cnt = [c for c in list(FM_METRICS) + list(FB_METRICS) + ["fm_min", "rated_min"] if c in long and c not in ("fm_rating_s",)]
+        for c in cnt:
+            long.loc[is27, c] = long.loc[is27, c] * r27[is27]
     long["minutes"] = long["minutes"].fillna(long["fm_min"])
     long = long[long.minutes.fillna(0) > 0].copy()
     for c in FB_METRICS:
@@ -295,14 +302,15 @@ def build():
         if r.minutes and r.minutes >= 90:
             ser.setdefault(r.id, []).append([int(r.season), int(r.minutes), round(float(r.npxg / r.n90), 3) if r.npxg == r.npxg else None,
                                              round(float(r.xa / r.n90), 3) if r.xa == r.xa else None, r.league if isinstance(r.league, str) else None])
-    json.dump(ser, open(INTERIM / "underlying_series.json", "w"), separators=(",", ":"))
+    if not PIT:
+        json.dump(ser, open(INTERIM / "underlying_series.json", "w"), separators=(",", ":"))
 
     # ---------- two-step: project next season's npxG+xA per 90 (trained on 23-24->24-25 and 24-25->25-26 pairs)
     proj = projection(long, dob_age, role_of)
     feats["proj_xgxa90"] = proj
     feats = feats.drop(columns=[c for c in ("role", "age", "pos_group") if c in feats])
     feats = feats.replace([np.inf, -np.inf], np.nan)
-    feats.reset_index().to_csv(INTERIM / "underlying_b5.csv", index=False)
+    feats.reset_index().to_csv(INTERIM / ("underlying_b5_pit.csv" if PIT else "underlying_b5.csv"), index=False)
     print("players", len(feats), "with pooled minutes", int(feats.u_pooled_90s.notna().sum()),
           "| with xG", int(feats.u_npxg.notna().sum()), "| with defensive actions", int(feats.u_def_contrib.notna().sum()))
     return feats

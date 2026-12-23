@@ -17,10 +17,17 @@ SPREAD_FEATS = ["age", "min_cur", "min_prev", "minutes_share_cur", "months_since
 COVER = 0.80
 
 
-def fit(df, oof, y, seed=0):
-    """oof, y: log estimate and log Transfermarkt value. Returns (lo, hi) in log units and a coverage report."""
+def spread_X(df):
     X = pd.DataFrame({c: df[c] if c in df else np.nan for c in SPREAD_FEATS}).astype(float)
     X["has_history"] = df["prev_val"].notna().astype(float).to_numpy() if "prev_val" in df else 1.0
+    return X
+
+
+def fit(df, oof, y, seed=0, apply_df=None, center=None):
+    """oof, y: log estimate and log Transfermarkt value. Returns (lo, hi) in log units and a coverage report.
+    v23: with apply_df/center (today's forecast rows and their log forecasts), the spread model and multiplier
+    learned on the point-in-time rows give the ranges around the forecasts instead."""
+    X = spread_X(df)
     r = np.abs(oof - y)
     scale = np.zeros(len(y))
     folds = list(KFold(5, shuffle=True, random_state=seed).split(X))
@@ -45,5 +52,12 @@ def fit(df, oof, y, seed=0):
         rep[name] = round(float(inside[mk].mean()), 3)
     width = np.exp(hi) / np.exp(lo)
     rep["median width (hi/lo)"] = round(float(np.median(width)), 2)
+    if apply_df is not None:
+        m = lgb.LGBMRegressor(n_estimators=300, learning_rate=0.03, num_leaves=8, min_child_samples=30,
+                              subsample=0.8, subsample_freq=1, verbose=-1, random_state=seed)
+        m.fit(X, np.log(r + 0.02))
+        half_fc = np.quantile(ratio, COVER) * np.exp(m.predict(spread_X(apply_df)))
+        lo, hi = center - half_fc, center + half_fc
+        rep["median width forecast (hi/lo)"] = round(float(np.median(np.exp(2 * half_fc))), 2)
     # final model on everything for the multiplier shown on the site
     return lo, hi, rep

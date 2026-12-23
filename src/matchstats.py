@@ -86,6 +86,9 @@ def features(cur):
     link["fm_id"] = link["fm_id"].astype(str).str.replace(r"\.0$", "", regex=True)
     link["id"] = link["id"].astype(str)
     m = m.merge(link.rename(columns={"fm_id": "player_id"}), on="player_id", how="inner")
+    if "as_of" in cur:   # pit.py: only matches before each player's valuation date
+        asof = dict(zip(cur["id"].astype(str), cur["as_of"].astype(str)))
+        m = m[m["date"].astype(str) < m["id"].map(asof)].copy()
     role = dict(zip(cur["id"].astype(str), cur["role"]))
     m["role"] = m["id"].map(role)
 

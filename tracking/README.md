@@ -17,3 +17,14 @@ average the five-league and Premier League-only models), the `stats_view` (under
 Transfermarkt history) and the `likely_fee`. `call` uses the same ±25% rule. `stats_call` flags where the stats
 view is at least 50% above (`stats_say_higher`) or a third below (`stats_say_lower`) Transfermarkt: in testing,
 Transfermarkt's next update moved toward such gaps 77% of the time. After the winter update, check both.
+
+## Point-in-time forecast log (23 Dec 2026)
+
+`estimates_2026-12-23.csv` freezes v23. From this version the models are trained only on what was known on
+the day each Transfermarkt value was set (`src/pit.py`), and the site shows a forecast: the model applied to
+today's numbers with the player's current value as his latest valuation, after removing the average lean of
+Transfermarkt's in-season updates. `estimate_next_tm` is where Transfermarkt's next update should put him and
+`range80_lo`/`range80_hi` the 80% range. The honest out-of-sample scores at freezing: main 11.9% median error,
+stats view 31.1%. Scoring after the winter update: median error of `estimate_next_tm` against the new value
+(restated to Nov 2026 money), coverage of the 80% range, and whether "estimate ≥25% above" players rose more
+than the rest. Compare with the naive "no change" forecast on the same players.

@@ -53,7 +53,9 @@ def _frame(entry):
 CALENDAR = {"allsvenskan", "brazil", "mls"}
 
 
-def fotmob_features(tm, fm=None, cur_key="premier_league|2026/2027", prev_seasons=("2025/2026", "2025")):
+def fotmob_features(tm, fm=None, cur_key="premier_league|2026/2027", prev_seasons=("2025/2026", "2025"), cur_scale=None):
+    """cur_scale (optional, per tm row): share of this season's numbers to count (pit.py: the part played before
+    his valuation date)."""
     if fm is None:
         path = RAW / "fotmob_2026.json"
         if not path.exists():
@@ -123,6 +125,10 @@ def fotmob_features(tm, fm=None, cur_key="premier_league|2026/2027", prev_season
 
     c = cur.set_index("fm_id"); p = prev.set_index("fm_id")
     get = lambda tbl, col: out["fm_id"].map(lambda i: tbl[col].get(i, np.nan) if isinstance(i, str) else np.nan)
+    if cur_scale is not None:
+        _get = get
+        _cnt = set(COUNT_STATS.values()) | {"min", "fm_goals", "xg"}
+        get = lambda tbl, col: _get(tbl, col) * (cur_scale if (tbl is c and col in _cnt) else 1)
     min_c, min_p = get(c, "min").fillna(0), get(p, "min").fillna(0)
     n90 = min_c / 90 + W_PREV * min_p / 90
     has = out["fm_id"].notna()

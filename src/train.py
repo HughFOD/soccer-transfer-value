@@ -24,6 +24,14 @@ INTERIM = ROOT / "data/interim"
 import os
 df = pd.read_csv(INTERIM / os.environ.get("INPUT", "players_all.csv"), low_memory=False)
 df = df[df.market_value_eur.notna()].reset_index(drop=True)
+# v23: PIT=1 trains on point-in-time rows (pit.py) and carries today's forecast rows along (is_fc=1); they get
+# the same preprocessing and are split off into FC at the end of this block
+PIT = os.environ.get("PIT") == "1"
+df["is_fc"] = 0
+if PIT and (INTERIM / "players_b5_fc.csv").exists():
+    _fc = pd.read_csv(INTERIM / "players_b5_fc.csv", low_memory=False)
+    _fc["is_fc"] = 1
+    df = pd.concat([df, _fc[[c for c in _fc.columns if c in df.columns]]], ignore_index=True)
 df["foot_left"] = (df.foot == "left").astype(int)
 df["foot_both"] = (df.foot == "both").astype(int)
 df["prev_pl"] = (df.prev_season_league == "PL").astype(int)
@@ -65,7 +73,13 @@ if os.environ.get("DEEP") == "1" and _u.exists():
     _ud = pd.read_csv(_u); _ud["id"] = _ud["id"].astype(str)
     df["id"] = df["id"].astype(str)
     DEEP = [c for c in _ud.columns if c != "id"]
-    df = df.drop(columns=[c for c in DEEP if c in df]).merge(_ud, on="id", how="left")
+    if PIT:   # training rows: underlying metrics as of the valuation date; forecast rows: today's
+        _up = pd.read_csv(INTERIM / "underlying_b5_pit.csv"); _up["id"] = _up["id"].astype(str)
+        _k = df.drop(columns=[c for c in DEEP if c in df])
+        df = pd.concat([_k[_k.is_fc == 0].merge(_up, on="id", how="left"),
+                        _k[_k.is_fc == 1].merge(_ud, on="id", how="left")], ignore_index=True)
+    else:
+        df = df.drop(columns=[c for c in DEEP if c in df]).merge(_ud, on="id", how="left")
 DEEP_CORE = [c for c in DEEP if c.startswith(("u_", "role_score", "trend_", "form_vs", "age_curve", "team_", "involvement", "proj_"))]
 
 # v21: popularity (Wikipedia, src/popularity.py) and Europe / World Cup exposure (src/matchstats.py via DEEP)
@@ -76,6 +90,8 @@ if os.environ.get("POP") == "1":
     for _c in _pf:
         df[_c] = _pf[_c].values
     POP = list(_pf.columns)
+    if PIT:   # Wikipedia language editions are a November snapshot, not point-in-time: left out
+        POP = [c for c in POP if c not in ("wiki_langs", "wiki_has_en")]
 EUWC = [c for c in DEEP if c.startswith(("eu_", "wc_"))]
 MATCH = [c for c in DEEP if c.startswith(("u_m_", "p_m_", "m_"))]
 
@@ -86,6 +102,9 @@ for _c in LEAGUE:
         df[_c] = 0.0
 if "league" not in df:
     df["league"] = "GB1"
+
+FC = df[df.is_fc == 1].reset_index(drop=True)
+df = df[df.is_fc == 0].reset_index(drop=True)
 
 FEATURE_SETS = {
     "stats_only": PROFILE + CLUB + STATS,

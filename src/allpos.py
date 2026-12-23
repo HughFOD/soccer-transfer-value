@@ -78,3 +78,18 @@ for nm in ["Declan Rice", "William Saliba", "Erling Haaland", "Junior Kroupi", "
         print(nm, "TM", round(df.market_value_eur.values[i[0]] / 1e6, 1), "model", round(np.exp(oof["blend"][i[0]]) / 1e6, 1), flush=True)
 pd.DataFrame(rows).to_csv(f"../out/allpos_{tag}.csv", index=False)
 pd.to_pickle(oof, f"../data/interim/oof_allpos_{tag}.pkl")
+if T.PIT and len(T.FC) and not SUBSET:
+    # v23 forecast: fit on every point-in-time row (change target), apply to today's features with his CURRENT
+    # value as the previous valuation -> where Transfermarkt's next update should put him
+    FC = T.FC if not AGEMAX else T.FC[T.FC.age <= float(AGEMAX)].reset_index(drop=True)
+    Xf = FC[feats]; bf = np.log(FC.prev_val.to_numpy())
+    trc = np.where(has_base)[0]; yc = y - base
+    p = T.tune(X.iloc[trc].reset_index(drop=True), yc[trc], 7)
+    parts = [T.lgbm(p).fit(X.iloc[trc], yc[trc]).predict(Xf), T.ridge().fit(X.iloc[trc], yc[trc]).predict(Xf)]
+    if USE_ET:
+        parts.append(et().fit(X.iloc[trc], yc[trc]).predict(Xf))
+    fc = bf + np.mean(parts, axis=0)
+    pd.to_pickle({"fc": fc, "ids": FC["id"].astype(str).to_numpy()}, f"../data/interim/fc_allpos_{tag}.pkl")
+    ch = fc - bf
+    print("forecast rows", len(fc), "| predicted move: median", round(float(np.median(ch)), 3),
+          "| up >10%", int((ch > np.log(1.1)).sum()), "| down >10%", int((ch < -np.log(1.1)).sum()), flush=True)

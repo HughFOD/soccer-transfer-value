@@ -301,6 +301,35 @@ def history_features(h):
 
 
 H = pd.DataFrame([history_features(h) for h in df["mvh"]], index=df.index)
+
+
+# v23 forecast inputs: the same history features with "now" as the target date and his CURRENT value as the
+# previous valuation, so a model trained point-in-time can say where Transfermarkt's next update should go.
+_mt = RAW / "fotmob_matches.json"
+LIVE = max(date.fromisoformat(t[1]) for t in json.load(open(_mt))["teams"]) if _mt.exists() else TODAY
+LIVE = max(LIVE, TODAY)
+
+
+def history_forecast(h):
+    pts = [(d, v) for d, v in hist_points(h) if d <= LIVE]
+    out = dict(fc_prev_val=np.nan, fc_months_since_prev=np.nan, fc_val_12m_before=np.nan, fc_peak_before=np.nan,
+               fc_momentum_12m=np.nan, fc_n_valuations=len(h) + 1)
+    if not pts:
+        return out
+    d, v = pts[-1]
+    out["fc_prev_val"] = infl(v, d)
+    out["fc_months_since_prev"] = (LIVE - d).days / 30.44
+    out["fc_peak_before"] = max(infl(vv, dd) for dd, vv in pts)
+    anchor = LIVE.replace(year=LIVE.year - 1)
+    old = [(dd, vv) for dd, vv in pts if dd <= anchor]
+    if old:
+        out["fc_val_12m_before"] = infl(old[-1][1], old[-1][0])
+        out["fc_momentum_12m"] = np.log(out["fc_prev_val"] / out["fc_val_12m_before"])
+    return out
+
+
+df = pd.concat([df, pd.DataFrame([history_forecast(h) for h in df["mvh"]], index=df.index)], axis=1)
+df["live_date"] = LIVE.isoformat()
 df = pd.concat([df, H], axis=1)
 # target: current TM value restated to today's money (most values were set Jun-Oct 2026)
 df["actual_value_reported"] = df["market_value_eur"]
@@ -413,55 +442,9 @@ df["prev_season_league"] = np.select(
     [_cl.str.contains("Premier League"), _cl.str.contains("La Liga|Serie A|Bundesliga|Ligue 1"),
      _cl.str.contains("championship"), _cl.ne("")],
     ["PL", "other_big5", "championship", "other_league"], default="none")
-df["min_cur"] = df["c_minutes"].fillna(0)
-df["min_prev"] = df["p_minutes"].fillna(0)
-df["starts_cur"] = df["c_games_starts"].fillna(0)
-df["starts_prev"] = df["p_games_starts"].fillna(0)
-# share of the most minutes anyone in his league has played so far (leagues are at different matchdays)
-df["minutes_share_cur"] = df["min_cur"] / df.groupby("league")["min_cur"].transform("max").clip(lower=1)
-for lg in ["GB1", "ES1", "L1", "IT1", "FR1"]:
-    df["lg_" + lg] = (df["league"] == lg).astype(int)
-# Opta Power Rankings gap to the Premier League (same table as LEAGUE_GAP below)
-df["league_gap"] = df["league"].map({"GB1": 0.0, "ES1": 5.6, "IT1": 5.6, "L1": 6.3, "FR1": 7.1})
-df["ppg_cur"] = df["c_points_per_game"]
-
-# Two-season pooled, shrunk per-90 rates. Current season weighted 1.0, last season 0.75
-# (recency), and every rate shrunk toward the cohort mean with a 6x90 pseudo-sample so
-# a forward with 120 minutes can't post an extreme rate (plan.md next step #1).
-W_PREV, K = 0.75, 6.0
-nineties = df["c_minutes_90s"].fillna(0) + W_PREV * df["p_minutes_90s"].fillna(0)
-df["pooled_90s"] = nineties
+from derive import derive_season  # noqa: E402
+df = derive_season(df)
 fwd_mask = df["position"].isin(FORWARD_POSITIONS)
-rate_defs = {
-    "gls_per90": "goals", "ast_per90": "assists", "npg_per90": "goals_pens", "sh_per90": "shots",
-    "sot_per90": "shots_on_target", "fouled_per90": "fouled", "crs_per90": "crosses",
-    "int_per90": "interceptions", "tklw_per90": "tackles_won", "fls_per90": "fouls",
-    "offsides_per90": "offsides", "penwon_per90": "pens_won",
-}
-for feat, col in rate_defs.items():
-    tot = df["c_" + col].fillna(0) + W_PREV * df["p_" + col].fillna(0)
-    prior = (tot[fwd_mask].sum() / nineties[fwd_mask].sum())
-    df[feat] = (tot + K * prior) / (nineties + K)
-df["ga_per90"] = df["gls_per90"] + df["ast_per90"]
-df["npga_per90"] = df["npg_per90"] + df["ast_per90"]
-df["g_per_sh"] = (df["c_goals"].fillna(0) + W_PREV * df["p_goals"].fillna(0) + 0.5) / (
-    df["c_shots"].fillna(0) + W_PREV * df["p_shots"].fillna(0) + 5)
-df["cards_per90"] = (df["c_cards_yellow"].fillna(0) + 3 * df["c_cards_red"].fillna(0)
-                     + W_PREV * (df["p_cards_yellow"].fillna(0) + 3 * df["p_cards_red"].fillna(0))) / (nineties + K)
-# this-season-only signals (form)
-df["ga_cur"] = df["c_goals"].fillna(0) + df["c_assists"].fillna(0)
-df["ga_prev"] = df["p_goals"].fillna(0) + df["p_assists"].fillna(0)
-df["team_gd_per90"] = ((df["c_on_goals_for"].fillna(0) - df["c_on_goals_against"].fillna(0)
-                        + W_PREV * (df["pl26_on_gf"].fillna(0) - df["pl26_on_ga"].fillna(0)))
-                       / (df["c_minutes"].fillna(0) / 90 + W_PREV * df["pl26_pt_min"].fillna(0) / 90 + K))
-# breakout form: this season's G+A per 90 vs last season's (both shrunk), and fresh extensions
-_n_c = df["c_minutes_90s"].fillna(0); _n_p = df["p_minutes_90s"].fillna(0)
-_pr = df.loc[fwd_mask, "ga_per90"].median()
-df["ga90_cur_shrunk"] = (df["c_goals"].fillna(0) + df["c_assists"].fillna(0) + K * _pr) / (_n_c + K)
-df["ga90_prev_shrunk"] = (df["p_goals"].fillna(0) + df["p_assists"].fillna(0) + K * _pr) / (_n_p + K)
-df["form_jump"] = df["ga90_cur_shrunk"] - df["ga90_prev_shrunk"]
-df["recent_extension"] = (df["years_since_extension"] < 0.75).astype(int)
-df["experience_score"] = np.log1p(df["min_cur"] + df["min_prev"]) * (1 + df["international_caps"] / 50)
 
 # FotMob: xG/xA, chance creation, defensive actions, match rating (see src/fotmob.py)
 import sys as _sys
