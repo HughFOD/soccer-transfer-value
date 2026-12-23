@@ -24,7 +24,7 @@ Transfermarkt's next update moved toward such gaps 77% of the time. After the wi
 the day each Transfermarkt value was set (`src/pit.py`), and the site shows a forecast: the model applied to
 today's numbers with the player's current value as his latest valuation, after removing the average lean of
 Transfermarkt's in-season updates. `estimate_next_tm` is where Transfermarkt's next update should put him and
-`range80_lo`/`range80_hi` the 80% range. The honest out-of-sample scores at freezing: main 11.9% median error,
-stats view 31.1%. Scoring after the winter update: median error of `estimate_next_tm` against the new value
+`range80_lo`/`range80_hi` the 80% range. The honest out-of-sample scores at freezing: main 11.8% median error,
+stats view 30.8%. Scoring after the winter update: median error of `estimate_next_tm` against the new value
 (restated to Nov 2026 money), coverage of the 80% range, and whether "estimate ≥25% above" players rose more
 than the rest. Compare with the naive "no change" forecast on the same players.

@@ -209,6 +209,11 @@ _base = f.market_value_eur.to_numpy()
 _lr = fee_ratio(_base, f.age.to_numpy(), _ten, (f.league == "GB1").astype(float).to_numpy())
 _b = np.where(_base >= 20e6, 1, 0)
 _q = np.array([FEE["bands"]["small"][:2], FEE["bands"]["big"][:2]])[_b]
+if "flat30" in FEE:   # v23: stars (€30m+) get the flat Premier League-buyer multiple, blended in from €25m to €35m
+    _w = np.clip((_base - 25e6) / 10e6, 0, 1)
+    _lr = (1 - _w) * _lr + _w * FEE["flat30"][1]
+    _bb = np.array(FEE["flat30_band"][:2])
+    _q = (1 - _w)[:, None] * _q + _w[:, None] * _bb[None, :]
 players["fee_mid"] = _base * np.exp(_lr)
 # ---- v20 scouting card: role percentiles, underlying rates, season series, projection, similar players
 UND = INTERIM / "underlying_b5.csv"

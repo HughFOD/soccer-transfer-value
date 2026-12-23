@@ -88,7 +88,23 @@ if __name__ == "__main__":
             errs += list(e); base += list(f); eb += list(e[big]); bb += list(f[big])
     print(f"{len(r)} transfers. median |log err|: model {np.median(errs):.3f} vs flat {np.median(base):.3f}; "
           f"€30m+: model {np.median(eb):.3f} vs flat {np.median(bb):.3f}")
+    # v23: for €30m+ players a flat multiple per buyer league beats the fitted model (grouped-by-player CV,
+    # median |log err| 0.203 vs 0.234), so stars use it (export.py blends the two between €25m and €35m)
+    from sklearn.model_selection import GroupKFold
+    em, ef = [], []
+    for tr, te in GroupKFold(5).split(r, groups=r["id"]):
+        Mg = fit(r.iloc[tr], 100); pg = predict(Mg, r.iloc[te][FEATS].values); T = r.iloc[tr]
+        fb = {b: T.y[(T.mv >= 30e6) & (T.buyer_pl == b)].median() for b in (0, 1)}
+        for j, k in enumerate(te):
+            if r.mv.iloc[k] >= 30e6:
+                em.append(abs(r.y.iloc[k] - pg[j])); ef.append(abs(r.y.iloc[k] - fb[r.buyer_pl.iloc[k]]))
+    print(f"€30m+ grouped CV: model {np.median(em):.3f} vs flat-by-buyer {np.median(ef):.3f} (n {len(em)})")
     M = fit(r, 100); M["bands"] = bands(r); M["feats"] = FEATS; M["cap"] = CAP; M["n"] = len(r)
+    bigr = r[r.mv >= 30e6]
+    M["flat30"] = {int(b): float(bigr.y[bigr.buyer_pl == b].median()) for b in (0, 1)}
+    _res = bigr.y - bigr.buyer_pl.map(M["flat30"])
+    M["flat30_band"] = (float(np.quantile(_res, .25)), float(np.quantile(_res, .75)), int(len(bigr)))
+    print("flat30", M["flat30"], M["flat30_band"])
     print("per-unit effects", dict(zip(FEATS, np.round(M["coef"] / M["sd"], 4))))
     print("bands", M["bands"])
     pickle.dump(M, open(ROOT / "data/interim/fee_model.pkl", "wb"))
