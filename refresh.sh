@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Weekly rebuild of the Scouting Report (about 45-60 minutes on 2 cores).
+# Weekly rebuild of the Scouting Report (about 70-85 minutes on 2 cores: v23 45-60, v24 about 10, plus about 12 for the strict OOF when data/v24_cache is missing or a month old).
 # Needs the data bundle unpacked into data/ (data/raw + the frozen v17 files in data/interim) and, optionally,
 # data/raw/fotmob_weekly.json and data/raw/fbref_weekly.json from scrape/*.js.
 #
@@ -40,10 +40,30 @@ else
                                      SF_OOF=oof_sf_stats_deep_pit_gk.pkl FC_FULL=fc_allpos_full_pop_change_et_b5pit.pkl FC_STATS=fc_sf_stats_deep_pit_gk.pkl \
                                      python3 src/export.py > out/export.txt 2>&1
 fi
+# v24 (src/v24, from-scratch model): its stats view, the under/overvalued gap and lists and the model-section numbers
+# replace v23's on the site (src/swap_estimates.py); its forecast of the next TM update runs in SHADOW (logged to
+# out/estimates_<date>_v24shadow.csv, not shown; only the frozen tracking/estimates_2026-12-24_v24shadow.csv is in git,
+# set V24_FORCE=1 to freeze a new one in tracking/). Weekly about 10 min (s01-s04 ~9, stats fit ~0.5, forecast ~1 on 2 cores);
+# the strict out-of-sample run (s06, ~10 min) only when older than 28 days or when TM published new values.
+export AS_OF="${AS_OF:-$(date +%F)}"
+cd src/v24
+log "v24 Transfermarkt tables";      python3 s01_load_tm.py > ../../out/v24_s01.txt 2>&1
+log "v24 FotMob link";               python3 s02_link_fotmob.py > ../../out/v24_s02.txt 2>&1
+log "v24 FotMob tables";             python3 s03_fotmob.py > ../../out/v24_s03.txt 2>&1
+log "v24 point-in-time features";    python3 s04_features.py > ../../out/v24_s04.txt 2>&1
+log "v24 strict OOF (if needed)";    python3 s06_oof.py --if-needed > ../../out/v24_s06.txt 2>&1
+log "v24 ranges";                    python3 s07_ranges.py > ../../out/v24_s07.txt 2>&1
+log "v24 stats view today";          python3 s10_stats_today.py > ../../out/v24_s10.txt 2>&1
+log "v24 shadow forecast";           python3 s08_forecast.py > ../../out/v24_s08.txt 2>&1
+cd ../..
+log "swap in v24 stats view";        python3 src/swap_estimates.py
 log "validate";                      python3 src/validate.py
 log "page";                          python3 src/build_page.py
 grep -h "^ALL\|^GB1\|yardstick" out/sf.txt || true
 grep -h "'ALL'\|'PL_ALL'" out/main.txt | cut -c1-140 || true
 grep -h "keepers" out/gk_fix.txt || true
 grep -h "range coverage\|forecast lean" out/export.txt || true
+grep -h "STRICT OOF\|up to date" out/v24_s06.txt || true
+grep -h "overall coverage\|cells with" out/v24_s07.txt || true
+grep -h "backtest\|median change\|shadow log" out/v24_s08.txt || true
 log "done"

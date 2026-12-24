@@ -1,0 +1,19 @@
+"""Step 10: today's stats view for the live players (what the site shows). Same stats-view model as s06 (LightGBM L1 on
+the log level, no own TM-history columns; it does see club context: teammates' TM values, transfer fees, Wikipedia),
+refit on all past updates + all live players' latest points (weight tw), applied to the features as of AS_OF.
+Writes cache/stats_today.csv (id, stats_lv, w_min, n_hist, age, pg) and cache/stats_importance.json (gain shares)."""
+import json, numpy as np, pandas as pd
+from common import *
+SEL = json.load(open(SEL_PATH)); cfg, NIT = SEL['cfg'], SEL['n_iter']
+E, Tg, F = load()
+E = E[E.t >= cfg['since']]
+cs = feats(Tg, 'stats'); p = params(cfg['leaves'], cfg['mcs'])
+X = pd.concat([E[cs], Tg[cs]]); y = np.r_[E.y_lv, Tg.y_lv]; w = np.r_[np.ones(len(E)), np.full(len(Tg), cfg['tw'])]
+m = fit(X, y, w, p, NIT)
+out = pd.DataFrame({'id': F.id.values, 'stats_lv': m.predict(F[cs]), 'w_min': F.w_min.values, 'n_hist': F.n_hist.values,
+                    'age': F.age.values, 'pg': F.pg.astype(str).values, 'linked': F.linked.values})
+out.to_csv(C + 'stats_today.csv', index=False)
+g = pd.Series(m.feature_importance('gain'), index=cs); g = (g / g.sum()).sort_values(ascending=False)
+json.dump([[k, round(float(v), 4)] for k, v in g.items()], open(C + 'stats_importance.json', 'w'))
+print('stats view today: n %d, median |log(stats/TM)| %.3f' % (len(out), np.nanmedian(np.abs(out.stats_lv - F.lp.values))))
+print('top features', [k for k in g.index[:10]])

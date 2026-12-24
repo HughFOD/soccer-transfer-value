@@ -46,3 +46,22 @@ Same format as `estimates_2026-12-24.csv`, frozen after the "fix all" round on t
 match positions, per-metric shrinkage, ratings and passing from matches before each valuation, loan-aware fees, and a
 keeper-only stats-view correction approved by the goalkeeper panelist). Main 11.8% (PL 9.9%), stats view 30.8%
 (keepers 40.2%). This is the log the site showed from 24 Dec; score it the same way.
+
+## v24 shadow forecast (`estimates_<date>_v24shadow.csv`)
+
+From 24 Dec 2026 the site's stats view and its under/overvalued lists come from the from-scratch v24 model
+(`src/v24`), but the headline "Next TM update (forecast)" stays v23's (the `_v2` log above). v24's own forecast of
+Transfermarkt's next update runs in **shadow**. Only the frozen `estimates_2026-12-24_v24shadow.csv` is kept here and in
+git; every weekly refresh writes its latest shadow log to `out/estimates_<AS_OF>_v24shadow.csv` (not tracked), and to
+`tracking/` only when run with `V24_FORCE=1` (to freeze a new round on purpose). Columns: `id`, `name`, `tm_value` (published value on that date), `forecast` (v24's
+estimate of the next published value, EUR as published) and `lo80`/`hi80` (80% band from the latest same-month
+backtest's residuals, in-round, so likely optimistic). No global shift; players worth €1m or less with under 900
+league minutes in the last year can rise at most +100%. Score it like the 24 Dec logs, on valuations dated after
+the log's date: median error of `forecast` vs the new value, against v23's `estimate_next_tm` and against "no change"
+(`tm_value`), plus band coverage. v24's forecast replaces v23's on the site only if it beats both. About 40% of
+winter values stay flat, so read `forecast` as a median, not a point.
+
+Known limits, accepted for a shadow log: the `lo80`/`hi80` bands are not recalibrated (about a third of them exclude the
+player's current value, e.g. Raya), and a few small cells of the site's v24 ranges (n < 30) still cover under 78%.
+`src/build_page.py` (v23) still picks the open league tables by the season key "2026/2027"; update it when the
+2027/28 season starts.
