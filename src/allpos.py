@@ -56,7 +56,13 @@ for i, (tr, te) in enumerate(RepeatedKFold(n_splits=5, n_repeats=n_rep, random_s
     p = T.tune(X.iloc[tr].reset_index(drop=True), y[tr], 42 + i)
     oof["lgbm"][te] += T.lgbm(p).fit(X.iloc[tr], y[tr]).predict(X.iloc[te]) / n_rep
     oof["ridge"][te] += T.ridge().fit(X.iloc[tr], y[tr]).predict(X.iloc[te]) / n_rep
-oof["blend"] = (oof["lgbm"] + oof["ridge"] + oof["et"]) / 3 if USE_ET else 0.5 * oof["lgbm"] + 0.5 * oof["ridge"]
+# v23 panel (statistician): ridge added nothing; LightGBM + Extra Trees 50/50 cut median error 11.82 -> 11.24
+# (paired 95% CI -1.06 to -0.20 pp). NORIDGE=0 restores the three-way blend.
+NORIDGE = os.environ.get("NORIDGE", "1") == "1"
+if USE_ET:
+    oof["blend"] = (oof["lgbm"] + oof["et"]) / 2 if NORIDGE else (oof["lgbm"] + oof["ridge"] + oof["et"]) / 3
+else:
+    oof["blend"] = 0.5 * oof["lgbm"] + 0.5 * oof["ridge"]
 rows = []
 groups = [g for g in ["FW", "MF", "DF", "GK"] if (df.pos_group == g).any()] + ["ALL"]
 if df.league.nunique() > 1:   # v19: also score the Premier League players alone, comparable with PL-only training
@@ -85,7 +91,7 @@ if T.PIT and len(T.FC) and not SUBSET:
     Xf = FC[feats]; bf = np.log(FC.prev_val.to_numpy())
     trc = np.where(has_base)[0]; yc = y - base
     p = T.tune(X.iloc[trc].reset_index(drop=True), yc[trc], 7)
-    parts = [T.lgbm(p).fit(X.iloc[trc], yc[trc]).predict(Xf), T.ridge().fit(X.iloc[trc], yc[trc]).predict(Xf)]
+    parts = [T.lgbm(p).fit(X.iloc[trc], yc[trc]).predict(Xf)] + ([] if (NORIDGE and USE_ET) else [T.ridge().fit(X.iloc[trc], yc[trc]).predict(Xf)])
     if USE_ET:
         parts.append(et().fit(X.iloc[trc], yc[trc]).predict(Xf))
     fc = bf + np.mean(parts, axis=0)

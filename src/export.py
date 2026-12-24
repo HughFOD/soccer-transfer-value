@@ -145,17 +145,55 @@ if FORECAST:
         f[c] = _live[c].to_numpy()
     f["model_used"] = "forecast"
     _c_full = np.array([_fcd[i] for i in _ids]); _c_stats = np.array([_fsd[i] for i in _ids])
-    # Transfermarkt's in-season updates (Sep-Oct) went mostly to players who were rising, so the point-in-time
-    # model learned "fresh in-season update = rise" and leans the same way for every player it now sees with
-    # this season's minutes. The update timing is Transfermarkt's choice, not the player's, so the average lean
-    # is removed within each group (valued before / after 1 Aug); who sits above or below his value is kept.
-    _move = _c_full - np.log(f["market_value_eur"].to_numpy())
-    _grp = pd.to_datetime(f["mv_date"]) >= "2026-08-01"
+    # v23 panel calibration of the forecast's level (statistician, red team, recruitment director):
+    # 1. Transfermarkt chose to revalue rising players in season, so the point-in-time model learned "fresh
+    #    in-season update = rise". The lean depends on direction, so it is set per cell - valued in season or in
+    #    summer x last move up or down x under/over EUR 5m - to the median winter move that src/winter.py learned
+    #    from past winters for the same cell (a nominal move; minus _restate it is in Nov 2026 money), instead of one constant.
+    # 2. Out-of-fold, forecast changes for EUR 30m+ players overshoot (slope 0.78): scaled by 0.75.
+    # 3. Under 10 pooled matches of data the change is capped at +-75%.
+    _cur = np.log(f["market_value_eur"].to_numpy())
+    _move = _c_full - _cur
+    _wf = pd.read_csv(INTERIM / "winter_fc.csv").assign(id=lambda d: d["id"].astype(str)).drop_duplicates("id").set_index("id")
+    _mvd = pd.to_datetime(f["mv_date"])
+    _ins0 = ((_mvd.dt.month >= 7) & (_mvd.dt.month <= 11)).astype(int).to_numpy()
+    _ins = np.where(_wf["insea"].reindex(_ids).notna().to_numpy(), _wf["insea"].reindex(_ids).to_numpy(), _ins0).astype(int)
+    _last = np.log(f["market_value_eur"].to_numpy() / f["prev_val"].to_numpy())
+    _up = np.where(np.isfinite(_last), _last > 0, True)
+    _cheap = f["market_value_eur"].to_numpy() < 5e6
+    _restate = np.log(1.10) * ((pd.Timestamp("2026-12-15") - _mvd).dt.days.to_numpy() / 365.25)
+    _wmove = _wf["winter_move"].reindex(_ids).to_numpy() - _restate
     DRIFT = {}
-    for gname, gm in (("valued_summer", ~_grp.to_numpy()), ("valued_in_season", _grp.to_numpy())):
-        DRIFT[gname] = round(float(np.median(_move[gm])), 4)
-        _c_full[gm] -= DRIFT[gname]
-    print("forecast lean removed (log):", DRIFT)
+    for a in (0, 1):
+        for b in (False, True):
+            for c in (False, True):
+                gm = (_ins == a) & (_up == b) & (_cheap == c) & np.isfinite(_move)
+                if gm.sum() < 15:
+                    continue
+                tgt = np.nanmedian(_wmove[gm]) if np.isfinite(_wmove[gm]).sum() >= 15 else 0.0
+                sh = float(np.median(_move[gm]) - tgt)
+                DRIFT[f"{'in_season' if a else 'summer'}|{'up' if b else 'down'}|{'under5m' if c else '5m+'}"] = [round(sh, 4), int(gm.sum()), round(float(tgt), 4)]
+                _move[gm] -= sh
+    # young players by value band (owner and owner's owner reviews): shift every one of them, fitted on those with history
+    _age, _v = f["age"].to_numpy(), f["market_value_eur"].to_numpy()
+    for lo, hi in ((0, 5e6), (5e6, 20e6)):
+        _yc = (_age <= 21) & (_v >= lo) & (_v < hi)
+        for a in (0, 1):
+            fit = _yc & (_ins == a) & np.isfinite(_move) & np.isfinite(_wmove)
+            app = _yc & (_ins == a) & np.isfinite(_move)
+            if fit.sum() >= 15:
+                _move[app] -= np.median(_move[fit]) - np.median(_wmove[fit])
+    # no usable value history -> nothing to calibrate against: keep the forecast within +-25% of "no change"
+    _nw = ~np.isfinite(_wmove) & np.isfinite(_move)
+    _move[_nw] = np.clip(_move[_nw] + _restate[_nw], -np.log(1.25), np.log(1.25)) - _restate[_nw]
+    _star = f["market_value_eur"].to_numpy() >= 30e6
+    _move[_star] = (_move[_star] + _restate[_star]) * 0.75 - _restate[_star]
+    _thin = f["u_pooled_90s"].fillna(0).to_numpy() < 10 if "u_pooled_90s" in f else np.zeros(len(f), bool)
+    _move[_thin] = np.clip(_move[_thin] + _restate[_thin], -np.log(1.75), np.log(1.75)) - _restate[_thin]
+    _zero = _thin & (_live["min_cur"].fillna(0).to_numpy() == 0)      # no minutes at all this season: within +-25%
+    _move[_zero] = np.clip(_move[_zero] + _restate[_zero], -np.log(1.25), np.log(1.25)) - _restate[_zero]
+    _c_full = _cur + _move
+    print("forecast lean removed per cell (shift, n, winter target):", DRIFT)
     f["pred_full"] = np.exp(_c_full)
     f["pred_stats"] = np.exp(_c_stats)
     _lo, _hi, RANGE_REPORT = R.fit(df, oof[CHOSEN], y, apply_df=T.FC.assign(id=T.FC["id"].astype(str)).drop_duplicates("id").set_index("id").loc[_ids].reset_index(), center=_c_full)
@@ -165,9 +203,19 @@ else:
     f["pred_stats"] = np.exp(oof_stats[CHOSEN])
     # v21: likely range for each estimate (src/ranges.py, 80% target coverage, checked by league and age)
     _lo, _hi, RANGE_REPORT = R.fit(f, oof[CHOSEN], y)
-f["gap_pct"] = 100 * (f.pred_full - f.market_value_eur) / f.market_value_eur
 print("range coverage:", RANGE_REPORT)
 f["range_lo"], f["range_hi"] = np.exp(_lo), np.exp(_hi)
+if FORECAST:
+    # v23 panel (economist, statistician): show Transfermarkt's own published number, not one restated to Nov 2026
+    # money. TM doesn't inflate its values: in past winters summer-valued players' median move was exactly 0, so the
+    # restated figure made every estimate look ~4% low. The forecast is converted to money of TM's next update
+    # (mid-December) the same way, so a "no change" forecast equals the published value.
+    _k = 1.10 ** ((pd.Timestamp("2026-12-15") - pd.Timestamp("2026-11-16")).days / 365.25)
+    f["tm_restated"] = f["market_value_eur"]
+    f["market_value_eur"] = f["actual_value_reported"].astype(float)
+    for c in ("pred_full", "pred_stats", "range_lo", "range_hi"):
+        f[c] = f[c] * _k
+f["gap_pct"] = 100 * (f.pred_full - f.market_value_eur) / f.market_value_eur
 cols = ["name", "club", "position", "age", "market_value_eur", "pred_full", "pred_stats", "gap_pct",
         "mv_1y_ago", "mv_peak_1y_ago", "annual_wage_eur", "contract_years_left", "international_caps",
         "min_cur", "min_prev", "prev_season_league", "c_goals", "c_assists", "p_goals", "p_assists",
@@ -178,10 +226,17 @@ cols = ["name", "club", "position", "age", "market_value_eur", "pred_full", "pre
         "peak_before", "mv_date", "model_used", "injured_now", "days_out_season", "youth_caps", "pos_group", "xg_p90", "xa_p90", "def_contrib_p90", "fm_rating", "league", "range_lo", "range_hi"]
 players = f[cols].astype(object).where(f[cols].notna(), None)
 players["age"] = players["age"].map(lambda a: round(a, 1))
+if FORECAST:   # the models use minutes per team match over 12 months; the table shows this season's minutes
+    players["min_cur"] = _live["min_cur"].to_numpy()
+# v23 panel (red team): the stats view is meaningless on a handful of matches (Tuterov EUR 7.8m on 1.7 matches)
+if "u_pooled_90s" in f:
+    players.loc[(f["u_pooled_90s"].fillna(0) < 5).to_numpy(), "pred_stats"] = None
 full_feats = list(dict.fromkeys(sum((m["features"] for m in models.values()), [])))   # union for the calculator
 # nominal (as-published) history for the calculator inputs
 from datetime import date as _date
-raw = {str(r["id"]): r["mvh"] for r in json.load(open(ROOT / "data/raw/transfermarkt_2026.json"))}
+raw = {str(k): v["mvh"] for k, v in json.load(open(ROOT / "data/raw/transfermarkt_big5_extra_2026.json")).items()}
+for r in json.load(open(ROOT / "data/raw/transfermarkt_2026.json")):
+    raw.setdefault(str(r["id"]), r["mvh"])
 def nominal(pid):
     pts = sorted((datetime.strptime(d, "%d/%m/%Y").date(), v) for d, v, _ in raw.get(str(pid), []) if v)
     if len(pts) < 2:
@@ -206,7 +261,8 @@ def fee_ratio(val, age, tenure, seller_pl):
     return (x - FEE["mu"]) / FEE["sd"] @ FEE["coef"] + FEE["b"]
 _ten = f["years_at_club"].fillna(2.5).to_numpy()
 _base = f.market_value_eur.to_numpy()
-_lr = fee_ratio(_base, f.age.to_numpy(), _ten, (f.league == "GB1").astype(float).to_numpy())
+_lr = fee_ratio(np.maximum(_base, 2e6), f.age.to_numpy(), _ten, (f.league == "GB1").astype(float).to_numpy())   # v23 panel: no extrapolation below EUR 2m
+_lr = np.minimum(_lr, np.log(2.0))
 _b = np.where(_base >= 20e6, 1, 0)
 _q = np.array([FEE["bands"]["small"][:2], FEE["bands"]["big"][:2]])[_b]
 if "flat30" in FEE:   # v23: stars (€30m+) get the flat Premier League-buyer multiple, blended in from €25m to €35m
@@ -214,7 +270,29 @@ if "flat30" in FEE:   # v23: stars (€30m+) get the flat Premier League-buyer m
     _lr = (1 - _w) * _lr + _w * FEE["flat30"][1]
     _bb = np.array(FEE["flat30_band"][:2])
     _q = (1 - _w)[:, None] * _q + _w[:, None] * _bb[None, :]
+# v23 panel (economist): contract left changes what a club can demand (Guehi went for EUR 23m on a EUR 55m value)
+_ti = json.load(open(ROOT / "data/raw/tm_big5_raw.json"))["P"]
+_loan = {k for k, r in _ti.items() if isinstance(r.get("info"), dict) and "On loan from:" in r["info"]}
+_trf = json.load(open(ROOT / "data/raw/transfermarkt_transfers_2026.json"))
+_loan |= {k for k, rows in _trf.items() if any(len(r) > 3 and r[3] == "End of loan" and str(r[0]) > "2026-12-21" for r in rows)}
+_onloan = f["id"].astype(str).isin(_loan).to_numpy()     # a loan's end is not his contract's end
+_cy = f["contract_years_left"].to_numpy()
+_cf = np.where(_cy < 0.75, np.log(0.65), np.where(_cy < 2, np.log(0.92), 0.0))
+_cf = np.where(np.isfinite(_cy) & ~_onloan, _cf, 0.0)
+# keepers 26+ have sold at about 0.75x their value; no premium for them
+_lr = np.where((f.position == "Goalkeeper").to_numpy() & (f.age.to_numpy() >= 26), np.minimum(_lr, 0.0), _lr)
+_lr = _lr + _cf
 players["fee_mid"] = _base * np.exp(_lr)
+# Asking price: what a Premier League or other elite club could hold out for when selling a EUR 20m+ player -
+# the upper quartile of 78 rich-seller-to-rich-buyer deals (1.35x; Caicedo 1.55, Rogers 1.53, Enzo 1.45, Rice 1.30),
+# 1.15x above EUR 150m (no comparable deals), times the contract factor. A ceiling, not a forecast.
+_cl = df.groupby("club")["club_loo_log_mv"].median() if "club_loo_log_mv" in df else pd.Series(dtype=float)
+_elite = set(_cl[[c for c in _cl.index if c not in set(df.loc[df.league == "GB1", "club"])]].sort_values(ascending=False).head(15).index)
+_rich = ((f.league == "GB1") | f.club.isin(_elite)).to_numpy() & (_base >= 20e6) & ~_onloan & ~((f.position == "Goalkeeper").to_numpy() & (f.age.to_numpy() >= 26))
+_nom = f["actual_value_reported"].to_numpy() if "actual_value_reported" in f else _base
+players["ask"] = np.where(_rich, _nom * np.where(_nom > 150e6, 1.15, 1.35) * np.exp(_cf), np.nan)
+players["ask"] = np.where(_rich, np.maximum(players["ask"].astype(float), players["fee_mid"].astype(float)), np.nan)   # never below the likely fee
+players.loc[players["ask"].astype(float) <= players["fee_mid"].astype(float) * 1.01, "ask"] = None   # no second figure equal to the fee
 # ---- v20 scouting card: role percentiles, underlying rates, season series, projection, similar players
 UND = INTERIM / "underlying_b5.csv"
 if os.environ.get("DEEP") == "1" and UND.exists():
@@ -227,6 +305,7 @@ if os.environ.get("DEEP") == "1" and UND.exists():
               "u_press_wins", "u_goals_prevented90", "u_rating",
               "u_m_touches_box", "u_m_final_third", "u_m_line_breaking", "u_m_crosses", "u_m_aerials_won", "u_m_aerial_pct",
               "u_m_ground_duel_pct", "u_m_dribbled_past", "u_m_pass_pct", "u_m_long_ball_pct", "u_m_gk_prevented90",
+              "u_m_gk_prevent_rate", "u_m_gk_save_pct", "u_m_gk_claims90", "u_m_gk_sweeps90", "u_m_pass_rel", "u_m_pass_share", "u_m_lb_per100", "u_m_duel_share", "u_m_disp_per100",
               "m_form5", "m_start_share", "eu_minutes", "eu_xgxa90", "wc_minutes", "wc_ga", "wiki_langs"]
     for c in show_u + ["role_score", "proj_xgxa90", "trend_xgxa90", "team_xg_pm", "team_xga_pm", "involvement", "u_pooled_90s"]:
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]
@@ -245,10 +324,14 @@ if os.environ.get("DEEP") == "1" and UND.exists():
         Z = f.iloc[ix][cols].astype(float)
         Z = ((Z - Z.mean()) / Z.std().replace(0, 1)).fillna(-1.0).to_numpy()
         Z = np.c_[Z, (f["age"].to_numpy()[ix] - 26) / 4]
-        nn = NearestNeighbors(n_neighbors=min(6, len(ix))).fit(Z)
+        nn = NearestNeighbors(n_neighbors=min(40, len(ix))).fit(Z)
         _, nb = nn.kneighbors(Z)
+        _v = f["market_value_eur"].to_numpy()
         for a, row in zip(ix, nb):
-            sim[a] = [int(ix[j]) for j in row if ix[j] != a][:5]
+            cand = [int(ix[j]) for j in row if ix[j] != a]
+            # v23: look-alikes at a similar level (a third to three times his value) first, then the rest
+            near = [j for j in cand if _v[a] / 3 <= _v[j] <= _v[a] * 3]
+            sim[a] = (near + [j for j in cand if j not in near])[:5]
     players["similar"] = sim
     DEEP_META = {"pct_cols": pcols, "role_keys": U.ROLE_KEYS}
 else:
@@ -278,8 +361,8 @@ med_vec = {g: [None if pd.isna(v) else float(v) for v in df[df.pos_group == g][f
 
 comp = pd.read_csv(ROOT / "tracking/cmp_r11.csv")   # frozen forwards feature-set comparison, round 11
 y_eur = np.exp(y)
-ape_naive = ((f.prev_val - f.market_value_eur).abs() / f.market_value_eur).dropna()
-ape_naive1y = ((f.mv_1y_ago - f.market_value_eur).abs() / f.market_value_eur).dropna()
+ape_naive = ((df.prev_val - df.market_value_eur).abs() / df.market_value_eur).dropna()
+ape_naive1y = ((df.mv_1y_ago - df.market_value_eur).abs() / df.market_value_eur).dropna()
 by_pos = []
 for g, label in [("FW", "Forwards"), ("MF", "Midfielders"), ("DF", "Defenders"), ("GK", "Goalkeepers")]:
     m = (df.pos_group == g).to_numpy()

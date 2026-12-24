@@ -15,13 +15,13 @@ player's features are rebuilt as of the day Transfermarkt set his value (`src/pi
 explained by November minutes, form, contracts or injuries. The site shows the trained model applied to today's
 numbers, with the current value as the latest valuation: a forecast of Transfermarkt's next update.
 
-- **Main estimate:** median error 11.8% of Transfermarkt's value across the five leagues, and 9.1% in the
+- **Main estimate:** median error 11.8% of Transfermarkt's value across the five leagues, and 9.7% in the
   Premier League, against about 18% for just repeating each player's previous valuation.
 - **Walk-forward test** (Premier League, trained on summers 2024-25 only, predicting summer 2026): median error
   9.4% against 16.3% for "no change".
-- **Stats-only view:** median error 30.8% across the five leagues (25.5% in the Premier League). Goalkeepers are
-  the hardest (about 42%): their value follows reputation more than a season of saves. Where it sat 50%+ away
-  from a previous value, Transfermarkt's update moved toward it 78% of the time; "up if under 24, down if not"
+- **Stats-only view:** median error 31.0% across the five leagues (25.8% in the Premier League). Goalkeepers are
+  the hardest (about 41%): their value follows reputation more than a season of saves. Where it sat 50%+ away
+  from a previous value, Transfermarkt's update moved toward it 77% of the time; "up if under 24, down if not"
   gets 70% on the same players.
 
 What the target is matters: this predicts Transfermarkt's opinion, not what a club would pay. The main estimate
@@ -43,16 +43,19 @@ Raw data isn't in this repo.
 
 1. **Features:** age, position, minutes, contract length, wages, stats converted to Premier League terms, value
    history anchored to each player's own valuation dates, injuries and youth caps, plus popularity.
-2. **Models:** a blend of gradient-boosted trees (LightGBM) and regularized linear models predicts the change from each player's previous
-   valuation. Values are restated to November 2026 money.
+2. **Models:** LightGBM and Extra Trees (50/50) predict the change from each player's previous
+   valuation, on point-in-time rows. Values are restated to November 2026 money for training; the site shows
+   Transfermarkt's values as published and the forecast in the money of its next update. The forecast's level is
+   calibrated against a model of past winters' Transfermarkt updates (`src/winter.py`).
 3. **Ranges:** a second model learns how far off the estimate tends to be for players like him, calibrated so the
    range holds the Transfermarkt value 80% of the time.
-4. **Likely fee:** what clubs actually paid, from 2,211 permanent transfers since 2021.
+4. **Likely fee:** what clubs actually paid, from 2,211 permanent transfers since 2021, with a contract-length
+   factor; stars at elite clubs also get an asking price (a ceiling from deals between rich clubs).
 
 ## Run it
 
 ```bash
-pip install lightgbm scikit-learn pandas rapidfuzz unidecode
+pip install -r requirements.txt
 ./refresh.sh          # weekly: merge new match data, retrain, export, rebuild docs/index.html
 ```
 

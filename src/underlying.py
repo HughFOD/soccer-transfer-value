@@ -55,18 +55,25 @@ FM_METRICS = list(FM_BASE.values()) + list(FM_DEEP)
 RATES = ["npxg", "xa", "xgot_minus_xg", "npg", "shots", "sot", "chances", "bcc", "dribbles", "pen_won", "passes", "long_balls",
          "tackles", "interceptions", "clearances", "blocks", "recoveries", "def_contrib", "press_wins"]
 ATTACK = {"npxg", "xa", "npg", "shots", "sot", "chances", "bcc"}
-RATIOS = {"xg_per_shot": ("xg", "shots", 0.10, 8)}   # numerator, denominator, prior, pseudo-count
+RATIOS = {"xg_per_shot": ("npxg", "np_shots", 0.10, 8)}   # v23 panel: non-penalty (penalties inflated it)   # numerator, denominator, prior, pseudo-count
 ROLE_KEYS = {   # what each role is judged on (percentiles averaged into role_score); m_ = match-by-match FotMob data
-    "CF": ["npxg", "npg", "sot", "xgot_minus_xg", "xa", "m_touches_box", "m_aerial_pct"],
-    "W": ["npxg", "xa", "chances", "dribbles", "m_touches_box", "bcc"],
-    "AM": ["xa", "chances", "bcc", "npxg", "dribbles", "m_line_breaking", "m_final_third"],
-    "CM": ["m_line_breaking", "m_final_third", "chances", "xa", "recoveries", "m_ground_duel_pct", "m_pass_pct"],
-    "DM": ["tackles", "interceptions", "recoveries", "m_line_breaking", "m_ground_duel_pct", "m_dribbled_past", "m_pass_pct"],
-    "FB": ["xa", "chances", "m_crosses", "tackles", "interceptions", "m_ground_duel_pct", "m_dribbled_past"],
-    "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_dribbled_past", "interceptions", "m_line_breaking"],
-    "GK": ["m_gk_prevent_rate", "m_gk_save_pct", "m_gk_prevented90", "m_gk_claims90", "m_gk_sweeps90", "m_long_ball_pct"],
+    "CF": ["npxg", "xg_per_shot", "xa", "m_touches_box", "shots", "npg"],
+    "W": ["npxg", "xa", "chances", "dribbles", "m_touches_box", "bcc", "rating"],
+    "AM": ["xa", "bcc", "npxg", "dribbles", "m_line_breaking", "m_final_third", "chances", "m_touches_box", "sot"],
+    "CM": ["m_line_breaking", "m_final_third", "xa", "npxg", "m_touches_box", "recoveries", "def_contrib", "m_pass_pct"],
+    "DM": ["tackles", "interceptions", "recoveries", "m_line_breaking", "m_lb_per100", "m_pass_rel", "m_pass_share", "m_disp_per100", "m_duel_share", "rating"],
+    "FB": ["xgxa", "chances", "m_touches_box", "m_final_third", "recoveries", "tackles", "interceptions", "m_pass_pct"],
+    "CB": ["m_aerial_pct", "m_aerials_won", "m_duel_share", "recoveries", "clearances", "m_pass_pct", "m_pass_share", "m_line_breaking"],
+    "GK": ["m_gk_prevent_rate", "m_gk_claims90", "m_gk_sweeps90", "m_long_ball_pct"],
 }
-LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors"}
+# v23 panel: weights per role key (default 1). Strikers: npxG double, goals and shot volume half; finishing
+# (xGOT - xG, split-half r ~0) and aerial % (no value signal) dropped. Wingers: match rating added at weight 2.
+ROLE_W = {"CF": {"npxg": 2, "npg": 0.5, "shots": 0.5}, "W": {"rating": 2},
+          "GK": {"m_gk_prevent_rate": 25, "m_gk_claims90": 20, "m_gk_sweeps90": 20, "m_long_ball_pct": 35}}
+# Attacking midfielders: core (xA, big chances, npxG, dribbles) plus the better of a playmaker part (line-breaking,
+# final third, chances) or a box part (touches in box, shots on target), weight 4 : 2 (AM expert, +0.055 value tracking)
+AM_CORE, AM_PLAY, AM_BOX = ["xa", "bcc", "npxg", "dribbles"], ["m_line_breaking", "m_final_third", "chances"], ["m_touches_box", "sot"]
+LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors", "m_disp_per100"}
 OUTPUT = "xgxa90"   # the composite used for trends, ageing curves and the projection (npxG + xA per 90)
 
 
@@ -140,7 +147,31 @@ def fm_tables():
             teams.append({"season": s, "fm_team": team, "team_xg_pm": xg / max(mp, 1),
                           "team_xga_pm": t.get("expected_goals_conceded_team", {}).get(team, (np.nan, 1))[0] / max(mp, 1),
                           "team_poss": t.get("possession_percentage_team", {}).get(team, (np.nan, 1))[0]})
-    return pd.DataFrame(rows), pd.DataFrame(teams)
+    rows, teams = pd.DataFrame(rows), pd.DataFrame(teams)
+    # v23 panel fix: player lists and team lists spell clubs differently ("Internazionale" / "Inter", "Brighton and
+    # Hove Albion" / "Brighton & Hove Albion", "Bayer 04 Leverkusen" / "Bayer Leverkusen"), and unmatched teams
+    # silently became 0 xG / 0% possession. Map each player-list name to the closest team-list name in that season.
+    from rapidfuzz import fuzz, process
+    from unidecode import unidecode
+    ALIAS = {"internazionale": "inter"}
+    def nm(t):
+        t = unidecode(str(t)).lower().replace("&", " and ")
+        t = re.sub(r"\b(fc|afc|cf|ac|sc|as|ssc|us|ss|sv|vfb|vfl|tsg|rc|rcd|ogc|losc|sport-club|club|calcio|de|of|1\.)\b", " ", t)
+        t = re.sub(r"\b\d+\b", " ", t)
+        t = " ".join(t.replace("-", " ").split())
+        return ALIAS.get(t, t)
+    fix = {}
+    for sn, g in teams.groupby("season"):
+        cand = {nm(t): t for t in g.fm_team}
+        for t in rows.loc[rows.season == sn, "fm_team"].dropna().unique():
+            if t in set(g.fm_team):
+                continue
+            hit = process.extractOne(nm(t), list(cand), scorer=fuzz.token_set_ratio)
+            if hit and hit[1] >= 80:
+                fix[(sn, t)] = cand[hit[0]]
+    rows["fm_team"] = [fix.get((sn, t), t) for sn, t in zip(rows.season, rows.fm_team)]
+    print("team names mapped to the team tables:", len(fix))
+    return rows, teams
 
 
 def league_factors(fm):
@@ -183,15 +214,58 @@ def build():
     F = F.sort_values("fm_min", ascending=False)
     for c in ("fm_rating_s", "team_xg_pm", "team_xga_pm", "team_poss"):
         F[c + "_x"] = F[c] * F["fm_min"]
-    agg = {c: "sum" for c in list(FM_METRICS) + ["fm_min"] + [c + "_x" for c in ("fm_rating_s", "team_xg_pm", "team_xga_pm", "team_poss")]}
+    for c in ("team_xg_pm", "team_xga_pm", "team_poss"):   # minutes that carry team context (no silent zeros)
+        F[c + "_m"] = F["fm_min"].where(F[c].notna(), 0)
+    agg = {c: "sum" for c in list(FM_METRICS) + ["fm_min"] + [c + "_x" for c in ("fm_rating_s", "team_xg_pm", "team_xga_pm", "team_poss")]
+           + [c + "_m" for c in ("team_xg_pm", "team_xga_pm", "team_poss")]}
     agg.update({"fm_team": "first", "fm_league": "first", "fm_id": "first"})
     F["rated_min"] = F["fm_min"].where(F["fm_rating_s"].notna(), 0); agg["rated_min"] = "sum"
     F = F.groupby(["id", "season"]).agg(agg).reset_index()
     F["fm_rating_s"] = F.pop("fm_rating_s_x") / F["rated_min"].replace(0, np.nan)
     for c in ("team_xg_pm", "team_xga_pm", "team_poss"):
-        F[c] = F.pop(c + "_x") / F["fm_min"].replace(0, np.nan)
+        F[c] = F.pop(c + "_x") / F.pop(c + "_m").replace(0, np.nan)
     long = L.merge(F, on=["id", "season"], how="outer")
-    if PIT:   # count only the part of 2026-27 played before his valuation date
+    # v23 panel: this season's numbers from the match-by-match data where it has them, so a point-in-time row only
+    # counts matches before its valuation date (scaling season totals kept the full-season rates: a leak), and
+    # live and training rows are built the same way
+    try:
+        import matchstats as _ms
+        _m, _t = _ms.load()
+        _m = _m[(_m.season == "2026/2027") & _m.comp_id.isin([47, 87, 55, 54, 53])].merge(_t[["match_id", "date"]], on="match_id")
+        _link = cur[["id", "fm_id"]].dropna().copy(); _link["fm_id"] = _link["fm_id"].astype(str).str.replace(r"\.0$", "", regex=True)
+        _m = _m.assign(player_id=_m.player_id.astype(str)).merge(_link.rename(columns={"fm_id": "player_id"}), on="player_id")
+        if PIT and "as_of" in cur:
+            _m = _m[_m["date"].astype(str) < _m["id"].map(dict(zip(cur["id"], cur["as_of"].astype(str))))]
+        MK = {"xg": "expected_goals", "xa": "expected_assists", "shots": "total_shots", "sot": "ShotsOnTarget",
+              "chances": "chances_created", "bcc": "big_chance_created_team_title", "dribbles": "dribbles_succeeded",
+              "tackles": "matchstats.headers.tackles", "interceptions": "interceptions", "clearances": "clearances",
+              "blocks": "shot_blocks", "recoveries": "recoveries", "xgot": "expected_goals_on_target_variant"}
+        for k, c in list(MK.items()) + [("_min", "minutes_played"), ("_goals", "goals")]:
+            _m[k] = pd.to_numeric(_m[c].map(_ms.first), errors="coerce").fillna(0)
+        agg = _m.groupby("id")[list(MK) + ["_min", "_goals"]].sum()
+        is27 = long["season"].astype(str) == "27"
+        ids27 = long.loc[is27, "id"]
+        have = ids27.isin(agg.index)
+        _r = long.loc[is27, "fm_min"].fillna(0) / ids27.map(agg["_min"]).replace(0, np.nan)
+        for k in MK:
+            if k in long:
+                long.loc[is27 & long["id"].isin(agg.index), k] = ids27[have].map(agg[k]).to_numpy()
+        _mm = ids27[have].map(agg["_min"]).to_numpy()
+        long.loc[is27 & long["id"].isin(agg.index), "fm_min"] = _mm
+        if PIT:   # the rest (passes, long balls, FBref goals/minutes, etc.) scaled by the share played before the date
+            r27 = long["id"].map(dict(zip(cur["id"], cur["r27"]))).fillna(0)
+            rest = [c for c in list(FM_METRICS) + list(FB_METRICS) + ["rated_min"] if c in long and c not in MK and c not in ("fm_rating_s",)]
+            for c in rest:
+                long.loc[is27, c] = long.loc[is27, c] * r27[is27]
+            nolink = is27 & ~long["id"].isin(agg.index)
+            for c in list(MK) + ["fm_min"]:
+                if c in long:
+                    long.loc[nolink, c] = long.loc[nolink, c] * r27[nolink]
+        print("this season from match data for", int(have.sum()), "player-seasons")
+        _done27 = True
+    except FileNotFoundError:
+        _done27 = False
+    if PIT and not _done27:   # count only the part of 2026-27 played before his valuation date
         r27 = long["id"].map(dict(zip(cur["id"], cur["r27"]))).fillna(0)
         is27 = long["season"].astype(str) == "27"
         cnt = [c for c in list(FM_METRICS) + list(FB_METRICS) + ["fm_min", "rated_min"] if c in long and c not in ("fm_rating_s",)]
@@ -204,12 +278,15 @@ def build():
             long[c] = np.nan
     long["league"] = long["league"].fillna(long["fm_league"])
     long["npxg"] = (long["xg"] - 0.79 * long["pens_att"].fillna(0)).clip(lower=0)
+    long["np_shots"] = (long["shots"] - long["pens_att"].fillna(0)).clip(lower=0)
     long["xgot_minus_xg"] = long["xgot"] - long["xg"]
     # possession-adjusted defending: a defender on a team that has the ball 65% of the time faces 35% opposition
     # possession, so his raw tackles/interceptions/clearances undercount; scale to a 50/50 game (PAdj)
     padj = (50 / (100 - long["team_poss"])).clip(0.7, 1.5).fillna(1.0)
-    for m in ("tackles", "interceptions", "clearances", "blocks", "recoveries", "def_contrib"):
-        long[m] = long[m] * padj
+    # v23 panel: on ~500 players who changed team, defending counts barely move with opponent possession, so the
+    # full one-for-one scaling made them worse predictors; partial exponents per metric
+    for m, ex in (("tackles", 0.15), ("interceptions", 0.3), ("clearances", 0.35), ("blocks", 0.3), ("recoveries", 0.0), ("def_contrib", 0.1)):
+        long[m] = long[m] * padj ** ex
     long["w"] = long["season"].map(W_SEASON)
     conv = np.exp(-long["league"].map(lf).fillna(0))           # PL-equivalent attacking output
     for m in ATTACK:
@@ -259,8 +336,15 @@ def build():
     for k in LOWER_IS_BETTER:
         if "p_" + k in feats:
             feats["p_" + k] = 1 - feats["p_" + k]
-    feats["role_score"] = [np.nanmean([feats.at[i, "p_" + k] for k in ROLE_KEYS[r] if "p_" + k in feats]) if enough[i] else np.nan
-                           for i, r in zip(feats.index, feats.role)]
+    def _rs(i, r):
+        if r == "AM":
+            pv = lambda ks: np.nanmean([feats.at[i, "p_" + k] for k in ks if "p_" + k in feats] or [np.nan])
+            core, alt = pv(AM_CORE), np.nanmax([pv(AM_PLAY), pv(AM_BOX)])
+            return (4 * core + 2 * alt) / 6 if core == core and alt == alt else core
+        v = [(feats.at[i, "p_" + k], ROLE_W.get(r, {}).get(k, 1.0)) for k in ROLE_KEYS[r] if "p_" + k in feats]
+        v = [(x, w) for x, w in v if x == x]
+        return sum(x * w for x, w in v) / sum(w for _, w in v) if v else np.nan
+    feats["role_score"] = [_rs(i, r) if enough[i] else np.nan for i, r in zip(feats.index, feats.role)]
 
     # ---------- trends and ageing curve (composite: PL-equivalent npxG + xA per 90; role score proxy for defenders)
     long["o90"] = (long["npxg_pl"].fillna(0) + long["xa_pl"].fillna(0)) / long.n90.clip(lower=1e-9)

@@ -35,6 +35,17 @@ def main():
         keept = [t for t in m["teams"] if t[0] not in got]
         new = len(got - {t[0] for t in m["teams"]})
         m["rows"], m["teams"] = keep + wm["rows"], keept + wm["teams"]
+        # v23 panel: one fixture per (date, home, away); later duplicates (a page that served another match) dropped
+        seen, bad = set(), set()
+        for t in m["teams"]:
+            k = (t[1], t[4], t[5])
+            if k in seen:
+                bad.add(t[0])
+            seen.add(k)
+        if bad:
+            m["teams"] = [t for t in m["teams"] if t[0] not in bad]
+            m["rows"] = [r for r in m["rows"] if r[0] not in bad]
+            print(f"fotmob_matches.json: dropped {len(bad)} duplicate fixtures")
         json.dump(m, open(RAW / "fotmob_matches.json", "w"))
         print(f"fotmob_matches.json: {len(got)} matches refreshed ({new} new), total {len(m['teams'])} matches / {len(m['rows'])} player rows")
     else:

@@ -61,8 +61,8 @@ HIST2 = ["log_prev2_val", "months_prev_to_prev2", "last_step", "n_vals_24m", "vo
 JUMP = ["log_last_fee", "log_max_fee", "fee_vs_prev_val", "months_since_move", "recent_big_move", "last_move_loan",
         "n_moves_3y", "youth_promotion", "form_jump", "recent_extension"]
 XG = ["xg_p90", "xa_p90", "xgxa_p90", "bcc_p90", "chances_p90", "dribbles_p90", "finishing", "fm_rating", "fm_matched"]
-DEF = ["tackles_p90", "fm_int_p90", "clearances_p90", "blocks_p90", "recoveries_p90", "press_wins_p90",
-       "def_contrib_p90", "passes_p90", "long_balls_p90"]
+DEF = ["tackles_p90", "fm_int_p90", "clearances_p90", "blocks_p90", "recoveries_p90",
+       "def_contrib_p90", "passes_p90", "long_balls_p90"]   # v23 panel: press_wins_p90 dropped (2026-27 only; differed train vs forecast)
 HISTORY_CAL = ["log_mv_1y_ago", "log_mv_peak_1y_ago", "mv_trend_prev_year", "n_valuations"]   # Round 7 v11: anchored to today
 HISTORY = ["months_since_valuation", "log_prev_val", "months_since_prev", "log_val_12m_before", "momentum_12m", "log_peak_before", "n_valuations"]
 

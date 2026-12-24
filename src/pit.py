@@ -54,7 +54,21 @@ for c in need[5:]:
     m[c] = pd.to_numeric(m[c].map(first), errors="coerce").fillna(0)
 teams = pd.DataFrame(mj["teams"], columns=["match_id", "date", "season", "comp_id", "home", "away", "hg", "ag", "hxg", "axg"])
 teams["date"] = D(teams["date"])
+_dup = teams.duplicated(["date", "home", "away"], keep="first")      # same fixture stored twice (see matchstats.load)
+m = m[~m.match_id.astype(str).isin(set(teams.loc[_dup, "match_id"].astype(str)))]
+teams = teams[~_dup].reset_index(drop=True)
 m = m.merge(teams[["match_id", "date"]], on="match_id")
+# all league matches (both seasons) for the rolling 12-month window in per_game()
+mall = pd.DataFrame([[r[i] for i in ix] for r in mj["rows"]], columns=need)
+mall = mall[mall.comp_id.isin(FM_LEAGUE_TM) & ~mall.match_id.astype(str).isin(set(teams.loc[_dup, "match_id"].astype(str)) if False else set())]
+for c in ("minutes_played", "goals", "assists"):
+    mall[c] = pd.to_numeric(mall[c].map(first), errors="coerce").fillna(0)
+mall = mall.merge(teams[["match_id", "date"]], on="match_id")
+mall = mall[mall.minutes_played > 0].assign(player_id=lambda d: d.player_id.astype(str), team_id=lambda d: d.team_id.astype(str))
+by_player_all = {k: g for k, g in mall.groupby("player_id")}
+tl_all = teams[teams.comp_id.isin(FM_LEAGUE_TM)]
+tl_all = pd.concat([tl_all[["date", "home"]].rename(columns={"home": "team"}), tl_all[["date", "away"]].rename(columns={"away": "team"})])
+tl_all["team"] = tl_all["team"].astype(str)
 m["player_id"] = m["player_id"].astype(str)
 m = m[m.minutes_played > 0]
 lgm = teams[(teams.season == CUR) & teams.comp_id.isin(FM_LEAGUE_TM)]
@@ -96,6 +110,24 @@ def per_game(X, as_of):
     X["min_cur"] = (X["min_cur"] * k).clip(upper=90)
     X["starts_cur"] = (X["starts_cur"] * k).clip(upper=1)
     X["ga_cur"] = X["ga_cur"] * k
+    # v23 panel (keeper expert): "this season so far" is empty for the 2/3 of training rows valued in May-June but
+    # full for every forecast row, so the model extrapolated. For linked players use the 12 months before the
+    # reference date instead (minutes, starts and goals+assists per team league match), the same for both.
+    for i, (f_, d) in enumerate(zip(fm_of, as_of)):
+        g = by_player_all.get(f_) if isinstance(f_, str) else None
+        if g is None:
+            continue
+        w = g[(g.date < d) & (g.date >= d - pd.Timedelta(days=365))]
+        if not len(w):
+            X.iat[i, X.columns.get_loc("min_cur")] = 0.0; X.iat[i, X.columns.get_loc("starts_cur")] = 0.0; X.iat[i, X.columns.get_loc("ga_cur")] = 0.0
+            continue
+        team = w.team_id.value_counts().index[0]
+        tg = int(((tl_all.team == team) & (tl_all.date < d) & (tl_all.date >= d - pd.Timedelta(days=365))).sum())
+        if tg <= 0:
+            continue
+        X.iat[i, X.columns.get_loc("min_cur")] = min(90.0, w.minutes_played.sum() / tg)
+        X.iat[i, X.columns.get_loc("starts_cur")] = min(1.0, (w.minutes_played >= 60).sum() / tg)
+        X.iat[i, X.columns.get_loc("ga_cur")] = (w.goals.sum() + w.assists.sum()) / tg
     X["minutes_share_cur"] = (X["min_cur"] / 90).clip(upper=1)
     X["experience_score"] = np.log1p(X["min_cur"] * 38 + X["min_prev"]) * (1 + X["international_caps"] / 50)
     return X
@@ -154,6 +186,10 @@ P["years_at_club"] = ((mv_date - joined).dt.days / 365.25).where(~mover)
 P["new_signing"] = ((P["years_at_club"] < 0.5) & ~mover).astype(int)
 P["years_since_extension"] = ((mv_date - ext).dt.days / 365.25).where(~late_ext)
 P.loc[mover, "club_loo_log_mv"] = np.nan
+for _c in ("log_wage", "annual_wage_eur"):      # his wage at the new club wasn't known at the valuation date
+    if _c in P:
+        P.loc[mover, _c] = np.nan
+
 P["months_since_valuation"] = 0.0
 P = derive_season(P)
 P = per_game(P, mv_date)
@@ -202,6 +238,21 @@ F["log_peak_before"] = np.log(F["peak_before"])
 F["months_since_valuation"] = 0.0
 F["mv_date"] = live.strftime("%Y-%m-%d")
 F["is_fc"] = 1
+# v23 panel: build_dataset measured age, contract and tenure at TODAY (16 Nov); forecast rows are as of `live`
+_dt = (live - pd.Timestamp(TODAY)).days / 365.25
+F["age"] = F["age"] + _dt
+F["age_sq"] = F["age"] ** 2
+F["age_from_peak"] = (F["age"] - 26).abs()
+F["contract_years_left"] = F["contract_years_left"] - _dt
+F["years_at_club"] = F["years_at_club"] + _dt
+F["years_since_extension"] = F["years_since_extension"] + _dt
+_iyf = []
+for pid, b, caps in zip(F["id"], D(F["dob"]), F["international_caps"]):
+    _iyf.append(injury_youth_features([pid], [b.date() if pd.notna(b) else None], [caps], live.date(),
+                                      date(live.year if live.month >= 8 else live.year - 1, 8, 1)).iloc[0])
+_iyf = pd.DataFrame(_iyf, index=F.index)
+for c in _iyf.columns:
+    F[c] = _iyf[c]
 F = per_game(F, pd.Series(live, index=F.index))
 F.to_csv(INTERIM / "players_b5_fc.csv", index=False)
 

@@ -13,7 +13,7 @@ for k in ("median_fvec", "features_union", "priors", "medians"):
     d["meta"].pop(k, None)
 
 # Shrink the page: drop player fields the page never reads, and round numbers (whole euros, 3 decimals otherwise).
-UNUSED = ["actual_value_reported", "c_shots", "c_shots_on_target", "current_intl", "days_out_season", "def_contrib_p90", "english", "fm_rating", "foot", "ga_per90", "height_cm", "id", "injured_now", "international_caps", "intl_goals", "is_winger", "min_prev", "model_used", "months_since_prev", "mv_1y_ago", "mv_2y_ago", "mv_date", "mv_peak_1y_ago", "nat", "p_assists", "p_goals", "p_shots", "p_shots_on_target", "peak_before", "peak_nom", "prev_months_ago", "prev_nom", "prev_season_league", "senior_intl", "sh_per90", "starts_cur", "starts_prev", "trend_xgxa90", "v12_nom", "val_12m_before", "xa_p90", "xg_p90", "years_at_club", "years_since_extension", "youth_caps"]
+UNUSED = ["actual_value_reported", "c_shots", "c_shots_on_target", "current_intl", "days_out_season", "def_contrib_p90", "english", "fm_rating", "foot", "ga_per90", "height_cm", "id", "injured_now", "international_caps", "intl_goals", "is_winger", "min_prev", "model_used", "months_since_prev", "mv_1y_ago", "mv_2y_ago", "mv_date", "mv_peak_1y_ago", "nat", "p_assists", "p_goals", "p_shots", "p_shots_on_target", "peak_before", "peak_nom", "prev_months_ago", "prev_season_league", "senior_intl", "sh_per90", "starts_cur", "starts_prev", "trend_xgxa90", "v12_nom", "val_12m_before", "xa_p90", "xg_p90", "years_at_club", "years_since_extension", "youth_caps"]
 def _r(x):
     if isinstance(x, float):
         if x != x: return None

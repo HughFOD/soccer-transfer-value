@@ -46,6 +46,14 @@ def load():
     cols = d["cols"] + d["keys"]
     m = pd.DataFrame(d["rows"], columns=cols)
     teams = pd.DataFrame(d["teams"], columns=["match_id", "date", "season", "comp_id", "home", "away", "hg", "ag", "hxg", "axg"])
+    # v23 panel: the weekly scrape could store a different match under an id (page URL cut at "#"): drop repeats of
+    # the same (date, home, away) and their player rows
+    dup = teams.duplicated(["date", "home", "away"], keep="first")
+    if dup.any():
+        bad = set(teams.loc[dup, "match_id"].astype(str))
+        teams = teams[~dup].reset_index(drop=True)
+        m = m[~m["match_id"].astype(str).isin(bad)].reset_index(drop=True)
+        print("matchstats: dropped", len(bad), "duplicate matches")
     return m, teams
 
 
@@ -86,6 +94,7 @@ def features(cur):
     link["fm_id"] = link["fm_id"].astype(str).str.replace(r"\.0$", "", regex=True)
     link["id"] = link["id"].astype(str)
     m = m.merge(link.rename(columns={"fm_id": "player_id"}), on="player_id", how="inner")
+    asof = {}
     if "as_of" in cur:   # pit.py: only matches before each player's valuation date
         asof = dict(zip(cur["id"].astype(str), cur["as_of"].astype(str)))
         m = m[m["date"].astype(str) < m["id"].map(asof)].copy()
@@ -122,6 +131,26 @@ def features(cur):
         prior = raw.groupby(pd.Series(role)).median()
         p0 = pd.Series(role).map(prior).reindex(won.index)
         out["u_m_" + k] = ((won + 10 * p0) / (att + 10)).where(att > 0)
+    # v23 panel (DM / CB experts): context-free passing and duel measures
+    dom["_pw"] = dom["accurate_passes"].map(first).astype(float); dom["_pa"] = dom["accurate_passes"].map(second).astype(float)
+    dom["_dw"] = pd.to_numeric(dom["duel_won"].map(first), errors="coerce"); dom["_dl"] = pd.to_numeric(dom["duel_lost"].map(first), errors="coerce")
+    dom["_touch"] = pd.to_numeric(dom["touches"].map(first), errors="coerce")
+    tm = dom.groupby(["match_id", "team_id"])[["_pw", "_pa"]].transform("sum")
+    team_rate = (tm["_pw"] - dom["_pw"].fillna(0)) / (tm["_pa"] - dom["_pa"].fillna(0)).replace(0, np.nan)   # teammates
+    dom["_exp_w"] = dom["_pa"] * team_rate
+    ok = dom["_pa"].notna() & dom["_exp_w"].notna()
+    pw, pe, pa = [(dom.w * dom[c]).where(ok).groupby(dom.id).sum() for c in ("_pw", "_exp_w", "_pa")]
+    out["u_m_pass_rel"] = ((pw - pe) / (pa + 60)).where(pa > 0)                 # completion above teammates, shrunk to 0
+    team_pa = (tm["_pa"] * dom.n90).where(ok)                                    # team passes in the minutes he played
+    out["u_m_pass_share"] = (dom.w * dom["_pa"]).where(ok).groupby(dom.id).sum() / ((dom.w * team_pa).groupby(dom.id).sum() + 50)
+    lb = (dom.w * dom["line_breaking"]).groupby(dom.id).sum()
+    out["u_m_lb_per100"] = 100 * (lb + 0.12 * 100) / (pa + 100)
+    dw, dl = (dom.w * dom["_dw"]).groupby(dom.id).sum(), (dom.w * dom["_dl"]).groupby(dom.id).sum()
+    dprior = (dw / (dw + dl).replace(0, np.nan)).groupby(pd.Series(role)).median()
+    d0 = pd.Series(role).map(dprior).reindex(dw.index)
+    out["u_m_duel_share"] = ((dw + 20 * d0) / (dw + dl + 20)).where((dw + dl) > 0)
+    tch = (dom.w * dom["_touch"]).groupby(dom.id).sum()
+    out["u_m_disp_per100"] = 100 * ((dom.w * dom["dispossessed"]).groupby(dom.id).sum() + 1.5) / (tch + 100)
     # opponent-adjusted output: output per unit of the opponent's usual generosity
     adj_den = (dom.w * dom.n90 * dom.opp_xga).groupby(dom.id).sum()
     out["m_opp_xgxa90"] = (dom.w * dom.xgxa).groupby(dom.id).sum() / (adj_den + 2)
@@ -137,7 +166,7 @@ def features(cur):
     gw, gn = gk.w, gk.w * gk.n90
     n90 = gn.groupby(gk.id).sum()
     xgot = (gw * gk.gk_xgot_faced).groupby(gk.id).sum()
-    out["u_m_gk_prevent_rate"] = (gw * gk.gk_prevented).groupby(gk.id).sum() / (xgot + 10)      # per xG on target faced, shrunk to 0
+    out["u_m_gk_prevent_rate"] = (gw * gk.gk_prevented).groupby(gk.id).sum() / (xgot + 150)     # per xG on target faced, shrunk to 0 (v23 panel: k 150, it barely repeats)
     sv = (gw * gk.saves).groupby(gk.id).sum(); cc = (gw * gk.conceded).groupby(gk.id).sum()
     out["u_m_gk_save_pct"] = (sv + 0.70 * 15) / (sv + cc + 15)
     out["m_gk_xgot_faced90"] = xgot / (n90 + 1)                                                  # workload (team defence)
@@ -148,12 +177,21 @@ def features(cur):
     full = dom[dom.mins >= 45].dropna(subset=["rating"])
     out["m_rating_sd"] = full.groupby("id").rating.std()
     out["m_big_games"] = (full.rating >= 7.5).groupby(full.id).mean()
-    cur_lg = dom[dom.season == "2026/2027"]
-    team_matches = teams[teams.comp_id.isin(DOMESTIC) & (teams.season == "2026/2027")]
-    tm_count = pd.concat([team_matches.home, team_matches.away]).value_counts()
-    main_team = cur_lg.groupby("id").team_id.agg(lambda s: s.value_counts().index[0])
-    starts = (cur_lg.mins >= 60).groupby(cur_lg.id).sum()
-    out["m_start_share"] = starts / main_team.map(tm_count).reindex(starts.index)
+    # v23 panel: start share over the 12 months before his reference date (valuation date for point-in-time rows,
+    # last match otherwise); it was this season only, so summer training rows had none
+    ref = pd.Series(asof if "as_of" in cur else {}, dtype=object)
+    last_d = str(dom["date"].max())
+    dom["_ref"] = dom["id"].map(ref).fillna(last_d) if len(ref) else last_d
+    dom["_from"] = (pd.to_datetime(dom["_ref"]) - pd.Timedelta(days=365)).dt.strftime("%Y-%m-%d")
+    win = dom[(dom["date"].astype(str) >= dom["_from"]) & (dom["date"].astype(str) < dom["_ref"].astype(str))]
+    tml = teams[teams.comp_id.isin(DOMESTIC)]
+    tml = pd.concat([tml[["date", "home"]].rename(columns={"home": "team"}), tml[["date", "away"]].rename(columns={"away": "team"})])
+    tml["team"] = tml["team"].astype(str); tml["date"] = tml["date"].astype(str)
+    main_team = win.groupby("id").team_id.agg(lambda s: str(s.value_counts().index[0]))
+    starts = (win.mins >= 60).groupby(win.id).sum()
+    lo = win.groupby("id")["_from"].first(); hi = win.groupby("id")["_ref"].first().astype(str)
+    avail = pd.Series({i: int(((tml.team == main_team[i]) & (tml.date >= lo[i]) & (tml.date < hi[i])).sum()) for i in starts.index})
+    out["m_start_share"] = (starts / avail.replace(0, np.nan)).clip(upper=1)
     last5 = full.sort_values("date").groupby("id").tail(5)
     out["m_form5"] = last5.groupby("id").rating.mean()
 

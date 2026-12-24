@@ -2,6 +2,7 @@
 Shared by build_dataset.py (live, as of today) and pit.py (as of each player's valuation date), so both
 use exactly the same definitions."""
 import numpy as np
+import pandas as pd
 
 FORWARD_POSITIONS = {"Centre-Forward", "Left Winger", "Right Winger", "Second Striker"}
 
@@ -35,8 +36,12 @@ def derive_season(df):
     }
     for feat, col in rate_defs.items():
         tot = df["c_" + col].fillna(0) + W_PREV * df["p_" + col].fillna(0)
-        prior = (tot[fwd_mask].sum() / nineties[fwd_mask].sum())
-        df[feat] = (tot + K * prior) / (nineties + K)
+        # v23 panel: shrink toward his own position group's rate (was the forwards' rate for everyone, so keepers with
+        # no minutes showed 2.5 shots per 90); keepers' outfield rates are left blank
+        grp = df["position"].map(lambda x: "GK" if x == "Goalkeeper" else ("DF" if x in ("Centre-Back", "Left-Back", "Right-Back")
+                                 else ("FW" if x in FORWARD_POSITIONS else "MF")))
+        prior = pd.Series({g: tot[grp == g].sum() / max(nineties[grp == g].sum(), 1e-9) for g in grp.unique()})
+        df[feat] = ((tot + K * grp.map(prior)) / (nineties + K)).where(grp != "GK")
     df["ga_per90"] = df["gls_per90"] + df["ast_per90"]
     df["npga_per90"] = df["npg_per90"] + df["ast_per90"]
     df["g_per_sh"] = (df["c_goals"].fillna(0) + W_PREV * df["p_goals"].fillna(0) + 0.5) / (

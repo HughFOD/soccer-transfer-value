@@ -50,7 +50,13 @@
   // __NEXT_DATA__ carries the same data for this season's matches, so read that instead (about 1 MB per page).
   async function match(mid, url) {
     try { const r = await fetch("/api/data/matchDetails?matchId=" + mid); if (r.ok) return await r.json(); } catch (e) {}
-    for (let k = 0; k < 3; k++) { try { const h = await fetch(url).then(r => r.ok ? r.text() : null); const d = h && nd(h); if (d) return d.props.pageProps; } catch (e) {} await sleep(2000 * (k + 1)); }
+    // v23 panel: the match id lives after "#" in pageUrl; ask for it explicitly and accept only that match
+    // (the bare team-pair page can serve the reverse fixture or another meeting)
+    const sep = url.includes("?") ? "&" : "?";
+    for (const u of [url + "#" + mid, url + sep + "matchId=" + mid, "/match/" + mid]) {
+      for (let k = 0; k < 2; k++) { try { const h = await fetch(u).then(r => r.ok ? r.text() : null); const d = h && nd(h); const pp = d && d.props.pageProps;
+        const got = pp && (pp.general?.matchId ?? pp.content?.matchFacts?.matchId);
+        if (pp && String(got) === String(mid)) return pp; } catch (e) {} await sleep(1500 * (k + 1)); } }
     return null;
   }
   await Promise.all([...Array(3)].map(async () => { while (i < todo.length) { const [mid, lid, url] = todo[i++];

@@ -28,3 +28,11 @@ Transfermarkt's in-season updates. `estimate_next_tm` is where Transfermarkt's n
 stats view 30.8%. Scoring after the winter update: median error of `estimate_next_tm` against the new value
 (restated to Nov 2026 money), coverage of the 80% range, and whether "estimate ≥25% above" players rose more
 than the rest. Compare with the naive "no change" forecast on the same players.
+
+## Expert-panel log (24 Dec 2026)
+
+`estimates_2026-12-24.csv` freezes the site after the 15-expert panel round. Unlike the 23 Dec log, values are
+**as published** by Transfermarkt (`tm_value_as_published`), and `estimate_next_tm` is in the money of its next
+update, so a "no change" forecast equals the published value. Also `asking_price` (stars at elite clubs). Honest
+out-of-sample scores at freezing: main 11.8% median error (Premier League 9.7%), stats view 31.0%. Score it the
+same way as the 23 Dec log, against the new published values directly (no restatement).
