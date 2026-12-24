@@ -36,3 +36,13 @@ than the rest. Compare with the naive "no change" forecast on the same players.
 update, so a "no change" forecast equals the published value. Also `asking_price` (stars at elite clubs). Honest
 out-of-sample scores at freezing: main 11.8% median error (Premier League 9.7%), stats view 31.0%. Score it the
 same way as the 23 Dec log, against the new published values directly (no restatement).
+
+When scoring any of these logs, count only Transfermarkt valuations dated after the log's date: the logs were built
+from a 16 Nov 2026 Transfermarkt snapshot, and the winter updates started on 1 Dec.
+
+## Second 24 Dec log (`estimates_2026-12-24_v2.csv`)
+
+Same format as `estimates_2026-12-24.csv`, frozen after the "fix all" round on the same day (roles from FotMob
+match positions, per-metric shrinkage, ratings and passing from matches before each valuation, loan-aware fees, and a
+keeper-only stats-view correction approved by the goalkeeper panelist). Main 11.8% (PL 9.9%), stats view 30.8%
+(keepers 40.2%). This is the log the site showed from 24 Dec; score it the same way.

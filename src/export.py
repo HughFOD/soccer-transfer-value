@@ -29,7 +29,9 @@ oof = pd.read_pickle(INTERIM / f"oof_allpos_{FULL_FS}_change_et{os.environ.get('
 V19 = os.environ.get("V19") == "1"
 for k in ("lgbm", "ridge", "et", "blend"):
     oof[k] = oof[k].copy()
-FORECAST = os.environ.get("FORECAST") == "1" and T.PIT   # v23: point-in-time training, forecast from today's features
+FORECAST = os.environ.get("FORECAST") == "1" and T.PIT
+INFL = float(os.environ.get("INFLATION", "0.10"))                                     # same as build_dataset.py
+NEXT_UPDATE = pd.Timestamp(os.environ.get("NEXT_UPDATE", "2026-12-15"))               # mid-point of TM's winter round
 if FORECAST:
     # Accuracy, ranges and drivers come from the point-in-time model (features as of each valuation date). The
     # estimate shown for each player is that model's forecast from today's numbers, with his current value as
@@ -161,7 +163,7 @@ if FORECAST:
     _last = np.log(f["market_value_eur"].to_numpy() / f["prev_val"].to_numpy())
     _up = np.where(np.isfinite(_last), _last > 0, True)
     _cheap = f["market_value_eur"].to_numpy() < 5e6
-    _restate = np.log(1.10) * ((pd.Timestamp("2026-12-15") - _mvd).dt.days.to_numpy() / 365.25)
+    _restate = np.log(1 + INFL) * ((NEXT_UPDATE - _mvd).dt.days.to_numpy() / 365.25)
     _wmove = _wf["winter_move"].reindex(_ids).to_numpy() - _restate
     DRIFT = {}
     for a in (0, 1):
@@ -210,7 +212,7 @@ if FORECAST:
     # money. TM doesn't inflate its values: in past winters summer-valued players' median move was exactly 0, so the
     # restated figure made every estimate look ~4% low. The forecast is converted to money of TM's next update
     # (mid-December) the same way, so a "no change" forecast equals the published value.
-    _k = 1.10 ** ((pd.Timestamp("2026-12-15") - pd.Timestamp("2026-11-16")).days / 365.25)
+    _k = (1 + INFL) ** ((NEXT_UPDATE - pd.Timestamp("2026-11-16")).days / 365.25)
     f["tm_restated"] = f["market_value_eur"]
     f["market_value_eur"] = f["actual_value_reported"].astype(float)
     for c in ("pred_full", "pred_stats", "range_lo", "range_hi"):
@@ -227,7 +229,9 @@ cols = ["name", "club", "position", "age", "market_value_eur", "pred_full", "pre
 players = f[cols].astype(object).where(f[cols].notna(), None)
 players["age"] = players["age"].map(lambda a: round(a, 1))
 if FORECAST:   # the models use minutes per team match over 12 months; the table shows this season's minutes
-    players["min_cur"] = _live["min_cur"].to_numpy()
+    _mc = _live["min_cur"].fillna(0).to_numpy()
+    _fmc = _live["fm_min_cur"].to_numpy() if "fm_min_cur" in _live else np.zeros(len(_mc))
+    players["min_cur"] = np.where((_mc == 0) & (np.nan_to_num(_fmc) > 0), _fmc, _mc)   # FotMob minutes if FBref has no link
 # v23 panel (red team): the stats view is meaningless on a handful of matches (Tuterov EUR 7.8m on 1.7 matches)
 if "u_pooled_90s" in f:
     players.loc[(f["u_pooled_90s"].fillna(0) < 5).to_numpy(), "pred_stats"] = None
@@ -276,6 +280,11 @@ _loan = {k for k, r in _ti.items() if isinstance(r.get("info"), dict) and "On lo
 _trf = json.load(open(ROOT / "data/raw/transfermarkt_transfers_2026.json"))
 _loan |= {k for k, rows in _trf.items() if any(len(r) > 3 and r[3] == "End of loan" and str(r[0]) > "2026-12-21" for r in rows)}
 _onloan = f["id"].astype(str).isin(_loan).to_numpy()     # a loan's end is not his contract's end
+# buy-back clauses (TM "Contract option", plus ones TM misses, e.g. Real Madrid's on Nico Paz): no asking price
+BUYBACK_EXTRA = {"Nico Paz"}
+_bb_ids = {k for k, r in _ti.items() if isinstance(r.get("info"), dict) and "buy-back" in str(r["info"].get("Contract option:", "")).lower()}
+_buyback = (f["id"].astype(str).isin(_bb_ids) | f["name"].isin(BUYBACK_EXTRA)).to_numpy()
+players["on_loan"] = _onloan
 _cy = f["contract_years_left"].to_numpy()
 _cf = np.where(_cy < 0.75, np.log(0.65), np.where(_cy < 2, np.log(0.92), 0.0))
 _cf = np.where(np.isfinite(_cy) & ~_onloan, _cf, 0.0)
@@ -288,7 +297,7 @@ players["fee_mid"] = _base * np.exp(_lr)
 # 1.15x above EUR 150m (no comparable deals), times the contract factor. A ceiling, not a forecast.
 _cl = df.groupby("club")["club_loo_log_mv"].median() if "club_loo_log_mv" in df else pd.Series(dtype=float)
 _elite = set(_cl[[c for c in _cl.index if c not in set(df.loc[df.league == "GB1", "club"])]].sort_values(ascending=False).head(15).index)
-_rich = ((f.league == "GB1") | f.club.isin(_elite)).to_numpy() & (_base >= 20e6) & ~_onloan & ~((f.position == "Goalkeeper").to_numpy() & (f.age.to_numpy() >= 26))
+_rich = ((f.league == "GB1") | f.club.isin(_elite)).to_numpy() & (_base >= 20e6) & ~_onloan & ~_buyback & ~((f.position == "Goalkeeper").to_numpy() & (f.age.to_numpy() >= 26))
 _nom = f["actual_value_reported"].to_numpy() if "actual_value_reported" in f else _base
 players["ask"] = np.where(_rich, _nom * np.where(_nom > 150e6, 1.15, 1.35) * np.exp(_cf), np.nan)
 players["ask"] = np.where(_rich, np.maximum(players["ask"].astype(float), players["fee_mid"].astype(float)), np.nan)   # never below the likely fee
@@ -298,14 +307,19 @@ UND = INTERIM / "underlying_b5.csv"
 if os.environ.get("DEEP") == "1" and UND.exists():
     import underlying as U
     from sklearn.neighbors import NearestNeighbors
-    ROLE_OF = f["position"].map(U.ROLE).fillna("CM").to_numpy()
+    ROLE_OF = f["position"].map(U.ROLE).fillna("CM")
+    if (INTERIM / "roles.csv").exists():   # v23 panel: roles from FotMob match positions (src/roles.py)
+        _r = pd.read_csv(INTERIM / "roles.csv")
+        ROLE_OF = f["id"].astype(str).map(dict(zip(_r["id"].astype(str), _r["role"]))).fillna(ROLE_OF)
+        players["plays_as"] = [None if r == t else r for r, t in zip(ROLE_OF, f["position"].map(U.ROLE).fillna("CM"))]
+    ROLE_OF = ROLE_OF.to_numpy()
     players["role"] = ROLE_OF
     show_u = ["u_npxg", "u_xa", "u_xgot_minus_xg", "u_npg", "u_shots", "u_sot", "u_xg_per_shot", "u_chances", "u_bcc", "u_dribbles",
               "u_passes", "u_long_balls", "u_tackles", "u_interceptions", "u_clearances", "u_blocks", "u_recoveries", "u_def_contrib",
               "u_press_wins", "u_goals_prevented90", "u_rating",
               "u_m_touches_box", "u_m_final_third", "u_m_line_breaking", "u_m_crosses", "u_m_aerials_won", "u_m_aerial_pct",
               "u_m_ground_duel_pct", "u_m_dribbled_past", "u_m_pass_pct", "u_m_long_ball_pct", "u_m_gk_prevented90",
-              "u_m_gk_prevent_rate", "u_m_gk_save_pct", "u_m_gk_claims90", "u_m_gk_sweeps90", "u_m_pass_rel", "u_m_pass_share", "u_m_lb_per100", "u_m_duel_share", "u_m_disp_per100",
+              "u_m_gk_prevent_rate", "u_m_gk_save_pct", "u_m_gk_claims90", "u_m_gk_sweeps90", "u_m_pass_rel", "u_m_pass_share", "u_m_lb_per100", "u_m_duel_share", "u_m_disp_per100", "gk_no1_seasons",
               "m_form5", "m_start_share", "eu_minutes", "eu_xgxa90", "wc_minutes", "wc_ga", "wiki_langs"]
     for c in show_u + ["role_score", "proj_xgxa90", "trend_xgxa90", "team_xg_pm", "team_xga_pm", "involvement", "u_pooled_90s"]:
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]
@@ -322,13 +336,14 @@ if os.environ.get("DEEP") == "1" and UND.exists():
         ix = np.where(ROLE_OF == r)[0]
         cols = ["u_" + k for k in U.ROLE_KEYS[r] if "u_" + k in f]
         Z = f.iloc[ix][cols].astype(float)
-        Z = ((Z - Z.mean()) / Z.std().replace(0, 1)).fillna(-1.0).to_numpy()
+        _have = Z.notna().mean(axis=1).to_numpy() >= 0.5
+        Z = ((Z - Z.mean()) / Z.std().replace(0, 1)).fillna(0.0).to_numpy()
         Z = np.c_[Z, (f["age"].to_numpy()[ix] - 26) / 4]
         nn = NearestNeighbors(n_neighbors=min(40, len(ix))).fit(Z)
         _, nb = nn.kneighbors(Z)
         _v = f["market_value_eur"].to_numpy()
         for a, row in zip(ix, nb):
-            cand = [int(ix[j]) for j in row if ix[j] != a]
+            cand = [int(ix[j]) for j in row if ix[j] != a and _have[j]]
             # v23: look-alikes at a similar level (a third to three times his value) first, then the rest
             near = [j for j in cand if _v[a] / 3 <= _v[j] <= _v[a] * 3]
             sim[a] = (near + [j for j in cand if j not in near])[:5]

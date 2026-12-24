@@ -35,6 +35,10 @@ PER90 = {   # our name -> FotMob key ([value] or [won, attempted] pairs take the
 }
 ZERO_IS_NULL = ["npxg_m", "xa_m", "final_third", "line_breaking", "crosses", "touches_box", "aerials_won",
                 "ground_duels_won", "dribbled_past", "dispossessed", "fouled", "def_actions", "headed_clear", "errors"]
+# v23 panel: shrinkage per metric from split-half reliability (90s for rates, attempts for ratios; was 6 and 10)
+KM = {"touches_box": 3, "final_third": 3, "line_breaking": 2, "crosses": 6, "aerials_won": 4, "ground_duels_won": 8,
+      "dribbled_past": 13, "dispossessed": 6, "def_actions": 4, "errors": 40}
+KR = {"aerial_pct": 100, "ground_duel_pct": 120, "pass_pct": 90, "long_ball_pct": 60, "cross_pct": 80}
 RATIOS = {  # success rate = won / attempted (FotMob gives [won, attempted])
     "aerial_pct": "aerials_won", "ground_duel_pct": "ground_duels_won", "cross_pct": "accurate_crosses",
     "long_ball_pct": "long_balls_accurate", "pass_pct": "accurate_passes",
@@ -124,13 +128,15 @@ def features(cur):
         prior = rate.groupby(pd.Series(role)).median().reindex(pd.Series(role).values)
         prior.index = list(role.keys())
         pr = prior.reindex(tot.index)
-        out["u_m_" + k] = ((tot + K * pr) / (has_n + K)).where(has_n > 0)
+        k_ = KM.get(k, K)
+        out["u_m_" + k] = ((tot + k_ * pr) / (has_n + k_)).where(has_n > 0)
     for k in RATIOS:
         won = (dom.w * dom[k + "_won"]).groupby(dom.id).sum(); att = (dom.w * dom[k + "_att"]).groupby(dom.id).sum()
         raw = won / att.replace(0, np.nan)
         prior = raw.groupby(pd.Series(role)).median()
         p0 = pd.Series(role).map(prior).reindex(won.index)
-        out["u_m_" + k] = ((won + 10 * p0) / (att + 10)).where(att > 0)
+        kr = KR.get(k, 10)
+        out["u_m_" + k] = ((won + kr * p0) / (att + kr)).where(att > 0)
     # v23 panel (DM / CB experts): context-free passing and duel measures
     dom["_pw"] = dom["accurate_passes"].map(first).astype(float); dom["_pa"] = dom["accurate_passes"].map(second).astype(float)
     dom["_dw"] = pd.to_numeric(dom["duel_won"].map(first), errors="coerce"); dom["_dl"] = pd.to_numeric(dom["duel_lost"].map(first), errors="coerce")

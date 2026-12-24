@@ -135,8 +135,11 @@ if os.environ.get("BIGGRID") == "1":   # v19: more data supports bigger trees
 BASE = dict(subsample=0.8, subsample_freq=1, colsample_bytree=0.7, reg_lambda=1.0, verbose=-1)
 
 
+# v23 panel: LGB_OBJ=l1 tests a median objective (the reported metric is a median); deterministic settings so a
+# Mac and this machine give the same trees
 def lgbm(params):
-    return lgb.LGBMRegressor(**BASE, **params, random_state=0)
+    extra = {"objective": os.environ["LGB_OBJ"]} if os.environ.get("LGB_OBJ") else {}
+    return lgb.LGBMRegressor(**BASE, **params, **extra, random_state=0, deterministic=True, force_row_wise=True, num_threads=2)
 
 
 def tune(X, y, seed):

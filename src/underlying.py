@@ -198,6 +198,9 @@ def build():
     cur = pd.read_csv(INTERIM / ("players_b5_pit.csv" if PIT else "players_b5.csv"), low_memory=False)
     cur["id"] = cur["id"].astype(str)
     cur["role"] = cur["position"].map(ROLE).fillna("CM")
+    _rf = INTERIM / "roles.csv"   # v23 panel: roles from FotMob match positions where TM's label is wrong (src/roles.py)
+    if _rf.exists():
+        _r = pd.read_csv(_rf); cur["role"] = cur["id"].map(dict(zip(_r["id"].astype(str), _r["role"]))).fillna(cur["role"])
     fb = fb_tables()
     fm, teams = fm_tables()
     lf, n_movers = league_factors(fm)
@@ -239,10 +242,13 @@ def build():
         MK = {"xg": "expected_goals", "xa": "expected_assists", "shots": "total_shots", "sot": "ShotsOnTarget",
               "chances": "chances_created", "bcc": "big_chance_created_team_title", "dribbles": "dribbles_succeeded",
               "tackles": "matchstats.headers.tackles", "interceptions": "interceptions", "clearances": "clearances",
-              "blocks": "shot_blocks", "recoveries": "recoveries", "xgot": "expected_goals_on_target_variant"}
+              "blocks": "shot_blocks", "recoveries": "recoveries", "xgot": "expected_goals_on_target_variant",
+              "passes": "accurate_passes", "long_balls": "long_balls_accurate"}
         for k, c in list(MK.items()) + [("_min", "minutes_played"), ("_goals", "goals")]:
             _m[k] = pd.to_numeric(_m[c].map(_ms.first), errors="coerce").fillna(0)
-        agg = _m.groupby("id")[list(MK) + ["_min", "_goals"]].sum()
+        _m["_rt"] = pd.to_numeric(_m["rating_title"].map(_ms.first), errors="coerce")
+        _m["_rtm"] = (_m["_rt"] * _m["_min"]).where(_m["_rt"].notna(), 0); _m["_rmin"] = _m["_min"].where(_m["_rt"].notna(), 0)
+        agg = _m.groupby("id")[list(MK) + ["_min", "_goals", "_rtm", "_rmin"]].sum()
         is27 = long["season"].astype(str) == "27"
         ids27 = long.loc[is27, "id"]
         have = ids27.isin(agg.index)
@@ -252,6 +258,10 @@ def build():
                 long.loc[is27 & long["id"].isin(agg.index), k] = ids27[have].map(agg[k]).to_numpy()
         _mm = ids27[have].map(agg["_min"]).to_numpy()
         long.loc[is27 & long["id"].isin(agg.index), "fm_min"] = _mm
+        # match rating from the same matches (it was the season-list rating: a full-season figure)
+        _sel = is27 & long["id"].isin(agg.index)
+        long.loc[_sel, "fm_rating_s"] = (ids27[have].map(agg["_rtm"]) / ids27[have].map(agg["_rmin"]).replace(0, np.nan)).to_numpy()
+        long.loc[_sel, "rated_min"] = ids27[have].map(agg["_rmin"]).to_numpy()
         if PIT:   # the rest (passes, long balls, FBref goals/minutes, etc.) scaled by the share played before the date
             r27 = long["id"].map(dict(zip(cur["id"], cur["r27"]))).fillna(0)
             rest = [c for c in list(FM_METRICS) + list(FB_METRICS) + ["rated_min"] if c in long and c not in MK and c not in ("fm_rating_s",)]
@@ -301,6 +311,10 @@ def build():
     feats = pd.DataFrame({"id": cur["id"]}).set_index("id")
     pooled_n90 = g.groupby("id").wn90.sum()
     feats["u_pooled_90s"] = pooled_n90
+    # v23 panel: shrinkage per metric from split-half reliability (in weighted 90s; was 6 for all)
+    K_M = {"npxg": 10, "xa": 6, "npg": 20, "shots": 8, "sot": 17, "chances": 8, "bcc": 25, "dribbles": 3,
+           "passes": 2, "long_balls": 3, "tackles": 8, "interceptions": 15, "clearances": 6, "blocks": 10,
+           "recoveries": 4, "def_contrib": 5, "xgot_minus_xg": 30, "pen_won": 20, "press_wins": 8}
     for m in RATES:
         col = m + "_pl" if m in ATTACK else m
         if col not in g:
@@ -310,13 +324,20 @@ def build():
         n = (g.wn90.where(g[col].notna(), 0)).groupby(g.id).sum()
         role_prior = (tot / n.replace(0, np.nan)).groupby(pd.Series(role_of)).median()
         prior = pd.Series(role_of).map(role_prior).reindex(tot.index)
-        feats["u_" + m] = ((tot + K * prior) / (n + K)).where(has)
+        k_ = K_M.get(m, K)
+        feats["u_" + m] = ((tot + k_ * prior) / (n + k_)).where(has)
     for r, (a, b, pr0, k0) in RATIOS.items():
         na = (g.w * g[a].fillna(0)).groupby(g.id).sum(); nb = (g.w * g[b].fillna(0)).groupby(g.id).sum()
         feats["u_" + r] = ((na + pr0 * k0) / (nb + k0)).where(nb > 0)
     feats["u_xgxa"] = feats["u_npxg"] + feats["u_xa"]
     fmr = g.dropna(subset=["fm_rating_s"])
     feats["u_rating"] = ((fmr.fm_rating_s * fmr.w * fmr.n90).groupby(fmr.id).sum() + 6.7 * K) / ((fmr.w * fmr.n90).groupby(fmr.id).sum() + K)
+    # keepers' standing (GK expert): seasons with 2,000+ league minutes
+    _fin = long.season.astype(str) != "27"                                  # finished seasons only ...
+    if PIT and "as_of" in cur:                                               # ... and finished before the valuation date
+        _end = pd.to_datetime("20" + long.season.astype(str) + "-06-01", errors="coerce")
+        _fin = _fin & (_end <= pd.to_datetime(long["id"].map(dict(zip(cur["id"], cur["as_of"].astype(str))))))
+    feats["gk_no1_seasons"] = ((long.minutes >= 2000) & _fin).groupby(long.id).sum().reindex(feats.index)
     feats["u_goals_prevented90"] = (g.w * g.fm_goals_prevented.fillna(0)).groupby(g.id).sum() / (g.wn90.groupby(g.id).sum() + K)
 
     # ---------- match-by-match FotMob features (duels, line-breaking passes, opponent strength, Europe, World Cup)
@@ -333,6 +354,9 @@ def build():
     enough = feats["u_pooled_90s"] >= 5
     for c in pct_cols:
         feats["p_" + c[2:]] = feats[c].where(enough).groupby(feats["role"]).rank(pct=True)
+    _gkr = feats["role"] == "GK"     # keepers: outfield percentiles mean nothing
+    _pc = [c for c in feats.columns if c.startswith("p_") and "gk" not in c and c not in ("p_m_long_ball_pct", "p_rating", "p_m_pass_pct")]
+    feats.loc[_gkr, _pc] = np.nan
     for k in LOWER_IS_BETTER:
         if "p_" + k in feats:
             feats["p_" + k] = 1 - feats["p_" + k]

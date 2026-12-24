@@ -15,14 +15,14 @@ player's features are rebuilt as of the day Transfermarkt set his value (`src/pi
 explained by November minutes, form, contracts or injuries. The site shows the trained model applied to today's
 numbers, with the current value as the latest valuation: a forecast of Transfermarkt's next update.
 
-- **Main estimate:** median error 11.8% of Transfermarkt's value across the five leagues, and 9.7% in the
+- **Main estimate:** median error 11.8% of Transfermarkt's value across the five leagues, and 9.9% in the
   Premier League, against about 18% for just repeating each player's previous valuation.
 - **Walk-forward test** (Premier League, trained on summers 2024-25 only, predicting summer 2026): median error
   9.4% against 16.3% for "no change".
-- **Stats-only view:** median error 31.0% across the five leagues (25.8% in the Premier League). Goalkeepers are
-  the hardest (about 41%): their value follows reputation more than a season of saves. Where it sat 50%+ away
-  from a previous value, Transfermarkt's update moved toward it 77% of the time; "up if under 24, down if not"
-  gets 70% on the same players.
+- **Stats-only view:** median error 30.8% across the five leagues (25.3% in the Premier League). Goalkeepers are
+  the hardest (about 40%): their value follows reputation more than a season of saves. Where it sat 50%+ away
+  from a previous value, Transfermarkt's update moved toward it 78% of the time; "up if under 24, down if not"
+  gets 71% on the same players.
 
 What the target is matters: this predicts Transfermarkt's opinion, not what a club would pay. The main estimate
 leans heavily on Transfermarkt's own value history, so a gap between the model and Transfermarkt is not, on its

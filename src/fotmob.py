@@ -110,14 +110,25 @@ def fotmob_features(tm, fm=None, cur_key="premier_league|2026/2027", prev_season
             s = fuzz.token_sort_ratio(n, c.n)
             if s > score:
                 best, score = c.fm_id, s
-        ids.append(best if score >= 95 else None); how.append("prev_name" if score >= 95 else "none")
+        if score >= 95:
+            ids.append(best); how.append("prev_name"); continue
+        # v23 panel (red team): nicknames and long names (Cucho Hernández = Juan Camilo Hernández): same surname at
+        # the same club, if that is unique
+        sur = n.split()[-1] if n else ""
+        cand = [c.fm_id for c in cur.itertuples() if sur and len(sur) >= 3 and sur in c.n.split() and club_ok(r.club, c.fm_team) >= 85]
+        if len(cand) == 1:
+            ids.append(cand[0]); how.append("surname_club")
+        else:
+            ids.append(None); how.append("none")
     out = pd.DataFrame({"fm_id": ids, "fm_match": how}, index=tm.index)
     # a FotMob id claimed twice: drop both (ambiguous)
     dup = out["fm_id"].notna() & out["fm_id"].duplicated(keep=False)
     team_of = dict(zip(cur.fm_id, cur.fm_team))
     for fid in out.loc[dup, "fm_id"].unique():
         rows = out.index[out["fm_id"] == fid]
-        scores = {i: club_ok(tm.loc[i, "club"], team_of.get(fid, "")) for i in rows}
+        name_of = dict(zip(cur.fm_id, cur.n))
+        scores = {i: club_ok(tm.loc[i, "club"], team_of.get(fid, "")) + fuzz.token_sort_ratio(norm(tm.loc[i, "name"]), name_of.get(fid, ""))
+                  for i in rows}   # v23 panel: name similarity breaks ties (Aït-Nouri)
         keep = max(scores, key=scores.get)
         for i in rows:
             if i != keep or list(scores.values()).count(scores[keep]) > 1:

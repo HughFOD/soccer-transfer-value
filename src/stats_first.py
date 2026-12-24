@@ -32,12 +32,19 @@ y = np.log(df.market_value_eur.to_numpy())
 ROLE = {"Goalkeeper": "GK", "Centre-Back": "CB", "Left-Back": "FB", "Right-Back": "FB", "Defensive Midfield": "DM",
         "Central Midfield": "CM", "Left Midfield": "CM", "Right Midfield": "CM", "Attacking Midfield": "AM",
         "Second Striker": "AM", "Left Winger": "W", "Right Winger": "W", "Centre-Forward": "CF"}
-role = df.position.map(ROLE).fillna("CM").to_numpy()
+role = df.position.map(ROLE).fillna("CM")
+_rf = T.INTERIM / "roles.csv"   # v23 panel: roles from FotMob match positions (src/roles.py)
+if _rf.exists():
+    _r = pd.read_csv(_rf); role = df["id"].astype(str).map(dict(zip(_r["id"].astype(str), _r["role"]))).fillna(role)
+role = role.to_numpy()
 if os.environ.get("ROLE1H", "1") == "1":      # v23: the stats view sees the role (FB vs CB, CF vs W), not just DF/MF/GK
     for r in ("CB", "FB", "DM", "CM", "AM", "W", "CF"):
         df["role_" + r] = (role == r).astype(float)
         if len(T.FC):
-            T.FC["role_" + r] = (T.FC.position.map(ROLE).fillna("CM") == r).astype(float)
+            _fr = T.FC.position.map(ROLE).fillna("CM")
+            if _rf.exists():
+                _fr = T.FC["id"].astype(str).map(dict(zip(_r["id"].astype(str), _r["role"]))).fillna(_fr)
+            T.FC["role_" + r] = (_fr == r).astype(float)
     feats = list(dict.fromkeys(feats + ["role_" + r for r in ("CB", "FB", "DM", "CM", "AM", "W", "CF")]))
 PROF = [c for c in T.DEEP if c.startswith("p_")] + ["age"]
 P = df[PROF].copy()

@@ -48,11 +48,18 @@ def rows():
             if up or "loan" in str(fee).lower() or d < "2021-01-01": continue
             f, m = money(fee), money(mv)
             if not (f > 0 and m > 0) or m < 1e6: continue
-            prev = [r[0] for r in hist[:i] if r[2] == frm]
             dt = pd.Timestamp(d)
+            # v23 panel (economist): loans turned permanent. The fee was agreed with the loan, so add the loan fee
+            # back; and time at the selling club counts from his permanent arrival there, not a loan return.
+            lo = [r for r in hist[:i] if r[2] == to and "loan" in str(r[3]).lower() and "end of loan" not in str(r[3]).lower()
+                  and (dt - pd.Timestamp(r[0])).days <= 400]
+            conv = int(bool(lo))
+            if lo and money(lo[-1][3]) > 0:
+                f = f + money(lo[-1][3])
+            prev = [r[0] for r in hist[:i] if r[2] == frm and "end of loan" not in str(r[3]).lower() and "loan" not in str(r[3]).lower()]
             ten = (dt - pd.Timestamp(prev[-1])).days / 365.25 if prev else np.nan
             age = (dt - dob).days / 365.25
-            out.append(dict(id=pid, date=d, frm=frm, to=to, fee=f, mv=m, age=age, tenure=ten,
+            out.append(dict(id=pid, date=d, frm=frm, to=to, fee=f, mv=m, age=age, tenure=ten, loan_conv=conv,
                             buyer_pl=int(to in PL), seller_pl=int(frm in PL), year=dt.year + dt.dayofyear / 366))
     r = pd.DataFrame(out)
     r["tenure"] = r.tenure.fillna(r.tenure.median()).clip(0, 8)
