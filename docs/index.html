@@ -224,9 +224,9 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
 
 <nav><a class="mark" href="https://hughod.com/">hughod.com</a><span class="tabs"><a href="https://hughod.com/">home</a><a href="https://hughod.com/projects.html" class="on">projects</a><a href="https://hughod.com/about.html">about</a><a href="https://hughod.com/contact.html">contact</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></span></nav>
 <header>
-  <div class="label">Scouting Report · every player in Europe's big five leagues · <span id="snap"></span></div>
+  <div class="label">Scouting Report · every player in Europe's big five leagues · stats to 21 Dec 2026 · Transfermarkt values from <span id="snap"></span></div>
   <h1>What is a footballer worth?</h1>
-  <p class="lede">A model trained on this season's stats, last season's output across 16 leagues, wages, contracts and each player's Transfermarkt value trajectory prices all <span class="nplayers"></span> of them across the Premier League, La Liga, the Bundesliga, Serie A and Ligue 1, from strikers to goalkeepers. Each estimate is a forecast of Transfermarkt's next update, from a model scored only on what was known when each value was set.</p>
+  <p class="lede">A model prices all <span class="nplayers"></span> of them and forecasts where Transfermarkt will value each one next.</p>
 </header>
 
 <section aria-label="How to read a player">
@@ -368,7 +368,10 @@ function renderKey(i){
     [eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club would probably pay (${eur(p.fee_lo)}–${eur(p.fee_hi)}).`],
   ].map(([v, l, t]) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join("");
 }
-{ const h = P.findIndex(p => /Haaland/.test(p.name)); renderKey(h >= 0 ? h : P.reduce((b, p, i) => p.market_value_eur > P[b].market_value_eur ? i : b, 0)); }
+// the player the page opens on, here and on the scouting card; if he leaves the data, the highest-valued player we price
+const FEATURED = "Harry Kane";
+const START = (h => h >= 0 ? h : P.reduce((b, p, i) => !p.priceless && (b < 0 || p.market_value_eur > P[b].market_value_eur) ? i : b, -1))(P.findIndex(p => p.name === FEATURED));
+renderKey(START);
 
 // ---------- scatter
 function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
@@ -591,7 +594,7 @@ $("#tbl tbody").addEventListener("keydown", e => { if ((e.key === "Enter" || e.k
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".sim[data-i]")) { e.preventDefault(); e.target.click(); } });
 $("#tbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) showCard(+tr.dataset.i, true); });
 $("#scatter").addEventListener("click", e => { const c = e.target.closest("circle"); if (c) showCard(+c.dataset.i, true); });
-showCard(P.reduce((b, p, i) => p.market_value_eur > P[b].market_value_eur ? i : b, 0));
+showCard(START);
 
 // ---------- importance + comparison
 const NICE = {injured_now:"Injured now", days_out_365:"Days injured, last 12 months", days_out_season:"Days injured this season", n_injuries_2y:"Injuries, last 2 years", longest_injury_2y:"Longest injury, last 2 years", youth_caps:"Youth caps", youth_levels:"Youth age groups played", nat_debut_age:"Age at national-team debut", recent_national:"Played for a national team in the last year", fm_rating:"FotMob match rating", xg_p90:"xG per 90", xa_p90:"xA per 90", xgxa_p90:"xG + xA per 90", bcc_p90:"Big chances created per 90", chances_p90:"Chances created per 90", dribbles_p90:"Dribbles per 90", finishing:"Goals above xG", fm_matched:"Has FotMob data", tackles_p90:"Tackles per 90", fm_int_p90:"Interceptions per 90", clearances_p90:"Clearances per 90", blocks_p90:"Blocks per 90", recoveries_p90:"Recoveries per 90", press_wins_p90:"High turnovers per 90", def_contrib_p90:"Defensive actions per 90", passes_p90:"Accurate passes per 90", long_balls_p90:"Accurate long balls per 90", months_since_valuation:"Age of TM valuation", prev_big5:"Played Big-5 last season", prev_pl:"Played PL last season", prev_champ:"Played Championship last season", prev_other:"Played other league last season", former_intl:"Former international", current_intl:"Current international", youth_intl:"Youth international", has_wage:"Has wage data", log_prev_val:"Previous valuation", months_since_prev:"Months since prev. valuation", log_val_12m_before:"Value 12 months earlier", momentum_12m:"Value momentum (12 mo)", log_peak_before:"Peak value before", log_mv_1y_ago:"Value 1 year ago", age:"Age", pooled_90s:"Minutes (pooled 90s)", contract_years_left:"Contract years left", experience_score:"Experience (mins × caps)", min_cur:"Minutes this season", log_mv_peak_1y_ago:"Peak value", age_sq:"Age²", club_loo_log_mv:"Club squad value", years_since_extension:"Years since extension", log_wage:"Wage", mv_trend_prev_year:"Value trend (prior yr)", min_prev:"Minutes last season", ga_per90:"G+A per 90", npga_per90:"Non-pen G+A per 90", years_at_club:"Years at club", team_gd_per90:"Team goal diff. on pitch", international_caps:"Caps", caps_per_age:"Caps per year", sh_per90:"Shots per 90", gls_per90:"Goals per 90", ast_per90:"Assists per 90", age_from_peak:"Distance from age 26", ga_prev:"G+A last season", ga_cur:"G+A this season", height_cm:"Height", ppg_cur:"Team points per game", fouled_per90:"Fouled per 90", starts_prev:"Starts last season", starts_cur:"Starts this season", minutes_share_cur:"Share of minutes", sot_per90:"Shots on target per 90", g_per_sh:"Goals per shot", pos_MF:"Is midfielder", pos_DF:"Is defender", pos_GK:"Is goalkeeper", n_valuations:"No. of valuations", intl_goals:"International goals"};
