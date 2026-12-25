@@ -4,6 +4,8 @@ per-player feature vectors are dropped; only what the page shows is kept."""
 import json
 from pathlib import Path
 
+from priceless import hide_prices
+
 ROOT = Path(__file__).resolve().parents[1]
 d = json.load(open(ROOT / "out/site_data.json"))
 d["models"] = {k: {"importance": m["importance"]} for k, m in d["models"].items()}
@@ -43,6 +45,7 @@ def rnd(x):
         return {k: rnd(v) for k, v in x.items()}
     return x
 d = rnd(d)
+hide_prices(d["players"])
 cols = list(dict.fromkeys(k for p in d["players"] for k in p))
 d["players"] = {"cols": cols, "rows": [[p.get(k) for k in cols] for p in d["players"]]}
 html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
