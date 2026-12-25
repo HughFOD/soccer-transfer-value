@@ -259,7 +259,7 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
       <span><span class="sw" style="border:2px solid var(--ink)"></span>On the scouting card</span>
     </div>
     <div class="chartbox" id="scatterbox" style="position:relative"><svg id="scatter" role="img" aria-label="Scatter of estimated versus actual market value for each player"></svg><div class="tip" id="tip"></div></div>
-    <p class="note" style="margin-top:6px">Estimates under €0.3m sit on the bottom line.</p>
+    <p class="note" style="margin-top:6px">Estimates under €0.3m sit on the bottom line. Goalkeepers are always grey: we don't flag them.</p>
   </div>
 </section>
 
@@ -281,7 +281,7 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
     <dl class="defs">
       <dt>Transfermarkt</dt><dd>His value as published. Most were set last summer, before this season began.</dd>
       <dt>Model</dt><dd>Our forecast of Transfermarkt's next update (December–March), with the likely range below it.</dd>
-      <dt>Model vs TM</dt><dd>How far the model sits above or below Transfermarkt.</dd>
+      <dt>Model vs TM</dt><dd>How far the model sits above or below Transfermarkt. Goalkeepers stay grey: we don't flag them.</dd>
       <dt>Stats view</dt><dd>A price from his performances, age, club level and past transfer fees, ignoring his past Transfermarkt values. Rough: typically <span data-v24="stats_median_ape">28.2</span>% off, worse for keepers. Check €100m+ values by hand.</dd>
       <dt>xG+xA/90</dt><dd>Goals and assists you'd expect per 90 minutes from the chances he gets and makes. No penalties, several seasons, in Premier League terms.</dd>
       <dt>Role score</dt><dd>His average percentile on the stats that matter for his role.</dd>
@@ -376,6 +376,8 @@ P.forEach(p => { if (p.priceless) p.pred_full = p.pred_stats = p.fee_mid = Infin
 const eur = v => v == null || isNaN(v) ? "–" : v === Infinity ? "Priceless" : v >= 1e6 ? "€" + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + "m" : "€" + Math.round(v / 1e3) + "k";
 const pct = v => v == null ? "–" : (v > 0 ? "+" : "") + Math.round(v) + "%";
 const cls = g => g >= 25 ? "under" : g <= -25 ? "over" : "fair";
+// model vs Transfermarkt: keepers stay grey whatever the gap, because we never flag them
+const gapCls = p => p.pos_group === "GK" ? "fair" : cls(p.gap_pct);
 // stats view: its typical error is ~30% (keepers ~42%), so a pill is coloured only beyond that position's typical miss
 const SV_ERR = Object.fromEntries((M.by_pos || []).map(r => [r.group, r.stats ? r.stats.median_ape : 30]));
 const sCls = (p, g) => { if (p.pos_group === "GK" || p.sv_ok === 0) return "fair"; const e = SV_ERR[p.pos_group] || 30; return g >= e ? "under" : g <= -e * 0.77 ? "over" : "fair"; };
@@ -435,7 +437,7 @@ function drawScatter(){
       s += `<text x="${x(p.market_value_eur) - 13}" y="${m.t + 4}" text-anchor="end" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3">${p.name.split(" ").slice(-1)[0]}: priceless</text>`;
       return;
     }
-    s += `<circle data-i="${i}" cx="${x(p.market_value_eur)}" cy="${y(Math.max(3e5, p.pred_full))}" r="${cls(p.gap_pct) === "fair" ? 3 : 3.8}" fill="${col[cls(p.gap_pct)]}" fill-opacity="${cls(p.gap_pct) === "fair" ? .55 : .85}" stroke="var(--surface)" stroke-width="1" />`;
+    s += `<circle data-i="${i}" cx="${x(p.market_value_eur)}" cy="${y(Math.max(3e5, p.pred_full))}" r="${gapCls(p) === "fair" ? 3 : 3.8}" fill="${col[gapCls(p)]}" fill-opacity="${gapCls(p) === "fair" ? .55 : .85}" stroke="var(--surface)" stroke-width="1" />`;
   });
   const label = ["Erling Haaland", "Junior Kroupi", "George Hemmings", "Kai Havertz"];
   P.forEach(p => { const right = x(p.market_value_eur) + 60 < W; if (label.includes(p.name)) s += `<text x="${x(p.market_value_eur) + (right ? 8 : -8)}" y="${y(Math.max(3e5, p.pred_full)) + (right ? 4 : 14)}" text-anchor="${right ? "start" : "end"}" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3">${p.name.split(" ").slice(-1)[0]}</text>`; });
@@ -447,7 +449,7 @@ const tip = $("#tip");
 $("#scatter").addEventListener("mousemove", e => {
   const c = e.target.closest("circle"); if (!c) { tip.style.display = "none"; return; }
   const p = P[+c.dataset.i], r = $("#scatterbox").getBoundingClientRect();
-  tip.innerHTML = `<b>${p.name}</b><br><span class="muted">${p.club}</span><br>Transfermarkt ${eur(p.market_value_eur)}<br>Model ${eur(p.pred_full)}${p.priceless ? "" : ` <span class="pill ${cls(p.gap_pct)}">${pct(p.gap_pct)}</span>`}`;
+  tip.innerHTML = `<b>${p.name}</b><br><span class="muted">${p.club}</span><br>Transfermarkt ${eur(p.market_value_eur)}<br>Model ${eur(p.pred_full)}${p.priceless ? "" : ` <span class="pill ${gapCls(p)}">${pct(p.gap_pct)}</span>`}`;
   tip.style.display = "block";
   let lx = e.clientX - r.left + 14; if (lx + 190 > r.width) lx -= 210;
   tip.style.left = lx + "px"; tip.style.top = (e.clientY - r.top - 10) + "px";
@@ -463,7 +465,7 @@ const COLS = [
   ["age", "Age", "", p => p.age.toFixed(1)],
   ["market_value_eur", "Transfermarkt", "", p => eur(p.market_value_eur)],
   ["pred_full", "Model", "", p => eur(p.pred_full) + (p.range_lo ? `<span class="cellsub">${eur(p.range_lo)}–${eur(p.range_hi)}</span>` : "")],
-  ["gap_pct", "Model vs TM", "", p => p.priceless ? "–" : `<span class="pill ${cls(p.gap_pct)}">${pct(p.gap_pct)}</span>`],
+  ["gap_pct", "Model vs TM", "", p => p.priceless ? "–" : `<span class="pill ${gapCls(p)}">${pct(p.gap_pct)}</span>`],
   ["pred_stats", "Stats view", "", p => eur(p.pred_stats)],
   ["xgxa", "xG+xA/90", "", p => p.xgxa == null ? "–" : `${p.xgxa.toFixed(2)}<span class="minibar" aria-hidden="true"><i style="width:${Math.min(100, 100 * p.xgxa / XGXA95)}%"></i></span>`],
   ["role_score", "Role score", "", p => p.role_score == null ? "–" : Math.round(p.role_score * 100)],
