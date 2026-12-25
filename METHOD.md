@@ -51,6 +51,35 @@ Transfermarkt values follow attention as well as performance. Every player is li
 
 A keeper's role score weights goals prevented per xG on target faced 25% (shrunk hard: it barely repeats from one half-season to the next), high claims 20%, sweeping outside the box 20% and long-ball accuracy 35%. Their stats-view error is the highest of any position: a keeper's value follows standing (years as a No.1, club level, Europe) more than a season of saves, so the card marks it low confidence and shows his standing instead. The v24 stats view already sees standing (minutes and starts, club level, Europe, national-team record), so v23's keeper-only correction (41.0% to 40.2%) is no longer applied; the v24 keepers' stats-view error is 37.6%, still the worst of any position, so keepers are never flagged as under- or overvalued.
 
+## How the models are scored
+
+Two models feed the page. The Model column and the model estimate on the scouting cards come from **v23**. The stats view and the lists of players the numbers rate above or below Transfermarkt come from the newer **v24**.
+
+v24 is scored strictly out of sample: the players' latest Transfermarkt values were grouped into update rounds, and each round was predicted by a model trained only on valuations dated before it (every past update since July 2019 in the five leagues, including players who have since left), with every input rebuilt as of that date. Its main estimate has a 10.7% median error and its stats view 28.2%. v23 scored 11.7% and 31.0%, but less strictly, so the two aren't directly comparable. "Typical miss" on the page is this median error; "average miss" is the mean, which a few big misses pull up.
+
+v24's main estimate is not live. It is logged and will be scored against Transfermarkt's winter update before it can replace v23's. The position and league tables on the page show v24's scores, which is why their figures differ from the 11.7% on the tile.
+
+What drives the estimate: the bars show how much each input contributes to the model's decisions (share of split gain). For the model estimate they describe the LightGBM part of the v23 blend only.
+
+An older, frozen experiment compared feature sets on 153 forwards, using a 50/50 blend from an earlier model:
+
+| Features | Median error | Mean error | Within ±25% | R² (log) | Big risers, median error |
+|---|---|---|---|---|---|
+| Stats + profile | 25.4% | 46.2% | 49.0% | 0.73 | 59.1% |
+| Stats + profile + xG and defensive stats | 23.1% | 43.2% | 54.9% | 0.76 | 45.9% |
+| Stats + profile + wages, value trajectory and valuation date (base for later models) | 12.3% | 18.1% | 81.7% | 0.91 | 32.7% |
+| The same + transfer-fee and breakout signals | 11.6% | 18.0% | 79.1% | 0.91 | 33.9% |
+| The same + xG and defensive stats | 12.8% | 18.2% | 81.0% | 0.90 | 30.8% |
+| The same + both | 12.5% | 18.5% | 79.7% | 0.91 | 31.1% |
+
+## Reading the page
+
+- **Model vs TM** is (model estimate − Transfermarkt value) ÷ Transfermarkt value. Transfermarkt values are as published.
+- **Chart:** both axes are logarithmic. Values below €0.3m are drawn on the axis.
+- **Percentiles** compare a player with everyone in his role across the five leagues, using up to five seasons of FotMob data, with recent seasons counting more. Attacking numbers are in Premier League terms and defensive counts are partly adjusted for possession (see "Underlying metrics").
+- **Season chart:** past seasons are actual numbers; the projection is in Premier League terms.
+- **Where the numbers disagree** lists players whose stats view is at least 50% above their Transfermarkt value, or at least a third below, after removing its usual lean at each value level (it rates cheap players up and expensive ones down). That is why the % is marked "adj." and can differ from the two values shown. Listed players are worth €3m or more and are 35 or under, with 900+ league minutes in the last 12 months and a Transfermarkt history. Goalkeepers, players on their first Transfermarkt valuation and players at €100m+ (Transfermarkt or stats view) are left out, because the stats view is too unreliable there. Whether Transfermarkt's updates move toward the stats view is being tested on frozen estimates.
+
 ## Weekly refresh
 
 Every Monday the FotMob and FBref numbers are pulled again with the weekend's matches and every model is retrained and re-tested the same way. Transfermarkt values only change at Transfermarkt's own updates.

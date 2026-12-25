@@ -84,7 +84,7 @@ section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .sim:hover b{color:var(--green)}
 .card{border:1px solid var(--rule);border-radius:4px;padding:22px;background:var(--surface)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
-.tile{padding:20px 18px 18px;display:grid;gap:4px;border-left:1px solid var(--rule)}
+.tile{padding:20px 18px 18px;display:grid;gap:4px;align-content:start;border-left:1px solid var(--rule)}
 .tile:first-child{border-left:0;padding-left:0}
 .tile .v{font-family:var(--display);font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .tile.lead .v{color:var(--green)}
@@ -198,6 +198,19 @@ ul b{color:var(--ink);font-weight:600}
 @media (max-width:600px){.how thead th{font-size:15px;padding:12px 4px}.how thead small{display:none}.how tbody th{font-size:14px}.how th,.how td{padding-left:4px;padding-right:4px}.how tr>:first-child{width:34%}.how tfoot td{font-size:21px}}
 footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (prefers-reduced-motion:no-preference){.band i,.band b{transition:left .25s,width .25s}}
+details.more{font:14px/1.55 var(--sans);color:var(--soft)}
+details.more>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600;color:var(--green);list-style:none;width:fit-content}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:"+";font:500 18px/1 var(--sans);width:.7em}details.more[open]>summary::before{content:"\2013"}
+details.more>summary:hover{text-decoration:underline}details.more>summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
+.defs{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:7px 16px;margin:0;padding:6px 0 10px;max-width:72ch}.defs dt{font-weight:600;color:var(--ink)}.defs dd{margin:0}
+.sc-name:focus{outline:none}
+@media (min-width:601px){.swipe{display:none}}
+@media (max-width:600px){input,select{font-size:16px}#tbl th:nth-child(3),#tbl td:nth-child(3){display:none}#tbl thead th:first-child{z-index:2}
+  #tbl{font-size:14px}#tbl td:first-child{max-width:34vw;white-space:normal}#tbl th,#tbl td{padding-left:5px;padding-right:5px}#tbl th:first-child,#tbl td:first-child{padding-left:0}#tbl thead th{letter-spacing:.02em}
+  #cmp2 table{table-layout:fixed}#cmp2 th,#cmp2 td{white-space:normal;padding:9px 6px;overflow-wrap:anywhere}#cmp2 .pct>span:first-child{grid-column:auto}
+  .defs{grid-template-columns:minmax(0,1fr);gap:2px}.defs dd{margin-bottom:8px}}
 </style>
 <script>
 (function(){
@@ -232,25 +245,27 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
 <section aria-label="How to read a player">
   <h2 id="keyh">How to read a player</h2>
   <div class="key" id="key"></div>
-  <div class="hero-search"><label for="heroq" class="muted">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Type a name, e.g. Saka" autocomplete="off"></div>
+  <div class="hero-search"><label for="heroq" class="muted">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Type a name, e.g. Saka" autocomplete="off"><span class="note" id="heromsg" role="status"></span></div>
 </section>
 
 <section>
   <h2>Estimated vs actual value</h2>
-  <p class="muted">Each dot is one player, placed by the headline forecast (the Model column, from the current v23 model). Dots above the line are players the model values higher than Transfermarkt does; dots below, lower. Both axes are logarithmic.</p>
+  <p class="muted">Each dot is a player. Tap one for his scouting card.</p>
   <div class="card">
     <div class="legend" style="margin-bottom:8px">
-      <span><span class="sw" style="background:var(--under)"></span>Model ≥ 25% above Transfermarkt</span>
-      <span><span class="sw" style="background:var(--mid)"></span>Within ±25%</span>
-      <span><span class="sw" style="background:var(--over)"></span>Model ≥ 25% below Transfermarkt</span>
+      <span><span class="sw" style="background:var(--under)"></span>Model 25%+ higher</span>
+      <span><span class="sw" style="background:var(--mid)"></span>Within 25%</span>
+      <span><span class="sw" style="background:var(--over)"></span>Model 25%+ lower</span>
+      <span><span class="sw" style="border:2px solid var(--ink)"></span>On the scouting card</span>
     </div>
     <div class="chartbox" id="scatterbox" style="position:relative"><svg id="scatter" role="img" aria-label="Scatter of estimated versus actual market value for each player"></svg><div class="tip" id="tip"></div></div>
-    <p class="note" style="margin-top:6px">Values below €0.3m are drawn on the axis. The ringed dot is the player in the scouting card.</p>
+    <p class="note" style="margin-top:6px">Estimates under €0.3m sit on the bottom line.</p>
   </div>
 </section>
 
 <section>
   <h2>Price table</h2>
+  <p class="muted">Tap a player for his scouting card. Green: the model is 25%+ above Transfermarkt. Red: 25%+ below.</p>
   <div class="controls">
     <label for="q" class="muted">Search</label><input id="q" type="search" placeholder="Player or club">
     <select id="lgf" aria-label="Filter by league"><option value="">All leagues</option></select>
@@ -260,46 +275,63 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
       <optgroup label="Midfield"><option value="g:MF">All midfielders</option><option value="r:AM">Attacking midfielders</option><option value="r:CM">Central midfielders</option><option value="r:DM">Defensive midfielders</option></optgroup>
       <optgroup label="Defence"><option value="g:DF">All defenders</option><option value="r:FB">Full-backs</option><option value="r:CB">Centre-backs</option></optgroup>
       <optgroup label="Goalkeepers"><option value="r:GK">Goalkeepers</option></optgroup></select>
-    <span class="note" id="count" aria-live="polite"></span>
+    <span class="note" id="count" aria-live="polite"></span><span class="note swipe">Swipe the table for more columns</span>
   </div>
+  <details class="more"><summary>What the columns mean</summary>
+    <dl class="defs">
+      <dt>Transfermarkt</dt><dd>His value as published. Most were set last summer, before this season began.</dd>
+      <dt>Model</dt><dd>Our forecast of Transfermarkt's next update (December–March), with the likely range below it.</dd>
+      <dt>Model vs TM</dt><dd>How far the model sits above or below Transfermarkt.</dd>
+      <dt>Stats view</dt><dd>A price from his performances, age, club level and past transfer fees, ignoring his past Transfermarkt values. Rough: typically <span data-v24="stats_median_ape">28.2</span>% off, worse for keepers. Check €100m+ values by hand.</dd>
+      <dt>xG+xA/90</dt><dd>Goals and assists you'd expect per 90 minutes from the chances he gets and makes. No penalties, several seasons, in Premier League terms.</dd>
+      <dt>Role score</dt><dd>His average percentile on the stats that matter for his role.</dd>
+      <dt>Likely fee</dt><dd>What a Premier League club would typically pay, based on 2,211 real transfers.</dd>
+      <dt>Prev. value</dt><dd>His Transfermarkt value before the current one.</dd>
+    </dl></details>
   <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
   <p><button id="more" type="button" hidden>Show 150 more</button></p>
-  <p class="note">Transfermarkt values are as published (most were set over the summer, before this season began). Prev. value is his previous Transfermarkt valuation. Model = forecast of Transfermarkt's next update (December–March); Gap = (forecast − Transfermarkt value) ÷ Transfermarkt value. Green: model thinks he's worth more. Red: model thinks he's worth less. "Stats view" prices a player from underlying numbers only (xG, xA, chance creation, defending, minutes, age, contract, club), with no Transfermarkt value history; the gap to Transfermarkt shows where the market and the numbers disagree. Role score: his average percentile on the metrics that matter for his role. xG+xA/90: non-penalty, multi-season, in Premier League terms. Likely fee: what a Premier League club would typically pay, from 2,211 real transfers; hover it for the range.</p>
 </section>
 
 <section id="scout">
   <h2>Scouting card</h2>
-  <p class="muted">Click any player in the table or chart. Percentiles compare him with every player in his role across the five leagues, using up to five seasons of FotMob data (recent seasons count more). Attacking numbers are converted to Premier League terms; defensive counts are partly adjusted for how much of the ball his team has. Counting stats can't see positioning: a defender who rarely needs to tackle can rank low.</p>
+  <p class="muted">The bars rank him against players in his role: 100 is best, 50 is the middle.</p>
   <div class="card" id="sc"></div>
   <div class="controls" style="margin-top:18px" id="cmpbox"><label for="cmpq" class="muted">Compare with</label>
     <input id="cmpq" list="cmplist" placeholder="Type a player's name" autocomplete="off"><datalist id="cmplist"></datalist>
-    <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button></div>
+    <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button><span class="note" id="cmpmsg" role="status"></span></div>
   <div id="cmp2"></div>
 </section>
 
 <section id="disagree">
   <h2>Where the numbers disagree with Transfermarkt</h2>
-  <p class="muted">Players whose underlying numbers point well away from their Transfermarkt value (stats view at least 50% higher, or a third lower, after removing its usual lean at each value level: it rates cheap players up and expensive ones down; that is why the % is marked "adj." and can differ from the two values shown), among players aged 35 or under with 900+ league minutes in the last 12 months and a Transfermarkt history. The stats view is performance + club context: it never sees the player's own Transfermarkt history, but it does see his club's squad values, transfer fees and Wikipedia attention. These are gaps to watch, not proven bargains: whether Transfermarkt's next update moves toward the stats is being tested on frozen estimates. Click a name for his scouting card.</p>
+  <p class="muted">The biggest gaps between the stats view and Transfermarkt. Worth watching, not proven bargains. The % is adjusted, so it won't match the two prices exactly.</p>
   <div class="sc-grid"><div><h3 style="margin-bottom:8px">The numbers say worth more</h3><div id="dis_up"></div></div>
     <div><h3 style="margin-bottom:8px">The numbers say worth less</h3><div id="dis_dn"></div></div></div>
-  <p class="note" style="margin-top:10px">Follows the search, league, club and position filters of the price table. Goalkeepers are left out: the stats view is too unreliable for them. So are players whose current value is their first Transfermarkt valuation (low confidence), and players at €100m+ (Transfermarkt or stats view), where the stats view is no better than the old one: check those by hand.</p>
+  <div><button id="dismore" type="button" aria-expanded="false" hidden>Show 10 each</button></div>
+  <details class="more"><summary>Who's listed, and why the % is adjusted</summary><ul>
+    <li><b>Adjusted:</b> the stats view rates cheap players too high and expensive ones too low. The % removes that lean.</li>
+    <li><b>Listed:</b> players worth €3m or more whose adjusted gap is at least 50% up or a third down, aged 35 or under, with 900+ league minutes in the last 12 months.</li>
+    <li><b>Left out:</b> goalkeepers, players at €100m+ and players on their first Transfermarkt value. The stats view is too unreliable for them.</li>
+    <li><b>Filters:</b> the lists follow the price table's search and filters.</li></ul></details>
 </section>
 
 <section>
   <h2>What drives the estimate</h2>
+  <p class="muted">Each input's share of the model's decisions.</p>
   <div class="two">
-    <div class="card"><h3 style="margin-bottom:6px">What moves the headline forecast</h3><p class="note" style="margin-bottom:12px">Current v23 model (the Model column): share of split gain in the LightGBM third of the blend.</p><div class="bars" id="imp_full"></div></div>
-    <div class="card"><h3 style="margin-bottom:6px">What moves the stats view (new)</h3><p class="note" style="margin-bottom:12px">Gain shares in the v24 stats view: performance + club context (no Transfermarkt history of his own).</p><div class="bars" id="imp_stats"></div></div>
+    <div class="card"><h3 style="margin-bottom:12px">Model estimate</h3><div class="bars" id="imp_full"></div></div>
+    <div class="card"><h3 style="margin-bottom:12px">Stats view</h3><div class="bars" id="imp_stats"></div></div>
   </div>
 </section>
 
 <section>
-  <h2>Which model won</h2>
-  <div class="tiles" id="tiles" style="margin-bottom:22px"></div>
-  <p class="muted">Two models feed this page. The <b>stats view (new)</b> comes from the v24 model; the <b>headline forecast (current)</b>, the Model column and the forecast on the scouting cards, still comes from v23. The tiles say which is which. The first two tables score the v24 model (new in this version) strictly out of sample: the players' latest Transfermarkt values were grouped into update rounds, and each round was predicted by a model trained only on valuations dated before that round (every past update since July 2019 in the five leagues, including players who have since left), with every input rebuilt as of that date. v24's main estimate <span data-v24="main_median_ape">10.6</span>% median error, its stats view <span data-v24="stats_median_ape">28.4</span>% (v23: 11.8% and 30.8%, scored less strictly). v24's main estimate is not shown anywhere else on the page yet. v24 now supplies the stats view and the lists of players the numbers rate above or below Transfermarkt. Its forecast of Transfermarkt's next update runs in shadow: it is logged and will be scored against the winter update before it can replace the v23 forecast that the Model column and the scouting cards still show. The third table is an older, frozen experiment comparing feature sets on the 153 forwards with an earlier model.</p>
-  <div class="tablewrap" style="max-height:none;margin-bottom:28px"><table id="bypos"><thead></thead><tbody></tbody></table></div>
-  <div class="tablewrap" style="max-height:none;margin-bottom:28px"><table id="bylg"><thead></thead><tbody></tbody></table></div>
-  <div class="tablewrap" style="max-height:none"><table id="cmp"><thead></thead><tbody></tbody></table></div>
+  <h2>How accurate is it?</h2>
+  <div class="tiles" id="tiles"></div>
+  <details class="more"><summary>Accuracy by position and league</summary>
+    <p>These tables test our next model. It already supplies the stats view, but its main estimate isn't live: it differs from the Model prices on this page and is being tested first. It is also scored more strictly, so don't compare it with the tile above. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md#how-the-models-are-scored">How we test ↗</a></p>
+    <div class="tablewrap" style="max-height:none;margin-bottom:28px"><table id="bypos"><thead></thead><tbody></tbody></table></div>
+    <div class="tablewrap" style="max-height:none"><table id="bylg"><thead></thead><tbody></tbody></table></div>
+  </details>
 </section>
 
 <section class="how">
@@ -331,7 +363,7 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
   </div>
   <p class="note">Stats refresh every Monday. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md">Read the full method ↗</a></p>
 </section>
-<footer><span>© 2026 Hugh O'Donnell</span><span>Data: Transfermarkt values as of 16 Nov 2026 (as published; the models learn in Nov 2026 money); FotMob and FBref stats through 21 Dec 2026, refreshed weekly · <a href="https://github.com/HughFOD/soccer-transfer-value">code on GitHub ↗</a></span></footer>
+<footer><span>© 2026 Hugh O'Donnell</span><span>Data: Transfermarkt (16 Nov 2026), FotMob and FBref (to 21 Dec 2026) · <a href="https://github.com/HughFOD/soccer-transfer-value">code on GitHub ↗</a></span></footer>
 </div>
 
 <script>
@@ -353,19 +385,21 @@ $("#snap").textContent = (([y, m, d]) => `${+d} ${["Jan","Feb","Mar","Apr","May"
 const mm = M.metrics, HL = M.headline || {metrics: mm, naive_median_ape: M.naive_median_ape};
 $("#how_miss").textContent = HL.metrics.median_ape;
 $("#tiles").innerHTML = [
-  ["lead", HL.metrics.median_ape + "%", "Headline forecast (current)", `median error of the v23 model behind the Model column; v23's naive baseline ('same as his last valuation') ${HL.naive_median_ape}%`],
-  ["", HL.metrics.within_25pct + "%", "Within ±25% (current)", "headline forecast (v23), share of players within ±25% of Transfermarkt"],
-  ["", M.metrics_stats.median_ape + "%", "Stats view (new)", `median error of the v24 stats view, performance + club context, scored strictly (v23's: ${HL.metrics_stats ? HL.metrics_stats.median_ape : 30.8}%)`],
-  ["", M.metrics_stats.within_25pct + "%", "Within ±25% (new)", "stats view (v24), share of players within ±25% of Transfermarkt"],
+  ["lead", HL.metrics.median_ape + "%", "Model estimate", `typical miss. Repeating his last value misses by ${HL.naive_median_ape}%`],
+  ["", HL.metrics.within_25pct + "%", "Within 25%", "share of model estimates that close to Transfermarkt"],
+  ["", M.metrics_stats.median_ape + "%", "Stats view", `typical miss${SV_ERR.GK ? `. Goalkeepers: ${SV_ERR.GK.toFixed(1)}%` : ""}`],
+  ["", M.metrics_stats.within_25pct + "%", "Within 25%", "share of stats-view prices that close to Transfermarkt"],
 ].map(([c, v, l, s]) => `<div class="tile ${c}"><div class="v">${v}</div><div class="l">${l}</div><div class="s">${s}</div></div>`).join("");
+// how far to trust his stats view, in a few words (shown wherever the number is)
+const svNote = p => p.sv_big ? "€100m+ values: check by hand" : p.sv_lowconf ? "Low confidence: first Transfermarkt value" : p.pos_group === "GK" ? "Low confidence for keepers" : `Typical miss ${Math.round(SV_ERR[p.pos_group] || 30)}%`;
 function renderKey(i){
   const p = P[i]; if (!p) return;
   $("#keyh").textContent = "How to read a player: " + p.name;
   $("#key").innerHTML = [
-    [eur(p.market_value_eur), "Transfermarkt", "His current Transfermarkt value, as published."],
-    [eur(p.pred_full), "Model estimate", (p.range_lo ? `Likely ${eur(p.range_lo)}–${eur(p.range_hi)}. ` : "") + (p.priceless ? "We don't put a number on him." : "Headline forecast (current v23 model): where Transfermarkt's next update should put him.")],
-    [eur(p.pred_stats), "Stats view", p.priceless ? "His match numbers are on his scouting card." : "New (v24): performance + club context, what his profile, match numbers and club level say, without his own Transfermarkt history." + (p.sv_big ? " €100m+ values: check by hand." : "")],
-    [eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club would probably pay (${eur(p.fee_lo)}–${eur(p.fee_hi)}).`],
+    [eur(p.market_value_eur), "Transfermarkt", "His published value."],
+    [eur(p.pred_full), "Model estimate", p.priceless ? "We don't put a number on him." : "Where Transfermarkt's next update should land." + (p.range_lo ? ` Likely ${eur(p.range_lo)}–${eur(p.range_hi)}.` : "")],
+    [eur(p.pred_stats), "Stats view", p.priceless ? "His match numbers are on his scouting card." : `Ignores his past Transfermarkt values. ${svNote(p)}.`],
+    [eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club might pay: ${eur(p.fee_lo)}–${eur(p.fee_hi)}.`],
   ].map(([v, l, t]) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join("");
 }
 // the player the page opens on, here and on the scouting card; if he leaves the data, the highest-valued player we price
@@ -385,12 +419,13 @@ function drawScatter(){
   const y = v => H - m.b - (Math.log10(v) - lo) / (hi - lo) * (H - m.t - m.b);
   const ticks = [1e6, 3e6, 1e7, 3e7, 1e8, 3e8];
   let s = "";
-  ticks.forEach(t => {
-    s += `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/><text x="${x(t)}" y="${H - m.b + 18}" text-anchor="middle">${tk(t)}</text>`;
+  ticks.forEach((t, k) => {   // on a phone, every other label along the bottom, so they don't collide
+    s += `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/>${W < 480 && k % 2 === 0 ? "" : `<text x="${x(t)}" y="${H - m.b + 18}" text-anchor="${k === ticks.length - 1 ? "end" : "middle"}">${tk(t)}</text>`}`;
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${tk(t)}</text>`;
   });
   s += `<line x1="${x(3e5)}" y1="${y(3e5)}" x2="${x(3e8)}" y2="${y(3e8)}" stroke="var(--ink-muted)" stroke-dasharray="4 4"/>`;
-  s += `<text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">Transfermarkt value</text>`;
+  s += `<text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">Transfermarkt value (log scale)</text>`;
+  s += `<text x="${x(1.1e6)}" y="${y(6e7)}" style="font-weight:600;fill:var(--under)">Model higher</text><text x="${x(4e7)}" y="${y(1.4e6)}" style="font-weight:600;fill:var(--over)">Model lower</text>`;
   s += `<text x="${m.l}" y="12" text-anchor="start">↑ Model estimate</text>`;
   const col = {under:"var(--under)", over:"var(--over)", fair:"var(--mid)"};
   const sorted = P.map((p, i) => [p, i]).sort((a, b) => Math.abs(a[0].gap_pct) - Math.abs(b[0].gap_pct));
@@ -403,7 +438,7 @@ function drawScatter(){
     s += `<circle data-i="${i}" cx="${x(p.market_value_eur)}" cy="${y(Math.max(3e5, p.pred_full))}" r="${cls(p.gap_pct) === "fair" ? 3 : 3.8}" fill="${col[cls(p.gap_pct)]}" fill-opacity="${cls(p.gap_pct) === "fair" ? .55 : .85}" stroke="var(--surface)" stroke-width="1" />`;
   });
   const label = ["Erling Haaland", "Junior Kroupi", "George Hemmings", "Kai Havertz"];
-  P.forEach(p => { if (label.includes(p.name)) s += `<text x="${x(p.market_value_eur) + 8}" y="${y(Math.max(3e5, p.pred_full)) + 4}" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3">${p.name.split(" ").slice(-1)[0]}</text>`; });
+  P.forEach(p => { const right = x(p.market_value_eur) + 60 < W; if (label.includes(p.name)) s += `<text x="${x(p.market_value_eur) + (right ? 8 : -8)}" y="${y(Math.max(3e5, p.pred_full)) + (right ? 4 : 14)}" text-anchor="${right ? "start" : "end"}" style="fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3">${p.name.split(" ").slice(-1)[0]}</text>`; });
   if (typeof CUR === "number" && P[CUR]) { const q = P[CUR]; s += `<circle cx="${x(q.market_value_eur)}" cy="${q.priceless ? m.t : y(Math.max(3e5, q.pred_full))}" r="${q.priceless ? 12 : 8}" fill="none" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>`; }
   svg.innerHTML = s;
 }
@@ -451,13 +486,13 @@ function fillClubs(){ const lf = $("#lgf").value; const cs = [...new Set(P.filte
   $("#clubf").innerHTML = `<option value="">All clubs</option>` + cs.map(c => `<option>${c}</option>`).join(""); }
 fillClubs();
 document.querySelectorAll(".nplayers").forEach(e => e.textContent = P.length.toLocaleString());
-const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[øœæłđðıßþ]/g, c => ({ø:"o", œ:"oe", æ:"ae", ł:"l", đ:"d", ð:"d", ı:"i", ß:"ss", þ:"th"})[c]);
 function passes(p){   // the table's filters, shared with the "disagree" lists
   const q = norm($("#q").value), cf = $("#clubf").value, lf = $("#lgf").value, rf = $("#rolef").value;
   return (!q || norm(p.name + " " + p.club).includes(q)) && (!cf || p.club === cf) && (!lf || p.league === lf)
     && (!rf || (rf[0] === "g" ? p.pos_group === rf.slice(2) : p.role === rf.slice(2)));
 }
-let SHOWN = 150;
+let SHOWN = 150, DIS_N = 5;   // rows shown in the table, and in each "disagree" list
 function renderTable(){
   let rows = P.map((p, i) => [p, i]).filter(([p]) => passes(p));
   rows.sort((a, b) => { const x = a[0][sortKey], y = b[0][sortKey]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
@@ -518,46 +553,50 @@ function seriesSvg(p){
     g += `<text x="${x + w / 2}" y="${Y(p.proj_xgxa90) - 5}" text-anchor="middle" style="font:600 11px var(--sans);fill:var(--green)">${p.proj_xgxa90.toFixed(2)}</text>`;
     g += `<text x="${x + w / 2}" y="${H - 20}" text-anchor="middle" style="font:11px var(--sans);fill:var(--green)">next</text>`; }
   if (avg) g += `<line x1="${pad}" x2="${W}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".55"/><text x="${pad - 4}" y="${Y(avg) + 4}" text-anchor="end" style="font:10px var(--sans);fill:var(--soft)">avg</text>`;
-  return g + `</svg><div class="legend note" style="margin-top:4px"><span><span class="sw" style="background:var(--green)"></span>npxG per 90</span><span><span class="sw" style="background:var(--xa)"></span>xA per 90</span><span><span class="sw" style="border:1px dashed var(--green);background:none"></span>projected next season</span><span>··· average ${ROLE_NAME[p.role].replace(/s$/, "")}</span></div><p class="note">Premier League terms for the projection; actual numbers by season. Faded seasons: under 5 games, too few to read much into.</p>`;
+  return g + `</svg><div class="legend note" style="margin-top:4px"><span><span class="sw" style="background:var(--green)"></span>npxG per 90</span><span><span class="sw" style="background:var(--xa)"></span>xA per 90</span><span><span class="sw" style="border:1px dashed var(--green);background:none"></span>projected next season</span><span>··· average ${ROLE_NAME[p.role].replace(/s$/, "")}</span></div><p class="note">Past seasons are actual numbers. The projection is in Premier League terms, so it can look lower.${S.some(r => r[1] < 450) ? " Faded: under 5 games." : ""}</p>`;
 }
 function showCard(i, scroll){
   const p = P[i]; if (!p || !DATA.deep) return;
   const keys = (DATA.deep.role_keys[p.role] || []);
   const extra = ["npxg", "xa", "chances", "dribbles", "passes", "tackles", "recoveries"].filter(k => !keys.includes(k) && p.role !== "GK").slice(0, 4);
   const gap = p.priceless || p.sv_lowconf || p.sv_big ? null : p.sv_gap != null ? p.sv_gap : p.pred_stats && p.market_value_eur ? 100 * (p.pred_stats / p.market_value_eur - 1) : null;
-  $("#sc").innerHTML = `<div class="sc-head"><div><div class="sc-name">${p.name}</div><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div></div>
+  const wasOpen = !!$("#sc details[open]");   // keep "More on his season" open while flicking between players
+  $("#sc").innerHTML = `<div class="sc-head"><div><div class="sc-name" tabindex="-1">${p.name}</div><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div></div>
     <div class="sc-sub">Role score <b style="font-size:22px;color:var(--ink)">${p.role_score == null ? "–" : Math.round(p.role_score * 100)}</b> / 100 among ${ROLE_NAME[p.role]}${(p.u_pooled_90s || 0) < 15 ? ` <span class="pill fair" title="Under 15 full matches of data: percentiles can swing a lot">small sample</span>` : ""}<br><a href="#cmpbox" onclick="setTimeout(() => document.getElementById('cmpq').focus(), 300)">Compare with another player ↓</a></div></div>
     <div class="sc-nums"><div><div class="v">${eur(p.market_value_eur)}</div><div class="l">Transfermarkt</div></div>
-      <div><div class="v">${eur(p.pred_full)}</div><div class="l">Next TM update (forecast)${p.range_lo ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">likely ${eur(p.range_lo)} – ${eur(p.range_hi)}</span>` : ""}</div></div>
-      <div><div class="v">${eur(p.pred_stats)}</div><div class="l">Stats view ${gap == null ? "" : `<span class="pill ${sCls(p, gap)}" title="Gap to Transfermarkt after removing the stats view's usual lean at this value level">${pct(gap)}${p.sv_gap != null ? " adj." : ""}</span>`}<br><span style="text-transform:none;letter-spacing:0;font-weight:500">${p.priceless ? "his numbers are below" : "performance + club context; " + (p.sv_big ? "€100m+ values: check by hand, not flagged" : p.sv_lowconf ? "low confidence: first Transfermarkt valuation, not flagged" : p.pos_group === "GK" ? "low confidence for keepers" : "typically ±" + Math.round(SV_ERR[p.pos_group] || 30) + "%")}</span></div></div>
+      <div><div class="v">${eur(p.pred_full)}</div><div class="l">Model estimate${p.range_lo ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">likely ${eur(p.range_lo)} – ${eur(p.range_hi)}</span>` : ""}</div></div>
+      <div><div class="v">${eur(p.pred_stats)}</div><div class="l">Stats view ${gap == null ? "" : `<span class="pill ${sCls(p, gap)}" title="Gap to Transfermarkt after removing the stats view's usual lean at this value level">${pct(gap)}${p.sv_gap != null ? " adj." : ""}</span>`}<br><span style="text-transform:none;letter-spacing:0;font-weight:500">${p.priceless ? "his numbers are below" : svNote(p).replace(/^[TL]/, c => c.toLowerCase())}</span></div></div>
       <div><div class="v">${eur(p.fee_mid)}</div><div class="l">Likely fee${p.ask ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">his club could ask up to ${eur(p.ask)}</span>` : ""}${p.pos_group === "GK" && p.age >= 26 ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">keepers 26+ get no premium: they have sold below their value</span>` : ""}</div></div></div>
     <div class="sc-grid"><div><h3 style="margin-bottom:10px">What he's judged on as ${/^[aeiou]/.test(ROLE_NAME[p.role]) ? "an" : "a"} ${ROLE_NAME[p.role].replace(/s$/, "")}</h3>${keys.map(k => pctRow(p, k)).join("")}
       ${extra.length ? `<h3 style="margin:18px 0 10px">Also</h3>` + extra.map(k => pctRow(p, k)).join("") : ""}
-      <p class="note" style="margin-top:8px">${p.u_pooled_90s ? Math.round(p.u_pooled_90s) + " weighted matches of data" : ""}${p.team_xg_pm ? ` · team xG ${p.team_xg_pm.toFixed(2)} for, ${p.team_xga_pm.toFixed(2)} against per match` : ""}${p.involvement && p.role !== "GK" ? ` · ${Math.round(p.involvement * 100)}% of his team's xG per match comes from his own xG + xA` : ""}</p>
-      <p class="note">${[p.m_form5 ? `Last five league games: rated ${p.m_form5.toFixed(2)} on average` : "", p.m_start_share != null ? `started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games in the last 12 months` : "",
+      ${["CB", "FB", "DM"].includes(p.role) ? `<p class="note" style="margin-top:8px">Good positioning doesn't show up in these stats, so a defender who rarely needs to tackle can rank low.</p>` : ""}
+      <details class="more"${wasOpen ? " open" : ""}><summary>More on his season</summary><p>${p.u_pooled_90s ? Math.round(p.u_pooled_90s) + " weighted matches of data" : ""}${p.team_xg_pm ? ` · team xG ${p.team_xg_pm.toFixed(2)} for, ${p.team_xga_pm.toFixed(2)} against per match` : ""}${p.involvement && p.role !== "GK" ? ` · ${Math.round(p.involvement * 100)}% of his team's xG per match comes from his own xG + xA` : ""}</p>
+      <p>${[p.m_form5 ? `Last five league games: rated ${p.m_form5.toFixed(2)} on average` : "", p.m_start_share != null ? `started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games in the last 12 months` : "",
         p.eu_minutes > 0 ? `Europe (last two seasons): ${Math.round(p.eu_minutes)} minutes${p.eu_xgxa90 != null && p.role !== "GK" ? `, ${p.eu_xgxa90.toFixed(2)} xG + xA per 90` : ""}` : "no European club football in the last two seasons",
-        p.wc_minutes > 0 ? `2026 World Cup: ${Math.round(p.wc_minutes)} minutes${p.role !== "GK" ? `, ${p.wc_ga} goals + assists` : ""}` : "", p.wiki_langs ? `Wikipedia articles in ${p.wiki_langs} languages` : ""].filter(Boolean).join(" · ")}.</p></div>
+        p.wc_minutes > 0 ? `2026 World Cup: ${Math.round(p.wc_minutes)} minutes${p.role !== "GK" ? `, ${p.wc_ga} goals + assists` : ""}` : "", p.wiki_langs ? `Wikipedia articles in ${p.wiki_langs} languages` : ""].filter(Boolean).join(" · ")}.</p></details></div>
       <div>${p.role === "GK" ? `<h3 style="margin-bottom:10px">Standing</h3><div class="note" style="font-size:14px;line-height:1.7">${p.gk_no1_seasons != null ? `<b>${p.gk_no1_seasons}</b> season${p.gk_no1_seasons == 1 ? "" : "s"} as a No. 1 (2,000+ minutes in one of the five leagues, since 2022-23)<br>` : ""}${p.m_start_share != null ? `Started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games in the last 12 months<br>` : ""}${p.eu_minutes ? `${Math.round(p.eu_minutes).toLocaleString()} minutes in Europe (last two seasons)<br>` : ""}${p.wc_minutes ? `${Math.round(p.wc_minutes)} minutes at the 2026 World Cup<br>` : ""}${p.team_xga_pm ? `His team concedes ${p.team_xga_pm.toFixed(2)} xG per match` : ""}</div><p class="note">For keepers, standing tracks Transfermarkt value far better than a season of saves.</p>` : `<h3 style="margin-bottom:10px">xG + xA per 90, season by season</h3>${seriesSvg(p)}`}
       <h3 style="margin:${p.role === "GK" ? 0 : 18}px 0 6px">Most similar ${ROLE_NAME[p.role]}</h3>${(p.similar || []).map(j => `<div class="sim" data-i="${j}" tabindex="0" role="button"><span><b>${P[j].name}</b> <span class="muted">${P[j].club}, ${P[j].age.toFixed(0)}</span></span><span>${eur(P[j].market_value_eur)}</span></div>`).join("")}
-      <p class="note">Closest role-percentile profile and age. Shown for context; not used in the estimates.</p></div></div>`;
+      <p class="note">Closest in stats and age. Not used in the prices.</p></div></div>`;
   if (scroll) ($("#sc") || $("#scout")).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+  if (scroll) $("#sc .sc-name").focus({preventScroll: true});
 }
 var CUR = 0;
 const _show = showCard;
-showCard = function(i, scroll){ CUR = i; _show(i, scroll); renderCompare(); };
+showCard = function(i, scroll){ CUR = i; renderKey(i); _show(i, scroll); renderCompare(); drawScatter(); };   // redraw moves the ring to him
 $("#cmplist").innerHTML = P.map(p => `<option value="${p.name} (${p.club})">`).join("");
 let CMP = null;
-$("#cmpq").addEventListener("change", e => { const v = e.target.value; const j = P.findIndex(p => `${p.name} (${p.club})` === v || p.name === v); CMP = j >= 0 ? j : null; renderCompare(); });
+$("#cmpq").addEventListener("change", e => { const v = e.target.value; const j = findPlayer(v); CMP = j >= 0 ? j : null;
+  $("#cmpmsg").textContent = v && j < 0 ? "No player found" : j >= 0 && j === CUR ? "That's the player on the card" : ""; renderCompare(); });
 function findPlayer(v){ const q = norm(v || ""); if (!q) return -1;
   let j = P.findIndex(p => `${p.name} (${p.club})` === v || norm(p.name) === q); if (j >= 0) return j;
   const byVal = (a, b) => b[0].market_value_eur - a[0].market_value_eur, toks = p => norm(p.name).split(/[\s\-']+/);
   for (const test of [p => toks(p).includes(q), p => toks(p).some(t => t.startsWith(q)), p => norm(p.name).includes(q)]) {
     const hits = P.map((p, i) => [p, i]).filter(([p]) => test(p)).sort(byVal); if (hits.length) return hits[0][1]; }
   return -1; }
-const heroGo = () => { const j = findPlayer($("#heroq").value); if (j >= 0) { renderKey(j); showCard(j, true); } };
+const heroGo = () => { const v = $("#heroq").value, j = findPlayer(v); $("#heromsg").textContent = v && j < 0 ? "No player found" : ""; if (j >= 0) showCard(j, true); };
 $("#heroq").addEventListener("change", heroGo);
 $("#heroq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); heroGo(); } });
-$("#cmpclear").addEventListener("click", () => { CMP = null; $("#cmpq").value = ""; renderCompare(); });
+$("#cmpclear").addEventListener("click", () => { CMP = null; $("#cmpq").value = $("#cmpmsg").textContent = ""; renderCompare(); });
 function renderCompare(){
   const el = $("#cmp2"); if (CMP == null || CMP === CUR) { el.innerHTML = ""; return; }
   const a = P[CUR], b = P[CMP];
@@ -576,16 +615,19 @@ function renderCompare(){
     ${row("Role score", a.role_score, b.role_score, r100, same ? true : null)}${row("npxG + xA per 90", a.xgxa, b.xgxa, n2)}${row("Projected next season", a.proj_xgxa90, b.proj_xgxa90, n2)}
     ${keys.map(k => { const x = val(a, k), y = val(b, k); const w = same && x != null && y != null && x !== y ? (x > y ? 0 : 1) : -1;
       return `<tr style="cursor:default"><td class="l">${(MET[k] || [k])[0]} <span class="muted">percentile</span></td><td>${bar(x, w === 0)}</td><td>${bar(y, w === 1)}</td></tr>`; }).join("")}
-    </tbody></table></div><p class="note">${same ? "Bold / green: better of the two." : "No winner is marked on role measures."} ${same ? "Percentiles compare each with the other " + ROLE_NAME[a.role] + "." : `<b>Different roles</b> (${ROLE_NAME[a.role].replace(/s$/, "")} vs ${ROLE_NAME[b.role].replace(/s$/, "")}): each percentile compares a player with his own role, so read them as "how good for his position", not head to head.`}</p>`;
+    </tbody></table></div><p class="note">${same ? "Bold / green: better of the two." : "No winner is marked on role measures."} ${same ? "Percentiles compare each with the other " + ROLE_NAME[a.role] + "." : `<b>Different roles</b> (${ROLE_NAME[a.role].replace(/s$/, "")} vs ${ROLE_NAME[b.role].replace(/s$/, "")}): each percentile compares a player with his own role, so read them as "how good for his position", not head to head.`} The stats view is rough, especially for keepers and €100m+ players.</p>`;
 }
 function renderDisagree(){
   const pool = P.map((p, i) => [p, i]).filter(([p]) => p.pred_stats && !p.priceless && p.market_value_eur >= 3e6 && (p.sv_ok == null ? (p.u_pooled_90s || 0) >= 15 : p.sv_ok === 1) && p.pos_group !== "GK" && passes(p));
   const g = ([p]) => p.sv_gap != null ? 1 + p.sv_gap / 100 : p.pred_stats / p.market_value_eur;
   const up = pool.filter(x => g(x) >= 1.5).sort((x, y) => g(y) - g(x)).slice(0, 10), dn = pool.filter(x => g(x) <= 2 / 3).sort((x, y) => g(x) - g(y)).slice(0, 10);
   const li = ([p, i]) => `<div class="sim" data-i="${i}" tabindex="0" role="button"><span><b>${p.name}</b> <span class="muted">${p.club}, ${p.age.toFixed(0)}</span></span><span>${eur(p.market_value_eur)} → ${eur(p.pred_stats)} <span class="pill ${cls(100 * (g([p]) - 1))}" title="Gap after removing the stats view's usual lean at this value level">${pct(100 * (g([p]) - 1))}${p.sv_gap != null ? " adj." : ""}</span></span></div>`;
-  $("#dis_up").innerHTML = up.map(li).join("") || '<p class="muted">None with these filters.</p>';
-  $("#dis_dn").innerHTML = dn.map(li).join("") || '<p class="muted">None with these filters.</p>';
+  const none = `<p class="muted">${$("#rolef").value === "r:GK" ? "Keepers aren't listed: the stats view is too unreliable for them." : "None with these filters."}</p>`;
+  $("#dis_up").innerHTML = up.slice(0, DIS_N).map(li).join("") || none;
+  $("#dis_dn").innerHTML = dn.slice(0, DIS_N).map(li).join("") || none;
+  $("#dismore").hidden = Math.max(up.length, dn.length) <= 5;
 }
+$("#dismore").addEventListener("click", e => { DIS_N = DIS_N === 5 ? 10 : 5; e.target.textContent = DIS_N === 5 ? "Show 10 each" : "Show 5 each"; e.target.setAttribute("aria-expanded", DIS_N > 5); renderDisagree(); });
 $("#disagree").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) showCard(+r.dataset.i, true); });
 ["#lgf", "#rolef"].forEach(s => $(s).addEventListener("change", renderDisagree));
 renderDisagree();
@@ -613,20 +655,16 @@ function niceName(k, v24){ if (v24 && V24_NICE[k]) return V24_NICE[k]; if (NICE[
   if (k.startsWith("u_")) return ((MET[k.slice(2)] || MET["m_" + k.slice(4)] || [k.slice(2)])[0]) + (/pct$/.test(k) ? "" : " per 90");
   if (k.startsWith("p_")) return ((MET[k.slice(2)] || [k.slice(2)])[0]) + " (role percentile)"; return k; }
 function bars(sel, imp, v24){ const top = imp.slice(0, 12), mx = top[0][1];
-  $(sel).innerHTML = top.map(([k, v]) => `<div class="bar"><span>${niceName(k, v24)}</span><span class="t"><i style="width:${v / mx * 100}%"></i></span><span class="n">${(v * 100).toFixed(1)}%</span></div>`).join(""); }
+  const row = ([k, v]) => `<div class="bar"><span>${niceName(k, v24)}</span><span class="t"><i style="width:${v / mx * 100}%"></i></span><span class="n">${(v * 100).toFixed(1)}%</span></div>`;
+  $(sel).innerHTML = top.slice(0, 5).map(row).join("") + `<details class="more"><summary>${top.length - 5} more</summary><div class="bars">${top.slice(5).map(row).join("")}</div></details>`; }
 bars("#imp_full", FULL.importance); bars("#imp_stats", STATS.importance, !!M.v24);
-const FS = {stats_only:"Stats + profile", stats_xg:"Stats + profile + xG and defensive stats", full:"+ wages + value trajectory + valuation date (base for the live model)", full_jump:"+ transfer-fee and breakout signals", full_xg:"+ xG and defensive stats", full_all:"+ both"};
-const MN = {lgbm:"LightGBM", ridge:"Ridge", blend:"50/50 blend"};
-$("#bypos thead").innerHTML = "<tr><th class='l'>v24 model, by position</th><th>Players</th><th>Main estimate (shadow): median error</th><th>Mean error</th><th>Within ±25%</th><th>R² (log)</th><th>Stats view (new): median error</th><th>Naive baseline</th></tr>";
+$("#bypos thead").innerHTML = "<tr><th class='l'>By position</th><th>Players</th><th>Next model: typical miss</th><th>Average miss</th><th>Within 25%</th><th>R² (log)</th><th>Stats view: typical miss</th><th>Repeating last value</th></tr>";
 $("#bypos tbody").innerHTML = M.by_pos.map(r => `<tr style="cursor:default"><td class="l">${r.label}</td><td>${r.n}</td><td>${r.median_ape.toFixed(1)}%</td><td>${r.mean_ape.toFixed(1)}%</td><td>${r.within_25pct.toFixed(1)}%</td><td>${r.r2_log.toFixed(2)}</td><td>${r.stats.median_ape.toFixed(1)}%</td><td>${r.naive_median_ape.toFixed(1)}%</td></tr>`).join("") +
   `<tr class="hl" style="cursor:default"><td class="l"><b>All players</b></td><td>${M.n_players}</td><td>${mm.median_ape.toFixed(1)}%</td><td>${mm.mean_ape.toFixed(1)}%</td><td>${mm.within_25pct.toFixed(1)}%</td><td>${mm.r2_log.toFixed(2)}</td><td>${M.metrics_stats.median_ape.toFixed(1)}%</td><td>${M.naive_median_ape.toFixed(1)}%</td></tr>`;
 if (M.by_league) {
-  $("#bylg thead").innerHTML = "<tr><th class='l'>v24 model, by league</th><th>Players</th><th>Main estimate (shadow): median error</th><th>Mean error</th><th>Within ±25%</th><th>Naive baseline</th></tr>";
+  $("#bylg thead").innerHTML = "<tr><th class='l'>By league</th><th>Players</th><th>Next model: typical miss</th><th>Average miss</th><th>Within 25%</th><th>Repeating last value</th></tr>";
   $("#bylg tbody").innerHTML = M.by_league.map(r => `<tr style="cursor:default"><td class="l">${LG_NAME[r.league]}</td><td>${r.n}</td><td>${r.median_ape.toFixed(1)}%</td><td>${r.mean_ape.toFixed(1)}%</td><td>${r.within_25pct.toFixed(1)}%</td><td>${r.naive_median_ape.toFixed(1)}%</td></tr>`).join("");
 }
-$("#cmp thead").innerHTML = "<tr><th class='l'>Older frozen experiment: features (forwards, 50/50 blend)</th><th>Median error</th><th>Mean error</th><th>Within ±25%</th><th>R² (log)</th><th>Big risers</th></tr>";
-$("#cmp tbody").innerHTML = DATA.comparison.filter(r => r.model === "blend").map(r => `<tr class="${r.features === "full" ? "hl" : ""}" style="cursor:default"><td class="l">${FS[r.features] || r.features}</td><td>${r.median_ape.toFixed(1)}%</td><td>${r.mean_ape.toFixed(1)}%</td><td>${r.within_25pct.toFixed(1)}%</td><td>${r.r2_log.toFixed(2)}</td><td>${r.big_risers_median.toFixed(1)}%</td></tr>`).join("") +
-  `<tr style="cursor:default"><td class="l">Naive: repeat the previous valuation</td><td>${M.by_pos[0].naive_median_ape.toFixed(1)}%</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`;
 </script>
 </body>
 </html>
