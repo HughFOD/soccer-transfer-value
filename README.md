@@ -41,6 +41,8 @@ Raw data isn't in this repo.
 
 ## How it works
 
+The short version; every detail is in [METHOD.md](METHOD.md).
+
 1. **Features:** age, position, minutes, contract length, wages, stats converted to Premier League terms, value
    history anchored to each player's own valuation dates, injuries and youth caps, plus popularity.
 2. **Models:** LightGBM and Extra Trees (50/50) predict the change from each player's previous
