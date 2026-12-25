@@ -8,11 +8,18 @@ out/site_data.json; writes out/signings.json, which src/build_page.py puts on th
    Up to N_NEEDS positions at least NEED_MIN times weaker than normal; the weakest one is always listed.
 2. Realistic targets. A LightGBM classifier learns from every permanent move into the Premier League from a big-five
    club since summer 2022 which players clubs actually buy (value and age against the club's level and its starter,
-   the size of the step up, time at his club...). Only the SHORTLIST most likely players per club and position go on.
-3. Upgrades. On the stats view (lean removed, as in sv_gap) he should rate higher than the starter he would replace;
+   the size of the step up, time at his club, how important he is there...). Only the SHORTLIST most likely players per
+   club and position go on. Key players at a club of the buyer's level or bigger are then dropped: such moves almost
+   never happen (the page gives the numbers). Key means first choice in his position by value, one of its KEY_RANK most
+   valuable players, a regular, or one of its main sources of goals and assists. Stars (TOP+ in value) aged STAR_AGE or more
+   are dropped too: none has joined a Premier League club from a big-five club in the summers tested.
+3. Upgrades. On the stats view (lean removed, as in sv_gap) he should rate higher than the starter he would replace,
+   and beat him on role score too (not for centre-backs, whose counting stats say little about how good they are);
    where no realistic target does, the best ones are listed as cover. The fee must be within STRETCH x the club's
    biggest known fee and his wage within its current top wage. Ranked by stats-view value minus likely fee, where
    the fee counts less for better players: in full up to EUR 40m on the stats view, half from EUR 80m.
+   A player older than the club usually signs (usual_age) loses AGE_COST of his value per year over: clubs' age habits
+   carry over from one window to the next, weakly, though they do not sharpen step 2, so this is only a nudge.
    Price is a label, not a cut-off: good value or pricey when the stats view and the fee differ by more than FAIR
    (well inside the stats view's typical error of about 28%), fair price in between.
    A top-end player (TOP+ on the stats view) up to STRETCHED over is "worth the stretch" instead of pricey. How much to
@@ -32,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEAGUE = "GB1"
 FIRST, SHORTLIST, N_SHOW, STRETCH = 2022, 25, 3, 1.25
 N_NEEDS, NEED_MIN = 3, 1.1
-FAIR, TOP, STRETCHED = 0.15, 60e6, 0.30
+FAIR, TOP, STRETCHED, AGE_COST = 0.15, 60e6, 0.30, 0.03
 MIN_VALUE, MAX_AGE = 2e6, 33
 # position groups and how many start; central and defensive midfielders share one group because clubs label them loosely
 START = {"CB": 2, "LB": 1, "RB": 1, "CM": 2, "AM": 1, "LW": 1, "RW": 1, "CF": 1}
@@ -47,7 +54,8 @@ SEASONS = {2022: CORE | {"West Ham United", "Wolverhampton Wanderers", "Leeds Un
            2023: CORE | {"West Ham United", "Wolverhampton Wanderers", "Burnley FC", "Luton Town", "Sheffield United"},
            2024: CORE | {"West Ham United", "Wolverhampton Wanderers", "Leicester City", "Ipswich Town", "Southampton FC"},
            2025: CORE | {"West Ham United", "Wolverhampton Wanderers", "Burnley FC", "Leeds United", "Sunderland AFC"}}
-FEATS = ["rel", "rel2", "up", "step", "age", "age2", "same", "need", "depth", "ten", "mom", "lv"]
+FEATS = ["rel", "rel2", "up", "step", "age", "age2", "same", "need", "depth", "ten", "mom", "lv", "stand", "srank", "mshare", "gashare"]
+BIGGER, KEY_RANK, KEY_MIN, KEY_GA, STAR_AGE = 0.1, 3, 0.7, 0.6, 27
 
 
 def load_tm():
@@ -63,6 +71,36 @@ def load_tm():
     full = full[(g.agg(lambda s: s.value_counts(normalize=True).iloc[0]) >= 0.6) & (g.size() >= 3)]
     moves = trf[~trf.loan & ~trf.eol].assign(buyer=lambda x: x.to.map(full))
     return tm, mvh, moves
+
+
+def season_output():
+    """Minutes and goals + assists per player and season (keyed by the year the season ends)."""
+    f = pd.read_pickle(ROOT / "data/v24_cache/fm_seasons.pkl")
+    link = pd.read_csv(ROOT / "data/v24_cache/link.csv", dtype=str).set_index("fm_id").tm_id
+    f = f[f.season.astype(str).str.contains("/")].assign(id=lambda x: x.fm_id.astype(str).map(link)).dropna(subset=["id"])
+    f["ga"] = f.g.fillna(0) + f.a.fillna(0)
+    return f.assign(y=f.season.astype(str).str[-4:].astype(int)).groupby(["y", "id"])[["min", "ga"]].sum()
+
+
+def importance(a, out):
+    """How much a player matters to his club: value rank, share of the busiest man's minutes, of the top man's G+A."""
+    a["srank"] = a.groupby("club").v.rank(ascending=False, method="first")
+    a = a.join(out[["min", "ga"]])
+    a["mshare"] = a["min"] / a.groupby("club")["min"].transform("max")
+    a["gashare"] = a.ga / a.groupby("club").ga.transform("max").clip(lower=1)
+    a["key"] = (a.srank <= KEY_RANK) | (a.mshare >= KEY_MIN) | (a.gashare >= KEY_GA)
+    a["key"] |= a.groupby(["club", "slot"]).v.rank(ascending=False, method="first") <= a.slot.map(START)
+    return a
+
+
+def usual_age(tm, moves, day):
+    """Average age of the players each club bought in the last three years, pulled toward the overall average."""
+    dob = pd.to_datetime(tm["players"].set_index("id").dob)
+    b = moves[(moves.date < day) & (moves.date >= day - pd.DateOffset(years=3)) & moves.buyer.notna()]
+    b = b[(b.mv_at >= MIN_VALUE) | (b.fee >= MIN_VALUE)]
+    age = (b.date - b.id.map(dob)).dt.days / 365.25
+    g = age.groupby(b.buyer)
+    return (g.sum() + 5 * age.mean()) / (g.count() + 5)
 
 
 def season_of(ts):
@@ -134,6 +172,7 @@ def pairs(a, clubs):
     x["rel"] = np.log(x.v / x.level); x["rel2"] = (x.rel + 0.1) ** 2
     x["up"] = np.log(x.v / x.start).clip(-3, 3)
     x["step"] = np.log(x.level / x.club.map(level))
+    x["stand"] = np.log(x.v / x.club.map(level))
     x["age2"] = (x.age - 24) ** 2
     x["same"] = (x.league == LEAGUE).astype(int)
     s["need"] = np.log(s.level / s.start)
@@ -156,8 +195,10 @@ def fit(x):
 def history(tm, mvh, moves, last):
     X, S = [], []
     now = {c for c in tm["current"].club.unique() if tm["club_league"].get(c) == LEAGUE}
+    out = season_output()
     for y in range(FIRST, last + 1):
-        x, s = pairs(squads(tm, mvh, moves, pd.Timestamp(y, 7, 1)), SEASONS.get(y, now))
+        o = out.loc[y] if y in out.index.get_level_values(0) else pd.DataFrame(columns=["min", "ga"], dtype=float)
+        x, s = pairs(importance(squads(tm, mvh, moves, pd.Timestamp(y, 7, 1)), o), SEASONS.get(y, now))
         e = moves[(moves.date >= pd.Timestamp(y, 6, 10)) & (moves.date < pd.Timestamp(y, 9, 20))]
         bought = set(zip(e.id, e.buyer))
         x["hit"] = [int(k in bought) for k in zip(x.id, x.buyer)]
@@ -185,6 +226,15 @@ def backtest(X, S, last):
                naive=round(100 * float((h.rank_naive <= SHORTLIST).mean()), 1),
                random=round(100 * float((SHORTLIST / h["pool"]).clip(upper=1).mean()), 1),
                need_top=round(100 * float(S.hit[need].mean()), 1), need_rest=round(100 * float(S.hit[~need].mean()), 1))
+    # how often a serious upgrade (EUR 30m+, worth more than the starter) moves, by size of his club and his role there
+    big = X[(X.v >= 30e6) & (X.up > 0)]
+    held = (big.step <= BIGGER) & big.key
+    star = big[(big.v >= TOP)].groupby(["y", "id"]).agg(age=("age", "first"), moved=("hit", "max"))
+    old = star.age >= STAR_AGE
+    rep.update(star_n=int(old.sum()), star_moves=int(star.moved[old].sum()),
+               young_n=int((~old).sum()), young_moves=int(star.moved[~old].sum()))
+    rep.update(key_n=int(held.sum()), key_moves=int(big.hit[held].sum()),
+               small_n=int((big.step > BIGGER).sum()), small_moves=int(big.hit[big.step > BIGGER].sum()))
     by = h.groupby("y").apply(lambda g: pd.Series({"n": len(g), "model": 100 * (g.rank_model <= SHORTLIST).mean(),
                                                    "naive": 100 * (g.rank_naive <= SHORTLIST).mean()})).round(1)
     print(by.to_string())
@@ -215,6 +265,7 @@ def main():
     mins = P.assign(slot=P["id"].map(a.slot)).pivot_table(index="club", columns="slot", values="min_cur", aggfunc="sum")
     most = P.groupby("club").min_cur.max()
     unused = {(c, k) for k in ("AM", "LW", "RW") for c in most.index if not mins[k].get(c, 0) >= 0.5 * most[c]}
+    a = importance(a, P.set_index("id").assign(min=lambda q: q.min_cur, ga=lambda q: q.c_goals.fillna(0) + q.c_assists.fillna(0)))
     x, s = pairs(a, {c for c in P.club[P.league == LEAGUE]})
     s = s[[k not in unused for k in zip(s.buyer, s.slot)]]
     x["p"] = model.predict_proba(x[FEATS])[:, 1]
@@ -223,28 +274,35 @@ def main():
     x["priceless"] = x.ix.map(P.get("priceless", pd.Series(index=P.index, dtype=float))).notna()
     window = pd.Timestamp(last, 6, 10)
     x = x[~x.on_loan.astype(bool) & ~(x.last_move >= window) & ~x.priceless]   # on loan, or only just moved
+    x = x[~(x.key & (x.step <= BIGGER)) & ~((x.v >= TOP) & (x.age >= STAR_AGE))]   # his club would not sell
     x = x[x.p.groupby([x.buyer, x.slot]).rank(ascending=False) <= SHORTLIST]
     stats = P.set_index("id").eval("market_value_eur * (1 + sv_gap / 100)")
     x["stats"] = x.id.map(stats)
+    perf = P.set_index("id").role_score
     record = moves[moves.fee > 0].groupby("buyer").fee.max()
     top_wage = P.groupby("club").annual_wage_eur.max()
-    x["score"] = x.stats - x.fee_mid * np.interp(x.stats, [40e6, 80e6], [1, 0.5])
+    usual = usual_age(tm, moves, today)
+    over = (x.age - x.buyer.map(usual)).clip(lower=0).fillna(0)
+    x["score"] = x.stats * (1 - AGE_COST * over) - x.fee_mid * np.interp(x.stats, [40e6, 80e6], [1, 0.5])
     name = P.set_index("id").name
     clubs = {b: [] for b in sorted(s.buyer.unique())}
     for r in s[needs(s, "buyer")].sort_values("need_adj", ascending=False).itertuples():
         c = x[(x.buyer == r.buyer) & (x.slot == r.slot)]
         c = c[(c.sv_ok == 1) & (c.fee_mid <= STRETCH * record.get(r.buyer, 0))
               & ~(c.annual_wage_eur > top_wage[r.buyer])]
-        up = c[c.stats > stats.get(r.start_id, np.inf)].sort_values("score", ascending=False)
+        beats = c.stats > stats.get(r.start_id, np.inf)
+        if r.slot != "CB":
+            beats &= ~(c.id.map(perf) < perf.get(r.start_id, np.nan))
+        up = c[beats].sort_values("score", ascending=False)
         best = (up if len(up) else c.sort_values("stats", ascending=False)).head(N_SHOW)
         ratio = best.stats / best.fee_mid
-        price = np.select([ratio >= 1 + FAIR, ratio >= 1 - FAIR, (best.stats >= TOP) & (ratio >= 1 - STRETCHED)],
+        price = np.select([ratio >= 1 + FAIR, ratio >= 1 - FAIR, bool(len(up)) & (best.stats >= TOP) & (ratio >= 1 - STRETCHED)],
                           ["good", "fair", "stretch"], "pricey")
         clubs[r.buyer].append(dict(slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]),
                                    cover=int(not len(up)), picks=[[int(i), str(k)] for i, k in zip(best.ix, price)]))
         print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {name[r.start_id]:22s}-> "
               + ("" if len(up) else "cover: ") + ", ".join(f"{name[i]} ({k})" for i, k in zip(best.id, price)))
-    json.dump(dict(test=rep, clubs=clubs), open(ROOT / "out/signings.json", "w"))
+    json.dump(dict(test=rep, clubs=clubs, usual_age={b: round(float(usual[b]), 1) for b in clubs if b in usual.index}), open(ROOT / "out/signings.json", "w"))
     print("clubs", len(clubs), "positions", sum(map(len, clubs.values())),
           "without a pick", sum(not n["picks"] for c in clubs.values() for n in c))
 
