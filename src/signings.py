@@ -1,16 +1,18 @@
-"""Signing suggestions: for each Premier League club, its weakest position and up to three players who would fix it.
+"""Signing suggestions: each Premier League club's positions of need and up to three players who would fix each one.
 
 Runs after src/swap_estimates.py. Reads data/v24_cache/tm.pkl (Transfermarkt values and transfers) and
 out/site_data.json; writes out/signings.json, which src/build_page.py puts on the page.
 
-1. Weakest position. The Transfermarkt value of the club's last starter in each position (its second-best centre-back,
+1. Positions of need. The Transfermarkt value of the club's last starter in each position (its second-best centre-back,
    its best right-back...) against the club's own level, compared with what is normal for that position in the league.
+   Up to N_NEEDS positions at least NEED_MIN times weaker than normal; the weakest one is always listed.
 2. Realistic targets. A LightGBM classifier learns from every permanent move into the Premier League from a big-five
    club since summer 2022 which players clubs actually buy (value and age against the club's level and its starter,
    the size of the step up, time at his club...). Only the SHORTLIST most likely players per club and position go on.
 3. Worth it. On the stats view (lean removed, as in sv_gap) he must rate higher than the starter he would replace and
    be worth more than his likely fee. The fee must be within STRETCH x the club's biggest known fee and his wage within
    its current top wage. What is left is ranked by stats-view value minus likely fee, in euros.
+   If nobody passes, the best players who fail only on price are listed as "close" with that said on the page.
 
 Steps 1 and 2 are tested walk-forward on past summers on every run (trained only on earlier summers); the scores go to
 the page. Step 3 cannot be replayed: the stats view does not exist for past summers. Goalkeepers are left out because
@@ -25,12 +27,13 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 LEAGUE = "GB1"
 FIRST, SHORTLIST, N_SHOW, STRETCH = 2022, 25, 3, 1.25
+N_NEEDS, NEED_MIN = 3, 1.1
 MIN_VALUE, MAX_AGE = 2e6, 33
 # position groups and how many start; central and defensive midfielders share one group because clubs label them loosely
-START = {"CB": 2, "LB": 1, "RB": 1, "CM": 2, "AM": 1, "W": 2, "CF": 1}
+START = {"CB": 2, "LB": 1, "RB": 1, "CM": 2, "AM": 1, "LW": 1, "RW": 1, "CF": 1}
 SLOT = {"Centre-Back": "CB", "Left-Back": "LB", "Right-Back": "RB", "Defensive Midfield": "CM", "Central Midfield": "CM",
         "Left Midfield": "CM", "Right Midfield": "CM", "Attacking Midfield": "AM", "Second Striker": "AM",
-        "Left Winger": "W", "Right Winger": "W", "Centre-Forward": "CF"}
+        "Left Winger": "LW", "Right Winger": "RW", "Centre-Forward": "CF"}
 CORE = {"Arsenal FC", "Aston Villa", "AFC Bournemouth", "Brentford FC", "Brighton & Hove Albion", "Chelsea FC",
         "Crystal Palace", "Everton FC", "Fulham FC", "Liverpool FC", "Manchester City", "Manchester United",
         "Newcastle United", "Nottingham Forest", "Tottenham Hotspur"}
@@ -59,6 +62,26 @@ def load_tm():
 
 def season_of(ts):
     return ts.year if ts.month >= 7 else ts.year - 1
+
+
+def wing_side():
+    """Which wing each player has played most (this season with 450+ minutes there, else both seasons), from FotMob's
+    match positions: the last digit of the code runs from 1 on the right to 9 on the left (Saka 83). Wingers swap
+    sides more often than Transfermarkt's label says."""
+    d = json.load(open(ROOT / "data/raw/fotmob_matches.json"))
+    m = pd.DataFrame([(str(r[3]), r[2], r[7], r[8][0] if isinstance(r[8], list) else r[8]) for r in d["rows"]],
+                     columns=["fm_id", "season", "pos", "min"]).dropna()
+    line, lane = m.pos.astype(int) // 10, m.pos.astype(int) % 10
+    m["side"] = np.where(lane >= 7, "LW", "RW")
+    m = m[(line >= 7) & lane.isin([2, 3, 7, 8])].copy()
+    m["min"] = pd.to_numeric(m["min"], errors="coerce").fillna(0)
+    both = m.pivot_table(index="fm_id", columns="side", values="min", aggfunc="sum", fill_value=0)
+    now = m[m.season == m.season.max()].pivot_table(index="fm_id", columns="side", values="min", aggfunc="sum", fill_value=0)
+    w = both[both.sum(axis=1) >= 450].copy()
+    now = now[now.sum(axis=1) >= 450]
+    w.loc[now.index] = now
+    link = pd.read_csv(ROOT / "data/v24_cache/link.csv", dtype=str).set_index("tm_id").fm_id
+    return link.map(w.idxmax(axis=1)).dropna()
 
 
 def squads(tm, mvh, moves, day, current=None):
@@ -113,6 +136,12 @@ def pairs(a, clubs):
     return x.merge(s[["buyer", "slot", "need"]], on=["buyer", "slot"]), s
 
 
+def needs(s, by):
+    """Which club-position rows count as a position of need."""
+    rank = s.groupby(by).need_adj.rank(ascending=False, method="first")
+    return (rank == 1) | ((rank <= N_NEEDS) & (s.need_adj >= np.log(NEED_MIN)))
+
+
 def fit(x):
     return lgb.LGBMClassifier(n_estimators=150, learning_rate=0.03, num_leaves=8, min_child_samples=300, subsample=0.8,
                               subsample_freq=1, colsample_bytree=0.6, random_state=0, deterministic=True,
@@ -145,12 +174,12 @@ def backtest(X, S, last):
             te["rank_" + k] = g[k].rank(ascending=False)
         out.append(te[te.hit == 1])
     h = pd.concat(out)
-    rank = S.groupby(["y", "buyer"]).need_adj.rank(ascending=False, method="first")
+    need = needs(S, ["y", "buyer"])
     rep = dict(first=FIRST + 2, last=last, n=len(h), pool=int(h["pool"].median()), shortlist=SHORTLIST,
                model=round(100 * float((h.rank_model <= SHORTLIST).mean()), 1),
                naive=round(100 * float((h.rank_naive <= SHORTLIST).mean()), 1),
                random=round(100 * float((SHORTLIST / h["pool"]).clip(upper=1).mean()), 1),
-               need_top=round(100 * float(S.hit[rank == 1].mean()), 1), need_all=round(100 * float(S.hit.mean()), 1))
+               need_top=round(100 * float(S.hit[need].mean()), 1), need_rest=round(100 * float(S.hit[~need].mean()), 1))
     by = h.groupby("y").apply(lambda g: pd.Series({"n": len(g), "model": 100 * (g.rank_model <= SHORTLIST).mean(),
                                                    "naive": 100 * (g.rank_naive <= SHORTLIST).mean()})).round(1)
     print(by.to_string())
@@ -172,14 +201,17 @@ def main():
     a = squads(tm, mvh, moves, today + pd.Timedelta(days=1), current=tm["current"])
     # roles from match positions where the site has them (a full-back needs a known side)
     role = P.set_index("id").role.reindex(a.index)
-    a["slot"] = np.where(role.isin(["CB", "W", "CF", "AM"]), role, np.where(role.isin(["DM", "CM"]), "CM", a.slot))
+    a["slot"] = np.where(role.isin(["CB", "CF", "AM"]), role, np.where(role.isin(["DM", "CM"]), "CM", a.slot))
     a.loc[(role == "FB") & ~a.slot.isin(["LB", "RB"]), "slot"] = np.nan
     a.loc[role == "GK", "slot"] = np.nan
-    # "attacking midfield" depends on the formation: skip it where nobody plays there much this season
+    label = a.slot.where(a.slot.isin(["LW", "RW"]))
+    a.loc[role == "W", "slot"] = wing_side().reindex(a.index).fillna(label)[role == "W"]
+    # attacking midfield and the wings depend on the formation: skip them where the club's own players barely play there
     mins = P.assign(slot=P["id"].map(a.slot)).pivot_table(index="club", columns="slot", values="min_cur", aggfunc="sum")
-    unused = set(mins.index[~(mins["AM"] >= 0.5 * P.groupby("club").min_cur.max().reindex(mins.index))])
+    most = P.groupby("club").min_cur.max()
+    unused = {(c, k) for k in ("AM", "LW", "RW") for c in most.index if not mins[k].get(c, 0) >= 0.5 * most[c]}
     x, s = pairs(a, {c for c in P.club[P.league == LEAGUE]})
-    s = s[~((s.slot == "AM") & s.buyer.isin(unused))]
+    s = s[[k not in unused for k in zip(s.buyer, s.slot)]]
     x["p"] = model.predict_proba(x[FEATS])[:, 1]
 
     x = x.merge(P[["id", "ix", "sv_gap", "sv_ok", "fee_mid", "on_loan", "annual_wage_eur"]], on="id")
@@ -192,21 +224,21 @@ def main():
     record = moves[moves.fee > 0].groupby("buyer").fee.max()
     top_wage = P.groupby("club").annual_wage_eur.max()
     x["surplus"] = x.stats - x.fee_mid
-    top = s.sort_values("need_adj", ascending=False).drop_duplicates("buyer")
-    clubs = {}
-    for r in top.sort_values("buyer").itertuples():
+    name = P.set_index("id").name
+    clubs = {b: [] for b in sorted(s.buyer.unique())}
+    for r in s[needs(s, "buyer")].sort_values("need_adj", ascending=False).itertuples():
         c = x[(x.buyer == r.buyer) & (x.slot == r.slot)]
-        best = c[(c.sv_ok == 1) & (c.surplus > 0) & (c.stats > stats.get(r.start_id, np.inf))
-                 & (c.fee_mid <= STRETCH * record.get(r.buyer, 0))
-                 & ~(c.annual_wage_eur > top_wage[r.buyer])].sort_values("surplus", ascending=False).head(N_SHOW)
-        clubs[r.buyer] = dict(slot=r.slot, need=round(float(np.exp(r.need_adj)), 2),
-                              starter=int(P.ix[P.id == r.start_id].iloc[0]), record=float(record.get(r.buyer, 0)),
-                              picks=[int(i) for i in best.ix], considered=len(c))
-        print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {P.name[P.id == r.start_id].iloc[0]:22s}-> "
-              + ", ".join(f"{b.name_} ({b.club}, {b.age:.0f}, fee {b.fee_mid / 1e6:.0f}m, sv {b.sv_gap:+.0f}%)"
-                          for b in best.rename(columns={"name": "name_"}).itertuples()))
+        c = c[(c.sv_ok == 1) & (c.stats > stats.get(r.start_id, np.inf)) & (c.fee_mid <= STRETCH * record.get(r.buyer, 0))
+              & ~(c.annual_wage_eur > top_wage[r.buyer])].sort_values("surplus", ascending=False)
+        best = c[c.surplus > 0].head(N_SHOW)
+        close = c.head(N_SHOW) if best.empty else c.head(0)
+        clubs[r.buyer].append(dict(slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]),
+                                   picks=[int(i) for i in best.ix], close=[int(i) for i in close.ix]))
+        print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {name[r.start_id]:22s}-> "
+              + ", ".join(name[i] for i in best.id) + ("close: " + ", ".join(name[i] for i in close.id) if len(close) else ""))
     json.dump(dict(test=rep, clubs=clubs), open(ROOT / "out/signings.json", "w"))
-    print("clubs", len(clubs), "without a pick", sum(not c["picks"] for c in clubs.values()))
+    print("clubs", len(clubs), "positions", sum(map(len, clubs.values())),
+          "without a pick", sum(not n["picks"] for c in clubs.values() for n in c))
 
 
 if __name__ == "__main__":

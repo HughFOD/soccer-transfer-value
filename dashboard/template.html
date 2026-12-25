@@ -281,7 +281,7 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
 
 <section id="signings" hidden>
   <h2>Who should sign who</h2>
-  <p class="muted">Each Premier League club's weakest outfield position, and up to three players who would fix it: realistic for that club, better on the numbers than the starter they would replace, and worth more on the numbers than they would probably cost. Click a player for his scouting card.</p>
+  <p class="muted">Each Premier League club's positions of need, weakest first, and up to three players for each: realistic for that club, better on the numbers than the starter they would replace, and worth more on the numbers than they would probably cost. The order of need is a rough guide. Pick a club to see players for every position listed, and click a player for his scouting card.</p>
   <div class="controls"><label for="sgclub" class="muted">Club</label><select id="sgclub"></select></div>
   <div class="sg" id="sglist"></div>
   <div class="note" id="sgnote" style="display:grid;gap:8px"></div>
@@ -606,21 +606,24 @@ showCard(P.reduce((b, p, i) => p.market_value_eur > P[b].market_value_eur ? i : 
 // ---------- who should sign who (src/signings.py)
 if (DATA.signings) {
   const SG = DATA.signings, T = SG.test, clubs = Object.keys(SG.clubs).sort();
-  const SLOT_NAME = {CB: "Centre-back", LB: "Left-back", RB: "Right-back", CM: "Central midfield", AM: "Attacking midfield", W: "Winger", CF: "Centre-forward"};
+  const SLOT_NAME = {CB: "Centre-back", LB: "Left-back", RB: "Right-back", CM: "Central midfield", AM: "Attacking midfield", LW: "Left wing", RW: "Right wing", CF: "Centre-forward"};
   $("#sgclub").innerHTML = `<option value="">All ${clubs.length} clubs</option>` + clubs.map(c => `<option>${c}</option>`).join("");
   const pick = i => { const p = P[i];
     return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}<br>Likely fee ${eur(p.fee_mid)}<br>Stats view ${pct(p.sv_gap)} adj. vs Transfermarkt</span></button>`; };
+  const row = (title, n, more) => { const now = P[n.starter], list = n.picks.length ? n.picks : n.close;
+    return `<div class="sg-row"><div class="sg-club"><b>${title}</b><span>${more}Now: ${now.name}, ${eur(now.market_value_eur)}</span></div>
+      <div class="sg-picks">${n.picks.length ? "" : `<span class="sg-none">${list.length ? "Nobody passes every test. These are better than the starter but would cost more than the numbers say they are worth:" : "No realistic, affordable player rates above the current starter."}</span>`}${list.map(pick).join("")}</div></div>`; };
   const renderSignings = () => {
     const only = $("#sgclub").value;
-    $("#sglist").innerHTML = clubs.filter(c => !only || c === only).map(c => { const s = SG.clubs[c], now = P[s.starter];
-      return `<div class="sg-row"><div class="sg-club"><b>${c}</b><span>${SLOT_NAME[s.slot]}<br>Now: ${now.name}, ${eur(now.market_value_eur)}</span></div>
-        <div class="sg-picks">${s.picks.map(pick).join("") || `<span class="sg-none">Nobody passes every test, so no suggestion.</span>`}</div></div>`; }).join("");
+    $("#sglist").innerHTML = only ? SG.clubs[only].map((n, i) => row(`${i + 1}. ${SLOT_NAME[n.slot]}`, n, "")).join("")
+      : clubs.map(c => { const [n, ...rest] = SG.clubs[c];
+        return row(c, n, `Most needed: ${SLOT_NAME[n.slot].toLowerCase()}<br>${rest.length ? "Then: " + rest.map(m => SLOT_NAME[m.slot].toLowerCase()).join(", ") + "<br>" : ""}`); }).join("");
   };
   $("#sgclub").addEventListener("change", renderSignings);
   $("#sglist").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCard(+b.dataset.i, true); });
   const r = Math.round;
-  $("#sgnote").innerHTML = `<p><b>How far to trust it.</b> We replayed the summers of ${T.first} to ${T.last}, each time using only earlier summers. For ${T.n} real signings, our ${T.shortlist} most realistic targets for that club and position (out of about ${T.pool}) included the player it bought ${r(T.model)}% of the time. Picking the players closest to the club's level gets ${r(T.naive)}%; picking at random gets ${r(T.random)}%. The choice of position is much weaker: clubs bought in the one we rate weakest ${r(T.need_top)}% of the time, against ${r(T.need_all)}% for an average position. We can't test whether the final picks turn out to be good signings, because the stats view doesn't exist for past summers.</p>
-    <p><b>What it leaves out.</b> Goalkeepers, players on loan, players who moved since last summer, fees well above a club's record and wages above its top earner's. It doesn't know about injuries, tactics or whether the player wants to go. "Now" is the lowest-valued of the club's usual starters in that position. One player can be suggested to several clubs.</p>`;
+  $("#sgnote").innerHTML = `<p><b>How far to trust it.</b> We replayed the summers of ${T.first} to ${T.last}, each time using only earlier summers. For ${T.n} real signings, our ${T.shortlist} most realistic targets for that club and position (out of about ${T.pool}) included the player it bought ${r(T.model)}% of the time. Picking the players closest to the club's level gets ${r(T.naive)}%; picking at random gets ${r(T.random)}%. The positions of need are a rough guide: clubs bought in the ones we list ${r(T.need_top)}% of the time, against ${r(T.need_rest)}% for their other positions. We can't test whether the final picks turn out to be good signings, because the stats view doesn't exist for past summers.</p>
+    <p><b>What it leaves out.</b> Goalkeepers, players on loan, players who moved since last summer, fees well above a club's record and wages above its top earner's. It doesn't know about injuries, tactics or whether the player wants to go. Need is judged on Transfermarkt values against what is normal for a club of that level. "Now" is the lowest-valued starter in that position. Wingers count on the side they have played most. One player can be suggested to several clubs.</p>`;
   $("#signings").hidden = false;
   renderSignings();
 }
