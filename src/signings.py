@@ -12,7 +12,7 @@ out/site_data.json; writes out/signings.json, which src/build_page.py puts on th
    club and position go on. Key players at a club of the buyer's level or bigger are then dropped: such moves almost
    never happen (the page gives the numbers). Key means first choice in his position by value, one of its KEY_RANK most
    valuable players, a regular, or one of its main sources of goals and assists. Stars (TOP+ in value) aged STAR_AGE or more
-   are dropped too: none has joined a Premier League club from a big-five club in the summers tested.
+   are dropped too: they rarely move to the Premier League (the page gives the numbers).
 3. Upgrades. On the stats view (lean removed, as in sv_gap) he should rate higher than the starter he would replace,
    and beat him on role score too (not for centre-backs, whose counting stats say little about how good they are);
    where no realistic target does, the best ones are listed as cover. The fee must be within STRETCH x the club's
@@ -58,6 +58,28 @@ FEATS = ["rel", "rel2", "up", "step", "age", "age2", "same", "need", "depth", "t
 BIGGER, KEY_RANK, KEY_MIN, KEY_GA, STAR_AGE = 0.1, 3, 0.7, 0.6, 27
 
 
+def inferred_moves(tm, mvh):
+    """Moves of players without a transfer list (those who have since left the five leagues), read off a change of club
+    between two valuations. Without them the tests would count real signings as "nobody bought him". Likely loans (back
+    at the old club within 15 months, or there before) are skipped. On players with a list this finds 80% of summer
+    moves, and 72% of what it finds is right."""
+    m = mvh[~mvh.id.isin(tm["trf"].id)].sort_values(["id", "date"])
+    g = m.groupby("id")
+    c = m.assign(frm=g.club.shift(), before=g.date.shift(), mv_at=g.v.shift())
+    c = c[c.frm.notna() & (c.club != c.frm) & c.club.isin(tm["club_league"])]
+    hist, keep = dict(list(m[m.id.isin(c.id)].groupby("id"))), []
+    for r in c.itertuples():
+        h = hist[r.id]
+        back = (h.club == r.frm) & (h.date > r.date) & (h.date <= r.date + pd.Timedelta(days=450))
+        was = (h.club == r.club) & (h.date <= r.before) & (h.date >= r.before - pd.Timedelta(days=800))
+        keep.append(not (back.any() or was.any()))
+    c = c[keep]
+    aug = pd.to_datetime(c.date.dt.year.astype(str) + "-08-01")   # a summer move if a summer lies in between
+    aug = aug.where(aug < c.date, aug - pd.DateOffset(years=1))
+    when = aug.where(aug > c.before, c.before + (c.date - c.before) / 2)
+    return pd.DataFrame(dict(id=c.id, date=when, buyer=c.club, mv_at=c.mv_at, fee=np.nan))
+
+
 def load_tm():
     tm = pd.read_pickle(ROOT / "data/v24_cache/tm.pkl")
     mvh, trf = tm["mvh"].copy(), tm["trf"].copy()
@@ -70,6 +92,7 @@ def load_tm():
     full = g.agg(lambda s: s.value_counts().index[0])
     full = full[(g.agg(lambda s: s.value_counts(normalize=True).iloc[0]) >= 0.6) & (g.size() >= 3)]
     moves = trf[~trf.loan & ~trf.eol].assign(buyer=lambda x: x.to.map(full))
+    moves = pd.concat([moves, inferred_moves(tm, mvh)], ignore_index=True).sort_values("date")
     return tm, mvh, moves
 
 
@@ -229,7 +252,7 @@ def backtest(X, S, last):
     # how often a serious upgrade (EUR 30m+, worth more than the starter) moves, by size of his club and his role there
     big = X[(X.v >= 30e6) & (X.up > 0)]
     held = (big.step <= BIGGER) & big.key
-    star = big[(big.v >= TOP)].groupby(["y", "id"]).agg(age=("age", "first"), moved=("hit", "max"))
+    star = X[X.v >= TOP].groupby(["y", "id"]).agg(age=("age", "first"), moved=("hit", "max"))
     old = star.age >= STAR_AGE
     rep.update(star_n=int(old.sum()), star_moves=int(star.moved[old].sum()),
                young_n=int((~old).sum()), young_moves=int(star.moved[~old].sum()))
