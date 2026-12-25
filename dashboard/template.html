@@ -173,6 +173,14 @@ ul b{color:var(--ink);font-weight:600}
 .key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
 .key>div{padding:14px 14px 12px;border-left:1px solid var(--rule)}.key>div:first-child{border-left:0;padding-left:0}
 .key .v{font:700 26px var(--serif,Georgia,serif)}.key .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}.key .s{font:13px/1.45 var(--sans);color:var(--faint);margin-top:4px}
+.sg{border-top:2px solid var(--ink);font:14px/1.4 var(--sans)}
+.sg-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,3fr);gap:20px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.sg-club b{display:block;font-size:16px}.sg-club span{color:var(--soft)}
+.sg-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sg-picks button{text-align:left;padding:9px 11px;border-color:var(--rule);font-weight:400;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.sg-picks button b{display:block;font-weight:600}.sg-picks button span{color:var(--soft);font-size:13px}
+.sg-picks button:hover{border-color:var(--green)}.sg-none{color:var(--soft);align-self:center;grid-column:1/-1}
+@media (max-width:760px){.sg-row{grid-template-columns:minmax(0,1fr);gap:10px}.sg-picks{grid-template-columns:minmax(0,1fr);gap:8px}}
 .hero-search{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 320px}
 details.more>summary{cursor:pointer;font:600 15px var(--sans);color:var(--green);margin:8px 0}
 @media (max-width:760px){.key{grid-template-columns:repeat(2,minmax(0,1fr))}.key>div:nth-child(3){border-left:0;padding-left:0}.key>div:nth-child(n+3){border-top:1px solid var(--rule)}
@@ -269,6 +277,14 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
   <div class="sc-grid"><div><h3 style="margin-bottom:8px">The numbers say worth more</h3><div id="dis_up"></div></div>
     <div><h3 style="margin-bottom:8px">The numbers say worth less</h3><div id="dis_dn"></div></div></div>
   <p class="note" style="margin-top:10px">Follows the search, league, club and position filters of the price table. Goalkeepers are left out: the stats view is too unreliable for them. So are players whose current value is their first Transfermarkt valuation (low confidence), and players at €100m+ (Transfermarkt or stats view), where the stats view is no better than the old one: check those by hand.</p>
+</section>
+
+<section id="signings" hidden>
+  <h2>Who should sign who</h2>
+  <p class="muted">Each Premier League club's weakest outfield position, and up to three players who would fix it: realistic for that club, better on the numbers than the starter they would replace, and worth more on the numbers than they would probably cost. Click a player for his scouting card.</p>
+  <div class="controls"><label for="sgclub" class="muted">Club</label><select id="sgclub"></select></div>
+  <div class="sg" id="sglist"></div>
+  <div class="note" id="sgnote" style="display:grid;gap:8px"></div>
 </section>
 
 <section>
@@ -586,6 +602,28 @@ document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === 
 $("#tbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) showCard(+tr.dataset.i, true); });
 $("#scatter").addEventListener("click", e => { const c = e.target.closest("circle"); if (c) showCard(+c.dataset.i, true); });
 showCard(P.reduce((b, p, i) => p.market_value_eur > P[b].market_value_eur ? i : b, 0));
+
+// ---------- who should sign who (src/signings.py)
+if (DATA.signings) {
+  const SG = DATA.signings, T = SG.test, clubs = Object.keys(SG.clubs).sort();
+  const SLOT_NAME = {CB: "Centre-back", LB: "Left-back", RB: "Right-back", CM: "Central midfield", AM: "Attacking midfield", W: "Winger", CF: "Centre-forward"};
+  $("#sgclub").innerHTML = `<option value="">All ${clubs.length} clubs</option>` + clubs.map(c => `<option>${c}</option>`).join("");
+  const pick = i => { const p = P[i];
+    return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}<br>Likely fee ${eur(p.fee_mid)}<br>Stats view ${pct(p.sv_gap)} adj. vs Transfermarkt</span></button>`; };
+  const renderSignings = () => {
+    const only = $("#sgclub").value;
+    $("#sglist").innerHTML = clubs.filter(c => !only || c === only).map(c => { const s = SG.clubs[c], now = P[s.starter];
+      return `<div class="sg-row"><div class="sg-club"><b>${c}</b><span>${SLOT_NAME[s.slot]}<br>Now: ${now.name}, ${eur(now.market_value_eur)}</span></div>
+        <div class="sg-picks">${s.picks.map(pick).join("") || `<span class="sg-none">Nobody passes every test, so no suggestion.</span>`}</div></div>`; }).join("");
+  };
+  $("#sgclub").addEventListener("change", renderSignings);
+  $("#sglist").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCard(+b.dataset.i, true); });
+  const r = Math.round;
+  $("#sgnote").innerHTML = `<p><b>How far to trust it.</b> We replayed the summers of ${T.first} to ${T.last}, each time using only earlier summers. For ${T.n} real signings, our ${T.shortlist} most realistic targets for that club and position (out of about ${T.pool}) included the player it bought ${r(T.model)}% of the time. Picking the players closest to the club's level gets ${r(T.naive)}%; picking at random gets ${r(T.random)}%. The choice of position is much weaker: clubs bought in the one we rate weakest ${r(T.need_top)}% of the time, against ${r(T.need_all)}% for an average position. We can't test whether the final picks turn out to be good signings, because the stats view doesn't exist for past summers.</p>
+    <p><b>What it leaves out.</b> Goalkeepers, players on loan, players who moved since last summer, fees well above a club's record and wages above its top earner's. It doesn't know about injuries, tactics or whether the player wants to go. "Now" is the lowest-valued of the club's usual starters in that position. One player can be suggested to several clubs.</p>`;
+  $("#signings").hidden = false;
+  renderSignings();
+}
 
 // ---------- importance + comparison
 const NICE = {injured_now:"Injured now", days_out_365:"Days injured, last 12 months", days_out_season:"Days injured this season", n_injuries_2y:"Injuries, last 2 years", longest_injury_2y:"Longest injury, last 2 years", youth_caps:"Youth caps", youth_levels:"Youth age groups played", nat_debut_age:"Age at national-team debut", recent_national:"Played for a national team in the last year", fm_rating:"FotMob match rating", xg_p90:"xG per 90", xa_p90:"xA per 90", xgxa_p90:"xG + xA per 90", bcc_p90:"Big chances created per 90", chances_p90:"Chances created per 90", dribbles_p90:"Dribbles per 90", finishing:"Goals above xG", fm_matched:"Has FotMob data", tackles_p90:"Tackles per 90", fm_int_p90:"Interceptions per 90", clearances_p90:"Clearances per 90", blocks_p90:"Blocks per 90", recoveries_p90:"Recoveries per 90", press_wins_p90:"High turnovers per 90", def_contrib_p90:"Defensive actions per 90", passes_p90:"Accurate passes per 90", long_balls_p90:"Accurate long balls per 90", months_since_valuation:"Age of TM valuation", prev_big5:"Played Big-5 last season", prev_pl:"Played PL last season", prev_champ:"Played Championship last season", prev_other:"Played other league last season", former_intl:"Former international", current_intl:"Current international", youth_intl:"Youth international", has_wage:"Has wage data", log_prev_val:"Previous valuation", months_since_prev:"Months since prev. valuation", log_val_12m_before:"Value 12 months earlier", momentum_12m:"Value momentum (12 mo)", log_peak_before:"Peak value before", log_mv_1y_ago:"Value 1 year ago", age:"Age", pooled_90s:"Minutes (pooled 90s)", contract_years_left:"Contract years left", experience_score:"Experience (mins × caps)", min_cur:"Minutes this season", log_mv_peak_1y_ago:"Peak value", age_sq:"Age²", club_loo_log_mv:"Club squad value", years_since_extension:"Years since extension", log_wage:"Wage", mv_trend_prev_year:"Value trend (prior yr)", min_prev:"Minutes last season", ga_per90:"G+A per 90", npga_per90:"Non-pen G+A per 90", years_at_club:"Years at club", team_gd_per90:"Team goal diff. on pitch", international_caps:"Caps", caps_per_age:"Caps per year", sh_per90:"Shots per 90", gls_per90:"Goals per 90", ast_per90:"Assists per 90", age_from_peak:"Distance from age 26", ga_prev:"G+A last season", ga_cur:"G+A this season", height_cm:"Height", ppg_cur:"Team points per game", fouled_per90:"Fouled per 90", starts_prev:"Starts last season", starts_cur:"Starts this season", minutes_share_cur:"Share of minutes", sot_per90:"Shots on target per 90", g_per_sh:"Goals per shot", pos_MF:"Is midfielder", pos_DF:"Is defender", pos_GK:"Is goalkeeper", n_valuations:"No. of valuations", intl_goals:"International goals"};

@@ -8,6 +8,7 @@ data/raw/
 data/interim/
 data/v24_cache/
 out/site_data*.json
+out/signings.json
 out/*.txt
 dashboard/scouting_report.html
 out/estimates_*_v24shadow.csv

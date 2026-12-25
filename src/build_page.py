@@ -46,6 +46,9 @@ def rnd(x):
     return x
 d = rnd(d)
 hide_prices(d["players"])
+# signing suggestions (src/signings.py) point at players by position in this list; without the file the section is hidden
+sg = ROOT / "out/signings.json"
+d["signings"] = json.load(open(sg)) if sg.exists() else None
 cols = list(dict.fromkeys(k for p in d["players"] for k in p))
 d["players"] = {"cols": cols, "rows": [[p.get(k) for k in cols] for p in d["players"]]}
 html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))

@@ -57,6 +57,8 @@ log "v24 stats view today";          python3 s10_stats_today.py > ../../out/v24_
 log "v24 shadow forecast";           python3 s08_forecast.py > ../../out/v24_s08.txt 2>&1
 cd ../..
 log "swap in v24 stats view";        python3 src/swap_estimates.py
+# an extra, so a failure hides the section instead of stopping the refresh
+log "signing suggestions";           python3 src/signings.py > out/signings.txt 2>&1 || { rm -f out/signings.json; log "signing suggestions FAILED, section hidden (see out/signings.txt)"; }
 log "validate";                      python3 src/validate.py
 log "page";                          python3 src/build_page.py
 grep -h "^ALL\|^GB1\|yardstick" out/sf.txt || true
