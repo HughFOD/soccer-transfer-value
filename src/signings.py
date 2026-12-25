@@ -307,6 +307,12 @@ def main():
     usual = usual_age(tm, moves, today)
     over = (x.age - x.buyer.map(usual)).clip(lower=0).fillna(0)
     x["score"] = x.stats * (1 - AGE_COST * over) - x.fee_mid * np.interp(x.stats, [40e6, 80e6], [1, 0.5])
+    # player profiles: shown, not used to rank (src/profiles.py found no clear effect of style fit on past signings)
+    import profiles as F
+    r_, now_ = F.rows(), today + pd.Timedelta(days=1)
+    style, usage = F.profiles(r_, now_, a.slot)
+    team = F.team_ids(r_, a, now_)
+    x["fit"] = F.fit_score(style, usage, x.id, x.buyer.map(team), x.slot)
     name = P.set_index("id").name
     clubs = {b: [] for b in sorted(s.buyer.unique())}
     for r in s[needs(s, "buyer")].sort_values("need_adj", ascending=False).itertuples():
@@ -321,10 +327,16 @@ def main():
         ratio = best.stats / best.fee_mid
         price = np.select([ratio >= 1 + FAIR, ratio >= 1 - FAIR, bool(len(up)) & (best.stats >= TOP) & (ratio >= 1 - STRETCHED)],
                           ["good", "fair", "stretch"], "pricey")
-        clubs[r.buyer].append(dict(slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]),
-                                   cover=int(not len(up)), picks=[[int(i), str(k)] for i, k in zip(best.ix, price)]))
+        third = c.fit.quantile([1 / 3, 2 / 3]).to_list()   # against the other realistic targets for this club
+        match = ["" if f != f else "close" if f >= third[1] else "different" if f <= third[0] else "" for f in best.fit]
+        words = [F.describe(style.loc[i], r.slot, 0.7) if i in style.index else "" for i in best.id]
+        key = (team.get(r.buyer), r.slot)
+        clubs[r.buyer].append(dict(use=F.describe(usage.loc[key], r.slot, 0.4) if key in usage.index else "",
+                                   slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]),
+                                   cover=int(not len(up)), picks=[[int(i), str(k), w, m] for i, k, w, m in zip(best.ix, price, words, match)]))
         print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {name[r.start_id]:22s}-> "
-              + ("" if len(up) else "cover: ") + ", ".join(f"{name[i]} ({k})" for i, k in zip(best.id, price)))
+              + ("" if len(up) else "cover: ") + ", ".join(f"{name[i]} ({k}; {w}; {m})" for i, k, w, m in zip(best.id, price, words, match))
+              + f"  [club: {clubs[r.buyer][-1]['use']}]")
     json.dump(dict(test=rep, clubs=clubs, usual_age={b: round(float(usual[b]), 1) for b in clubs if b in usual.index}), open(ROOT / "out/signings.json", "w"))
     print("clubs", len(clubs), "positions", sum(map(len, clubs.values())),
           "without a pick", sum(not n["picks"] for c in clubs.values() for n in c))

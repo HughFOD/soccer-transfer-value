@@ -175,7 +175,7 @@ ul b{color:var(--ink);font-weight:600}
 .sg-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,3fr);gap:20px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .sg-club b{display:block;font-size:16px}.sg-club span{color:var(--soft)}
 .sg-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.sg-picks button{text-align:left;padding:9px 11px;border-color:var(--rule);font-weight:400;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.sg-picks button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 11px;border-color:var(--rule);font-weight:400;line-height:1.4;min-width:0;overflow-wrap:anywhere}
 .sg-picks button b{display:block;font-weight:600}.sg-picks button span:not(.pill){color:var(--soft);font-size:13px}
 .sg-picks .pill{margin-top:6px}.sg-picks button:hover{border-color:var(--green)}.sg-none{color:var(--soft);align-self:center;grid-column:1/-1}
 @media (max-width:760px){.sg-row{grid-template-columns:minmax(0,1fr);gap:10px}.sg-picks{grid-template-columns:minmax(0,1fr);gap:8px}}
@@ -325,7 +325,7 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
 
 <section id="signings" hidden>
   <h2>Who should sign who</h2>
-  <p class="muted">Each Premier League club's weakest positions, and realistic upgrades for each. A rough guide, not a prediction.</p>
+  <p class="muted">Each Premier League club's weakest positions, and realistic upgrades for each. A rough guide, not a prediction. Pick a club for player styles.</p>
   <div class="controls"><label for="sgclub" class="muted">Club</label><select id="sgclub"></select></div>
   <div class="sg" id="sglist"></div>
   <div class="note" id="sgnote" style="display:grid;gap:8px"></div>
@@ -663,14 +663,15 @@ if (DATA.signings) {
   $("#sgclub").innerHTML = `<option value="">All ${clubs.length} clubs</option>` + clubs.map(c => `<option>${c}</option>`).join("");
   const r = Math.round;
   const PRICE = {good: ["under", "Good value"], fair: ["fair", "Fair price"], stretch: ["fair", "Worth the stretch"], pricey: ["over", "Pricey"]};
-  const pick = ([i, k]) => { const p = P[i];
-    return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}<br>Likely fee ${eur(p.fee_mid)}</span><br><span class="pill ${PRICE[k][0]}">${PRICE[k][1]}</span></button>`; };
-  const row = (title, n, more) => { const now = P[n.starter];
-    return `<div class="sg-row"><div class="sg-club"><b>${title}</b><span>${more}Now: ${now.name}, ${eur(now.market_value_eur)}</span></div>
-      <div class="sg-picks">${n.cover ? `<span class="sg-none">${n.picks.length ? `No realistic upgrade on ${now.name}. Best alternatives:` : "No realistic target in reach right now."}</span>` : ""}${n.picks.map(pick).join("")}</div></div>`; };
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const pick = full => ([i, k, style, match]) => { const p = P[i]; if (!full) style = match = "";
+    return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}<br>Likely fee ${eur(p.fee_mid)}${style ? `<br>${cap(style)}` : ""}${match ? `<br><i>${match === "close" ? "Close to how they use the position" : "A different type for them"}</i>` : ""}</span><span class="pill ${PRICE[k][0]}">${PRICE[k][1]}</span></button>`; };
+  const row = (title, n, more, full) => { const now = P[n.starter];
+    return `<div class="sg-row"><div class="sg-club"><b>${title}</b><span>${more}Now: ${now.name}, ${eur(now.market_value_eur)}${full && n.use ? `<br>Style there: ${n.use}` : ""}</span></div>
+      <div class="sg-picks">${n.cover ? `<span class="sg-none">${n.picks.length ? `No realistic upgrade on ${now.name}. Best alternatives:` : "No realistic target in reach right now."}</span>` : ""}${n.picks.map(pick(full)).join("")}</div></div>`; };
   const renderSignings = () => {
     const only = $("#sgclub").value, usual = SG.usual_age || {};
-    $("#sglist").innerHTML = only ? (usual[only] ? `<p class="muted" style="padding:12px 0 0">Average age of its signings in the last three years: about ${r(usual[only])}.</p>` : "") + SG.clubs[only].map((n, i) => row(`${i + 1}. ${SLOT_NAME[n.slot]}`, n, "")).join("")
+    $("#sglist").innerHTML = only ? (usual[only] ? `<p class="muted" style="padding:12px 0 0">Average age of its signings in the last three years: about ${r(usual[only])}.</p>` : "") + SG.clubs[only].map((n, i) => row(`${i + 1}. ${SLOT_NAME[n.slot]}`, n, "", true)).join("")
       : clubs.map(c => { const [n, ...rest] = SG.clubs[c];
         return row(c, n, `Most needed: ${SLOT_NAME[n.slot].toLowerCase()}<br>${rest.length ? "Then: " + rest.map(m => SLOT_NAME[m.slot].toLowerCase()).join(", ") + "<br>" : ""}`); }).join("");
   };
@@ -679,6 +680,7 @@ if (DATA.signings) {
   const fold = (t, b) => `<details class="more"><summary>${t}</summary><p>${b}</p></details>`;
   $("#sgnote").innerHTML = `<p>Tested on ${T.n} real signings since ${T.first}: our ${T.shortlist}-player shortlist included the one the club bought ${r(T.model)}% of the time. Simply picking players near the club's level gets ${r(T.naive)}%.</p>`
     + fold("How far to trust it", `Clubs bought in the positions we list ${r(T.need_top)}% of the time, against ${r(T.need_rest)}% for their other positions. The price label compares the stats view with the likely fee, so treat it as a hint; for top players we let a higher price count less, which is our judgement. We can't test whether the final picks turn out to be good signings.`)
+    + fold("Player styles", `Styles compare a player with others in his position over the last 12 months: how he plays, not how well. We tested whether clubs buy players who match how they already use the position, and found no clear effect, so style is there to read and doesn't change the picks.`)
     + fold("Would his club sell?", `Clubs rarely sell key players to a club their own size or smaller, so those are left out. So are €60m+ players aged 27 or over, who seldom move to the Premier League. Players older than a club usually signs drop down its list.`)
     + fold("What it leaves out", `Goalkeepers, loan players, anyone who moved since last summer, and fees or wages out of the club's reach. It doesn't know about injuries, tactics or whether the player wants to go. "Now" is the lowest-valued starter in that position.`);
   $("#signings").hidden = false;
