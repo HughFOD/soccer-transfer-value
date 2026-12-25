@@ -178,8 +178,8 @@ ul b{color:var(--ink);font-weight:600}
 .sg-club b{display:block;font-size:16px}.sg-club span{color:var(--soft)}
 .sg-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .sg-picks button{text-align:left;padding:9px 11px;border-color:var(--rule);font-weight:400;line-height:1.4;min-width:0;overflow-wrap:anywhere}
-.sg-picks button b{display:block;font-weight:600}.sg-picks button span{color:var(--soft);font-size:13px}
-.sg-picks button:hover{border-color:var(--green)}.sg-none{color:var(--soft);align-self:center;grid-column:1/-1}
+.sg-picks button b{display:block;font-weight:600}.sg-picks button span:not(.pill){color:var(--soft);font-size:13px}
+.sg-picks .pill{margin-top:6px}.sg-picks button:hover{border-color:var(--green)}.sg-none{color:var(--soft);align-self:center;grid-column:1/-1}
 @media (max-width:760px){.sg-row{grid-template-columns:minmax(0,1fr);gap:10px}.sg-picks{grid-template-columns:minmax(0,1fr);gap:8px}}
 .hero-search{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 320px}
 details.more>summary{cursor:pointer;font:600 15px var(--sans);color:var(--green);margin:8px 0}
@@ -281,7 +281,7 @@ footer{padding:24px 0 50px;font:13px var(--sans);color:var(--faint);border-top:1
 
 <section id="signings" hidden>
   <h2>Who should sign who</h2>
-  <p class="muted">Each Premier League club's positions of need, weakest first, and up to three players for each: realistic for that club, better on the numbers than the starter they would replace, and worth more on the numbers than they would probably cost. The order of need is a rough guide. Pick a club to see players for every position listed, and click a player for his scouting card.</p>
+  <p class="muted">Each Premier League club's positions of need, weakest first, and the best realistic upgrades for each. The label compares what the numbers say a player is worth with what he would probably cost. The order of need is a rough guide. Pick a club to see players for every position listed, and click a player for his scouting card.</p>
   <div class="controls"><label for="sgclub" class="muted">Club</label><select id="sgclub"></select></div>
   <div class="sg" id="sglist"></div>
   <div class="note" id="sgnote" style="display:grid;gap:8px"></div>
@@ -608,11 +608,12 @@ if (DATA.signings) {
   const SG = DATA.signings, T = SG.test, clubs = Object.keys(SG.clubs).sort();
   const SLOT_NAME = {CB: "Centre-back", LB: "Left-back", RB: "Right-back", CM: "Central midfield", AM: "Attacking midfield", LW: "Left wing", RW: "Right wing", CF: "Centre-forward"};
   $("#sgclub").innerHTML = `<option value="">All ${clubs.length} clubs</option>` + clubs.map(c => `<option>${c}</option>`).join("");
-  const pick = i => { const p = P[i];
-    return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}<br>Likely fee ${eur(p.fee_mid)}<br>Stats view ${pct(p.sv_gap)} adj. vs Transfermarkt</span></button>`; };
-  const row = (title, n, more) => { const now = P[n.starter], list = n.picks.length ? n.picks : n.close;
+  const PRICE = {good: ["under", "Good value"], fair: ["fair", "Fair price"], stretch: ["fair", "Worth the stretch"], pricey: ["over", "Pricey"]};
+  const pick = ([i, k]) => { const p = P[i];
+    return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}<br>Likely fee ${eur(p.fee_mid)}</span><br><span class="pill ${PRICE[k][0]}">${PRICE[k][1]}</span></button>`; };
+  const row = (title, n, more) => { const now = P[n.starter];
     return `<div class="sg-row"><div class="sg-club"><b>${title}</b><span>${more}Now: ${now.name}, ${eur(now.market_value_eur)}</span></div>
-      <div class="sg-picks">${n.picks.length ? "" : `<span class="sg-none">${list.length ? "Nobody passes every test. These are better than the starter but would cost more than the numbers say they are worth:" : "No realistic, affordable player rates above the current starter."}</span>`}${list.map(pick).join("")}</div></div>`; };
+      <div class="sg-picks">${n.cover ? `<span class="sg-none">${n.picks.length ? "Cover rather than an upgrade:" : "No realistic target in reach right now."}</span>` : ""}${n.picks.map(pick).join("")}</div></div>`; };
   const renderSignings = () => {
     const only = $("#sgclub").value;
     $("#sglist").innerHTML = only ? SG.clubs[only].map((n, i) => row(`${i + 1}. ${SLOT_NAME[n.slot]}`, n, "")).join("")
@@ -622,7 +623,7 @@ if (DATA.signings) {
   $("#sgclub").addEventListener("change", renderSignings);
   $("#sglist").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCard(+b.dataset.i, true); });
   const r = Math.round;
-  $("#sgnote").innerHTML = `<p><b>How far to trust it.</b> We replayed the summers of ${T.first} to ${T.last}, each time using only earlier summers. For ${T.n} real signings, our ${T.shortlist} most realistic targets for that club and position (out of about ${T.pool}) included the player it bought ${r(T.model)}% of the time. Picking the players closest to the club's level gets ${r(T.naive)}%; picking at random gets ${r(T.random)}%. The positions of need are a rough guide: clubs bought in the ones we list ${r(T.need_top)}% of the time, against ${r(T.need_rest)}% for their other positions. We can't test whether the final picks turn out to be good signings, because the stats view doesn't exist for past summers.</p>
+  $("#sgnote").innerHTML = `<p><b>How far to trust it.</b> We replayed the summers of ${T.first} to ${T.last}, each time using only earlier summers. For ${T.n} real signings, our ${T.shortlist} most realistic targets for that club and position (out of about ${T.pool}) included the player it bought ${r(T.model)}% of the time. Picking the players closest to the club's level gets ${r(T.naive)}%; picking at random gets ${r(T.random)}%. The positions of need are a rough guide: clubs bought in the ones we list ${r(T.need_top)}% of the time, against ${r(T.need_rest)}% for their other positions. The price label is good value or pricey when the stats view and the likely fee are more than 15% apart, and the stats view itself is typically about ${r(M.metrics_stats.median_ape)}% off, so treat it as a hint. Price counts less in the order for better players (from €40m on the stats view), and from €60m a fee up to 30% over is labelled worth the stretch rather than pricey. That is a judgement call, not something the tests prove. We can't test whether the final picks turn out to be good signings, because the stats view doesn't exist for past summers.</p>
     <p><b>What it leaves out.</b> Goalkeepers, players on loan, players who moved since last summer, fees well above a club's record and wages above its top earner's. It doesn't know about injuries, tactics or whether the player wants to go. Need is judged on Transfermarkt values against what is normal for a club of that level. "Now" is the lowest-valued starter in that position. Wingers count on the side they have played most. One player can be suggested to several clubs.</p>`;
   $("#signings").hidden = false;
   renderSignings();

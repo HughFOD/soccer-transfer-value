@@ -9,10 +9,14 @@ out/site_data.json; writes out/signings.json, which src/build_page.py puts on th
 2. Realistic targets. A LightGBM classifier learns from every permanent move into the Premier League from a big-five
    club since summer 2022 which players clubs actually buy (value and age against the club's level and its starter,
    the size of the step up, time at his club...). Only the SHORTLIST most likely players per club and position go on.
-3. Worth it. On the stats view (lean removed, as in sv_gap) he must rate higher than the starter he would replace and
-   be worth more than his likely fee. The fee must be within STRETCH x the club's biggest known fee and his wage within
-   its current top wage. What is left is ranked by stats-view value minus likely fee, in euros.
-   If nobody passes, the best players who fail only on price are listed as "close" with that said on the page.
+3. Upgrades. On the stats view (lean removed, as in sv_gap) he should rate higher than the starter he would replace;
+   where no realistic target does, the best ones are listed as cover. The fee must be within STRETCH x the club's
+   biggest known fee and his wage within its current top wage. Ranked by stats-view value minus likely fee, where
+   the fee counts less for better players: in full up to EUR 40m on the stats view, half from EUR 80m.
+   Price is a label, not a cut-off: good value or pricey when the stats view and the fee differ by more than FAIR
+   (well inside the stats view's typical error of about 28%), fair price in between.
+   A top-end player (TOP+ on the stats view) up to STRETCHED over is "worth the stretch" instead of pricey. How much to
+   favour top-end players is Hugh's judgement (25 Dec 2026), not fitted: past fees only hint at it.
 
 Steps 1 and 2 are tested walk-forward on past summers on every run (trained only on earlier summers); the scores go to
 the page. Step 3 cannot be replayed: the stats view does not exist for past summers. Goalkeepers are left out because
@@ -28,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEAGUE = "GB1"
 FIRST, SHORTLIST, N_SHOW, STRETCH = 2022, 25, 3, 1.25
 N_NEEDS, NEED_MIN = 3, 1.1
+FAIR, TOP, STRETCHED = 0.15, 60e6, 0.30
 MIN_VALUE, MAX_AGE = 2e6, 33
 # position groups and how many start; central and defensive midfielders share one group because clubs label them loosely
 START = {"CB": 2, "LB": 1, "RB": 1, "CM": 2, "AM": 1, "LW": 1, "RW": 1, "CF": 1}
@@ -223,19 +228,22 @@ def main():
     x["stats"] = x.id.map(stats)
     record = moves[moves.fee > 0].groupby("buyer").fee.max()
     top_wage = P.groupby("club").annual_wage_eur.max()
-    x["surplus"] = x.stats - x.fee_mid
+    x["score"] = x.stats - x.fee_mid * np.interp(x.stats, [40e6, 80e6], [1, 0.5])
     name = P.set_index("id").name
     clubs = {b: [] for b in sorted(s.buyer.unique())}
     for r in s[needs(s, "buyer")].sort_values("need_adj", ascending=False).itertuples():
         c = x[(x.buyer == r.buyer) & (x.slot == r.slot)]
-        c = c[(c.sv_ok == 1) & (c.stats > stats.get(r.start_id, np.inf)) & (c.fee_mid <= STRETCH * record.get(r.buyer, 0))
-              & ~(c.annual_wage_eur > top_wage[r.buyer])].sort_values("surplus", ascending=False)
-        best = c[c.surplus > 0].head(N_SHOW)
-        close = c.head(N_SHOW) if best.empty else c.head(0)
+        c = c[(c.sv_ok == 1) & (c.fee_mid <= STRETCH * record.get(r.buyer, 0))
+              & ~(c.annual_wage_eur > top_wage[r.buyer])]
+        up = c[c.stats > stats.get(r.start_id, np.inf)].sort_values("score", ascending=False)
+        best = (up if len(up) else c.sort_values("stats", ascending=False)).head(N_SHOW)
+        ratio = best.stats / best.fee_mid
+        price = np.select([ratio >= 1 + FAIR, ratio >= 1 - FAIR, (best.stats >= TOP) & (ratio >= 1 - STRETCHED)],
+                          ["good", "fair", "stretch"], "pricey")
         clubs[r.buyer].append(dict(slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]),
-                                   picks=[int(i) for i in best.ix], close=[int(i) for i in close.ix]))
+                                   cover=int(not len(up)), picks=[[int(i), str(k)] for i, k in zip(best.ix, price)]))
         print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {name[r.start_id]:22s}-> "
-              + ", ".join(name[i] for i in best.id) + ("close: " + ", ".join(name[i] for i in close.id) if len(close) else ""))
+              + ("" if len(up) else "cover: ") + ", ".join(f"{name[i]} ({k})" for i, k in zip(best.id, price)))
     json.dump(dict(test=rep, clubs=clubs), open(ROOT / "out/signings.json", "w"))
     print("clubs", len(clubs), "positions", sum(map(len, clubs.values())),
           "without a pick", sum(not n["picks"] for c in clubs.values() for n in c))
