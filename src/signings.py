@@ -307,12 +307,18 @@ def main():
     usual = usual_age(tm, moves, today)
     over = (x.age - x.buyer.map(usual)).clip(lower=0).fillna(0)
     x["score"] = x.stats * (1 - AGE_COST * over) - x.fee_mid * np.interp(x.stats, [40e6, 80e6], [1, 0.5])
-    # player profiles: shown, not used to rank (src/profiles.py found no clear effect of style fit on past signings)
+    # player profiles: shown, not used to rank (src/profiles.py: style did not help find past signings)
     import profiles as F
     r_, now_ = F.rows(), today + pd.Timedelta(days=1)
-    style, usage = F.profiles(r_, now_, a.slot)
+    style, _ = F.profiles(r_, now_, a.slot)
+    # what each club gets from the position this season, from the players it has now
+    season = pd.Timestamp(season_of(today), 8, 1)
+    season = season if (today - season).days >= 90 else None   # too early: use the last 12 months
     team = F.team_ids(r_, a, now_)
-    x["fit"] = F.fit_score(style, usage, x.id, x.buyer.map(team), x.slot)
+    here = r_[r_.team == r_.id.map(a.club).map(team)]
+    vz, _, his, _ = F.work(r_, now_, a.slot)
+    _, cz, _, gets = F.work(here, now_, a.slot, season)
+    rivals = [team[c] for c in s.buyer.unique() if c in team.index]
     name = P.set_index("id").name
     clubs = {b: [] for b in sorted(s.buyer.unique())}
     for r in s[needs(s, "buyer")].sort_values("need_adj", ascending=False).itertuples():
@@ -327,17 +333,17 @@ def main():
         ratio = best.stats / best.fee_mid
         price = np.select([ratio >= 1 + FAIR, ratio >= 1 - FAIR, bool(len(up)) & (best.stats >= TOP) & (ratio >= 1 - STRETCHED)],
                           ["good", "fair", "stretch"], "pricey")
-        third = c.fit.quantile([1 / 3, 2 / 3]).to_list()   # against the other realistic targets for this club
-        match = ["" if f != f else "close" if f >= third[1] else "different" if f <= third[0] else "" for f in best.fit]
-        words = [F.describe(style.loc[i], r.slot, 0.7) if i in style.index else "" for i in best.id]
         key = (team.get(r.buyer), r.slot)
-        clubs[r.buyer].append(dict(use=F.describe(usage.loc[key], r.slot, 0.4) if key in usage.index else "",
-                                   slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]),
-                                   cover=int(not len(up)), picks=[[int(i), str(k), w, m] for i, k, w, m in zip(best.ix, price, words, match)]))
-        print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {name[r.start_id]:22s}-> "
-              + ("" if len(up) else "cover: ") + ", ".join(f"{name[i]} ({k}; {w}; {m})" for i, k, w, m in zip(best.id, price, words, match))
-              + f"  [club: {clubs[r.buyer][-1]['use']}]")
-    json.dump(dict(test=rep, clubs=clubs, usual_age={b: round(float(usual[b]), 1) for b in clubs if b in usual.index}), open(ROOT / "out/signings.json", "w"))
+        short, strong = F.club_needs(cz, r.slot, key[0], rivals)
+        kind = [F.player_type(style.loc[i], r.slot) if i in style.index else "" for i in best.id]
+        why = [F.why(vz.loc[i], his.loc[i], gets.loc[key], short, strong, r.slot) if i in vz.index and key in gets.index else None
+               for i in best.id]
+        clubs[r.buyer].append(dict(slot=r.slot, starter=int(P.ix[P.id == r.start_id].iloc[0]), short=short[:2], cover=int(not len(up)),
+                                   picks=[[int(i), str(k), t, w] for i, k, t, w in zip(best.ix, price, kind, why)]))
+        print(f"{r.buyer:24s}{r.slot:3s} need x{np.exp(r.need_adj):.1f}  now {name[r.start_id]:22s} short of {', '.join(short) or '-'}; "
+              f"strong in {', '.join(strong) or '-'} -> " + ("" if len(up) else "cover: ")
+              + "; ".join(f"{name[i]} ({k}, {t}, {w})" for i, k, t, w in zip(best.id, price, kind, why)))
+    json.dump(dict(test=rep, clubs=clubs, traits={k: [w[0], w[2]] for k, w in F.WORK.items()}, usual_age={b: round(float(usual[b]), 1) for b in clubs if b in usual.index}), open(ROOT / "out/signings.json", "w"))
     print("clubs", len(clubs), "positions", sum(map(len, clubs.values())),
           "without a pick", sum(not n["picks"] for c in clubs.values() for n in c))
 
