@@ -80,3 +80,14 @@ Match stats and European / World Cup minutes don't improve the main estimate (it
 - **Wages** are FBref's published estimates and cover most players; the model handles missing wages explicitly.
 
 - **The main estimate leans on Transfermarkt's own history:** past valuations carry most of its split gain, which is why it is accurate (it mostly learns how Transfermarkt updates itself). The stats view (28.2% median error across the five leagues, 20.5% in the Premier League) is what performance and club context say without his own valuation history.
+
+## Who should sign who
+
+Built by `src/signings.py` for the 20 Premier League clubs, outfield players only.
+
+- **Positions of need.** The Transfermarkt value of the club's last starter in a position against the club's level (its 11 most valuable players), compared with what is normal for that position in the league. Up to three positions at least 1.1 times weaker than normal; the weakest is always listed. Wingers count on the side they have played most.
+- **Realistic targets.** A model learns from permanent summer moves into the Premier League from big-five clubs since 2022, and keeps the 25 likeliest players per club and position. Players who have since left the five leagues have no transfer list, so their moves are read off changes of club in their value history. On players with a list this finds 80% of summer moves, and 72% of what it finds is right.
+- **Would his club sell.** Key players (first choice, top three in value, a regular, or a main source of goals and assists) at clubs of the buyer's level or bigger are left out: 11 moves in 12,833 possible pairings of player and buyer, against 56 in 3,493 for players at smaller clubs (players worth €30m+ who would improve the buyer). So are €60m+ players aged 27 or over: 2 of 76 moved to a Premier League club, against 22 of 281 younger ones.
+- **Upgrades.** He must rate above the starter on the stats view and, except at centre-back, on role score. The fee must be within 1.25 times the club's record in our data and his wage within its top wage. Where nobody qualifies, the best alternatives are shown.
+- **Order and label.** Stats view minus likely fee, with the fee counting in full up to €40m on the stats view and half from €80m, and 3% off per year older than the club's usual signing. Good value or pricey means more than 15% apart; from €60m, up to 30% over is "worth the stretch". These settings are judgement, not fitted.
+- **Tests.** Replaying the summers of 2024 to 2026 (228 signings), each trained only on earlier summers, the 25-player shortlist held the player bought 40% of the time, against 35% for the players nearest the club's level and 11% at random; in 2025 it did slightly worse than the simple method. Clubs bought in the listed positions 50% of the time, against 34% elsewhere. The final order can't be tested, because the stats view does not exist for past summers.
