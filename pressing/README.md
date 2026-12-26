@@ -66,6 +66,11 @@ always predicted from other matches.
   steadiest and the least affected by off-camera guessing, so the score uses that.
 - Making up more ground went with fewer shots against, but most of that vanished once we allowed for how far the
   opponent had got, so it isn't evidence that the score measures good defending.
+- Also tried: how often a player is behind the ball while the opponent attacks in his half. It gives 36 chances a match, but
+  attackers' scores weren't steady across matches (r 0.31, 0.38 when shuffled). Its "matches needed" figure came out near 1,
+  which shows that figure is far too hopeful when chances bunch within a match. Read ours as a minimum.
+- People labelling World Cup passes called pressure half the time at [2.8 m](https://github.com/ChunghyeonNa/SSAC2027_soccer_pressure),
+  close to our 2.75 m line for a clear press.
 - Players who are mostly off camera appear to run back less than their situation predicts (35% v 39%), and players
   mostly on camera more (60% v 56%). SkillCorner's guesses may be hiding some runs.
 - The order of players depends on what counts as a run: moving the cut-off from 4 m/s to 3 or 5 gives a rank
