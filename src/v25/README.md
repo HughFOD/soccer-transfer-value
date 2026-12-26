@@ -19,7 +19,7 @@ on the site reads it. It plays no part in the 8 January 2027 comparison of v23 a
 
 - **The plan's rule on past rounds was missed on one point.** With both models rounded to Transfermarkt's price steps, the gap's interval
   touched zero (-1.79 to 0.00). The live check was run anyway, which the plan did not allow.
-  The plan also said a miss means no shadow run, so running v25 is an exception that needs Hugh's approval.
+  The plan also said a miss means no shadow run, so running v25 is an exception, which Hugh approved on 26 December 2026.
 - **The mean error is not proven better.** On the live values it went from 16.13% to 15.73%, with an interval of about -0.9 to +0.05. Mean log
   error, which counts over- and underestimates alike, got worse (16.6 to 17.5).
 - v25 was picked from about 40 variants on the past rounds, so expect a true gain of 0.3 to 0.5 points, not 1.5.
