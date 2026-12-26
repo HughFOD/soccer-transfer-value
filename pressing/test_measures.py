@@ -97,8 +97,8 @@ def test_an_off_camera_press_is_never_clear():
 def test_running_back_is_graded_by_pace_and_getting_goal_side():
     back = lambda pace, start=20, opp=5: runner_row(  # noqa: E731
         lost_ball(lambda s: (start - pace * max(s - 2, 0), 25), opp_speed=opp))['grade']
-    assert [back(p) for p in (7, 4.5, 3.5, 1.5)] == [2, 1, 1, 0]
-    assert back(5, start=4, opp=3) == 2  # not a sprint, but he got goal side
+    assert [back(p) for p in (7, 4.5, 3.5, 1.5)] == [3, 2, 1, 0]
+    assert back(5, start=4, opp=3) == 3  # not a sprint, but he got goal side
 
 
 # Team 0 loses the ball after 2 s; team 1 carries it towards team 0's goal (team 0 attacks +x).
@@ -127,6 +127,11 @@ def test_sprinting_back_counts_whichever_way_they_play(home_dir):
 def test_standing_or_walking_back_does_not_count():
     assert not runner_row(lost_ball(lambda s: (20, 25)))['ran']
     assert not runner_row(lost_ball(lambda s: (20 - 1.5 * max(s - 2, 0), 25)))['ran']
+
+
+def test_a_faster_run_back_never_scores_less():
+    s = [runner_row(lost_ball(lambda s, p=p: (20 - p * max(s - 2, 0), 25)))['score'] for p in (1, 2.5, 3.5, 4.5, 7)]
+    assert s == sorted(s) and s[0] == 0 and s[-1] == 1 and len(set(s)) == 5
 
 
 def test_running_forward_does_not_count():

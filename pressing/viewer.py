@@ -15,8 +15,8 @@ from load import load_id, match_ids  # noqa: E402
 from measures import presses, tracking_back  # noqa: E402
 
 SLACK = 5
-KINDS = ['Clear press', 'Borderline press', 'Set off but never got near', 'Clearly ran back', 'Borderline run back',
-         'Did not run back', 'Stayed up, not his job']
+KINDS = ['Clear press', 'Borderline press', 'Set off but never got near', 'Clearly ran back', 'Ran but did not get there',
+         'Jogged back', 'Did not run back', 'Stayed up, not his job']
 
 
 def clip(m, player, target, start, end, before=20, after=20):
@@ -46,7 +46,7 @@ def one(args):
     real = [k for k in labels if k['kind'] in PRESS_TYPES]
     back = [r for r in tracking_back(m, found) if r['needed']]
     sets = dict(zip(KINDS, [[f for f in found if f['grade'] == g] for g in (2, 1, 0)]
-                    + [[r for r in back if r['job'] and r['grade'] == g and (g or not r['pressed'])] for g in (2, 1, 0)]
+                    + [[r for r in back if r['job'] and r['grade'] == g and (g or not r['pressed'])] for g in (3, 2, 1, 0)]
                     + [[r for r in back if not r['job'] and not r['ran'] and not r['pressed']]]))
     out = []
     for kind, rows in sets.items():
@@ -60,7 +60,8 @@ def one(args):
                 c['note'] = f"{r['ahead']:.0f} m upfield of the ball at the loss. " \
                             f"{'Got back ' + format(r['metres'], '.0f') + ' m' if r['metres'] > 0 else 'Did not go back'} in " \
                             f"{r['secs']:.0f} s, at up to {max(r['pace'], 0) * 3.6:.0f} km/h for a full second, and " \
-                            f"{'finished' if r['goalside'] else 'did not finish'} goal side of the ball." + hidden
+                            f"{'finished' if r['goalside'] else 'did not finish'} goal side of the ball. " \
+                            f"Scores {r['score'] * 100:.0f} out of 100." + hidden
             else:
                 c['note'] = f"Got within {r['min_dist']:.1f} m, for {r['pressure'] * 100:.0f}% pressure at best. SkillCorner " \
                             f"{'also calls it a press' if hit(r, real) else 'does not call it a press'}." + hidden

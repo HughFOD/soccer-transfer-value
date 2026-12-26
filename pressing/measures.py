@@ -37,6 +37,7 @@ class BackRule:
     run_speed: float = 4.0   # m/s towards his own goal (14 km/h)
     run_time: float = 1.0    # s it has to last
     sprint_speed: float = 5.5  # m/s (19.8 km/h), the usual line for high-intensity running
+    walk_speed: float = 2.0  # m/s; no credit at or below this
     jog_speed: float = 3.0   # m/s; slower than this is not an effort to get back
     seen: float = 0.5        # less of it on camera than this and it can't be called clear
     outlet: int = 1          # a striker with this many teammates or fewer ahead of him may stay up
@@ -188,7 +189,8 @@ def losses(m, rule=BackRule()):
 def tracking_back(m, found, rule=BackRule()):
     """One row for each player caught upfield of the ball when his team lost it.
 
-    grade: 2 clearly ran back, 1 borderline, 0 didn't."""
+    grade: 3 clearly ran back, 2 ran but didn't get there, 1 jogged, 0 didn't.
+    score: 0 at walking pace up to 1 at a sprint, or 1 if he ran and got goal side."""
     rows = []
     pressed = {}
     for f in found:
@@ -209,11 +211,12 @@ def tracking_back(m, found, rule=BackRule()):
                 higher = int((m.xy[a, mates, 0] * sg > x[0]).sum())
             pace = held(back, round(rule.run_time * FPS)).max()
             behind = x[-1] < ball[-1]
-            grade = 2 if pace >= rule.sprint_speed or (pace >= rule.run_speed and behind) \
-                else 1 if pace >= rule.jog_speed or behind else 0
+            clear = pace >= rule.sprint_speed or (pace >= rule.run_speed and behind)
+            grade = 3 if clear else 2 if pace >= rule.run_speed else 1 if pace >= rule.jog_speed or behind else 0
+            score = 1.0 if clear else np.clip((pace - rule.walk_speed) / (rule.sprint_speed - rule.walk_speed), 0, 1)
             seen = float(m.seen[a:stop, p].mean())
             if seen < rule.seen:
-                grade = min(grade, 1)
+                grade = min(grade, 2)
             rows.append(dict(
                 player=p, loss=n, start=a, end=stop, needed=bool(advance >= rule.advance), advance=float(advance),
                 higher=higher, job=bool(m.group[p] != 'Striker' or higher > rule.outlet),
@@ -221,7 +224,7 @@ def tracking_back(m, found, rule=BackRule()):
                 side=float(abs(m.xy[a, p, 1] - m.ball[a, 1])), v0=float(back[0]), secs=(stop - a) / FPS,
                 metres=float(x[0] - x[-1]), peak=float(back.max()),
                 ran=bool(longest(back >= rule.run_speed) >= rule.run_time * FPS),
-                pace=float(pace), grade=grade,
+                pace=float(pace), grade=grade, score=float(score),
                 goalside=bool(behind),
                 pressed=any(s < stop and e > a for s, e in pressed.get(p, [])),
                 seen=seen))

@@ -141,13 +141,12 @@ def main(open_data, tracking, out=None):
     N = B[B.needed & B.job].copy()  # a striker left up as the outlet isn't marked down
     out_ball = B[B.needed & ~B.job]
     N['responded'] = N.ran | N.pressed
-    N['score'] = N.grade / 2
     print(pd.DataFrame({'presses_per_30': t.presses / t.mins * 30, 'press_rate': C.groupby('group').pressed.mean(),
                         'needed': N.groupby('group').size(), 'ran_back': N.groupby('group').ran.mean(),
                         'responded': N.groupby('group').responded.mean(),
                         'back_score': N.groupby('group').score.mean()}).round(3).to_string())
     print('presses', len(P), 'chances', len(C), 'caught upfield', len(B), 'needed and his job', len(N))
-    print('ran back: clearly, borderline, no:', [round(float((N.grade == g).mean()), 2) for g in (2, 1, 0)])
+    print('ran back: clearly, ran but not there, jogged, no:', [round(float((N.grade == g).mean()), 2) for g in (3, 2, 1, 0)])
     print('strikers staying up as the outlet, not counted:', len(out_ball), 'of whom ran back anyway', round(out_ball.ran.mean(), 3))
 
     print('\n== 4. Off-camera guessing')
@@ -168,9 +167,9 @@ def main(open_data, tracking, out=None):
                            (N, ['ran', 'above', 'score', 'above_score'], 5)):
         for c in cols:
             print(f'{c:11}', steadiness(d, c, halves(d), least))
-        d['vs_mates'] = d['above'] - d.groupby(['match', 'team']).above.transform('mean')
+        d['vs_mates'] = d['above_score'] - d.groupby(['match', 'team']).above_score.transform('mean')
         print('vs_mates   ', steadiness(d, 'vs_mates', halves(d), least))
-        d['shuffled'] = d.groupby(['match', 'group']).above.transform(lambda s: RNG.permutation(s.to_numpy()))
+        d['shuffled'] = d.groupby(['match', 'group']).above_score.transform(lambda s: RNG.permutation(s.to_numpy()))
         print('shuffled   ', steadiness(d, 'shuffled', halves(d), least))
     for word, c in (('yes or no', 'above'), ('graded', 'above_score')):
         print('matches needed per player for a 0.7 score,', word, '- pressing', matches_needed(C, c),
