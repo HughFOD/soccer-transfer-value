@@ -56,6 +56,8 @@ log "v24 ranges";                    python3 s07_ranges.py > ../../out/v24_s07.t
 log "v24 stats view today";          python3 s10_stats_today.py > ../../out/v24_s10.txt 2>&1
 log "v24 shadow forecast";           python3 s08_forecast.py > ../../out/v24_s08.txt 2>&1
 cd ../..
+# v25 (src/v25, shadow only: nothing on the site reads it). A failure here must not stop the weekly page.
+log "v25 shadow forecast";           timeout 600 python3 src/v25/forecast.py > out/v25.txt 2>&1 || log "v25 shadow forecast FAILED (page not affected), see out/v25.txt"
 log "swap in v24 stats view";        python3 src/swap_estimates.py
 log "validate";                      python3 src/validate.py
 log "page";                          python3 src/build_page.py
