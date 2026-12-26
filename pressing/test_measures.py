@@ -76,6 +76,31 @@ def test_teammates_and_goalkeepers_never_press():
         assert presses(m)[0] == []
 
 
+def grade_when_stopping_at(metres, side=1):
+    # team 1 defends the +x goal, so a defender at +x is goal side
+    m = play({CARRIER: lambda s: (0, 0), DEF: lambda s: (side * max(20 - 6 * s, metres), 0)}, lambda s: 0)
+    return max((f['grade'] for f in presses(m)[0]), default=None)
+
+
+def test_a_press_is_graded_by_how_close_he_gets():
+    assert [grade_when_stopping_at(d) for d in (1, 3.5, 5.5)] == [2, 2, 1]
+    assert grade_when_stopping_at(2, side=-1) == 2  # near enough to tackle, even from behind
+    assert grade_when_stopping_at(5.5, side=-1) == 0  # chasing 5 m behind him bothers nobody
+
+
+def test_an_off_camera_press_is_never_clear():
+    m = play({CARRIER: lambda s: (0, 0), DEF: lambda s: (max(20 - 6 * s, 1), 0)}, lambda s: 0)
+    m.seen[:] = False
+    assert [f['grade'] for f in presses(m)[0]] == [1]
+
+
+def test_running_back_is_graded_by_pace_and_getting_goal_side():
+    back = lambda pace, start=20, opp=5: runner_row(  # noqa: E731
+        lost_ball(lambda s: (start - pace * max(s - 2, 0), 25), opp_speed=opp))['grade']
+    assert [back(p) for p in (7, 4.5, 3.5, 1.5)] == [2, 1, 1, 0]
+    assert back(5, start=4, opp=3) == 2  # not a sprint, but he got goal side
+
+
 # Team 0 loses the ball after 2 s; team 1 carries it towards team 0's goal (team 0 attacks +x).
 def lost_ball(runner, home_dir=1, opp_speed=5, secs=9):
     d = home_dir

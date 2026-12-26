@@ -19,6 +19,11 @@ class PressRule:
     closing: float = 2.0      # m/s towards the man on the ball
     min_time: float = 0.3     # s it has to last
     join_gap: float = 1.0     # s; shorter pauses are the same press
+    clear: float = 0.35       # pressure (0-1) that makes it a clear press; about 4 m away, goal side
+    faint: float = 0.10       # below this he never got there; about 6.5 m away, goal side
+    touch: float = 2.75       # m; this close is a clear press from any side (coaches say 2 to 3 yards)
+    seen: float = 0.5         # less of it on camera than this and it can't be called clear
+    after: float = 0.5        # s allowed for him to arrive once he stops closing
     near: float = 15.0        # m; this close to the ball carrier counts as a chance to press
     chance_time: float = 0.5  # s he has to be that close
 
@@ -31,6 +36,9 @@ class BackRule:
     advance: float = 10.0    # m the opponent moves the ball towards his goal: he was needed
     run_speed: float = 4.0   # m/s towards his own goal (14 km/h)
     run_time: float = 1.0    # s it has to last
+    sprint_speed: float = 5.5  # m/s (19.8 km/h), the usual line for high-intensity running
+    jog_speed: float = 3.0   # m/s; slower than this is not an effort to get back
+    seen: float = 0.5        # less of it on camera than this and it can't be called clear
     outlet: int = 1          # a striker with this many teammates or fewer ahead of him may stay up
 
 
@@ -63,6 +71,27 @@ def longest(ok):
     d = np.diff(np.r_[0, ok.astype(int), 0])
     s, e = np.where(d == 1)[0], np.where(d == -1)[0]
     return (e - s).max() if len(s) else 0
+
+
+def held(v, n):
+    """For each frame, the best level kept up for n frames in a row that include it."""
+    if len(v) < n:
+        return np.zeros(len(v))
+    floor = np.lib.stride_tricks.sliding_window_view(v, n).min(axis=1)
+    out = np.zeros(len(v))
+    for k in range(n):
+        out[k:k + len(floor)] = np.maximum(out[k:k + len(floor)], floor)
+    return out
+
+
+def zone_pressure(dpos, tpos, goal):
+    """Andrienko et al. (2017): pressure, 0 to 1, from an oval reaching 9 m on the goal side of the ball and 3 m behind."""
+    d, g = dpos - tpos, goal - tpos
+    dist = np.linalg.norm(d, axis=-1)
+    cos = (d * g).sum(-1) / (dist * np.linalg.norm(g, axis=-1) + 1e-6)
+    z = (1 + cos) / 2
+    reach = 3 + (9 - 3) * (z ** 3 + 0.3 * z) / 1.3
+    return np.clip(1 - dist / reach, 0, None) ** 1.75
 
 
 def spells(m):
@@ -100,7 +129,9 @@ def targets(m, a, b):
 
 
 def presses(m, rule=PressRule()):
-    """Every press, and every chance to press. Returns two lists of dicts."""
+    """Every press, and every chance to press. Returns two lists of dicts.
+
+    grade: 2 a clear press, 1 borderline, 0 he set off but never got near."""
     found, chances = [], []
     for team, a, b, end in spells(m):
         tgt = targets(m, a, b)
@@ -114,19 +145,30 @@ def presses(m, rule=PressRule()):
             dist = np.linalg.norm(gap, axis=1)
             closing = (dvel * gap).sum(1) / (dist + 1e-6)
             with np.errstate(invalid='ignore'):
-                on = (reach_probability(dpos, dvel, tpos, tvel) >= rule.prob) & (closing >= rule.closing)
+                prob = reach_probability(dpos, dvel, tpos, tvel)
+                on = (prob >= rule.prob) & (closing >= rule.closing)
                 near = dist <= rule.near
             mine = runs(on, round(rule.min_time * FPS), round(rule.join_gap * FPS))
+            goal = np.stack([-m.sign(m.team[p])[a:b] * m.pitch[0] / 2, np.zeros(b - a)], axis=1)
+            force = np.nan_to_num(zone_pressure(dpos, tpos, goal))
+            grade = []
             for s, e in mine:
                 k = a + s
+                stop = min(e + round(rule.after * FPS), b - a)
+                same = np.isin(tgt[s:stop], tgt[s:e])  # arriving at the next man after a pass doesn't count
+                peak, got = force[s:stop][same].max(), np.nanmin(dist[s:stop][same])
+                g = 2 if peak >= rule.clear or got <= rule.touch else 1 if peak >= rule.faint else 0
+                grade.append(min(g, 1) if m.seen[k:a + e, p].mean() < rule.seen else g)
                 found.append(dict(player=p, start=k, end=a + e, target=int(tgt[s]), spell_start=a, spell_end=b,
-                                  spell_end_type=end, min_dist=float(np.nanmin(dist[s:e])),
+                                  spell_end_type=end, min_dist=float(got),
+                                  grade=grade[-1], pressure=float(peak),
                                   peak_closing=float(np.nanmax(closing[s:e])),
                                   x=float(m.xy[k, tgt[s], 0] * m.sign(m.team[p])[k]),
                                   seen=float(m.seen[k:a + e, p].mean())))
             for s, e in runs(near, round(rule.chance_time * FPS), round(rule.join_gap * FPS)):
                 chances.append(dict(player=p, start=a + s, end=a + e,
                                     pressed=any(x < e and y > s for x, y in mine),
+                                    score=max([g / 2 for (x, y), g in zip(mine, grade) if x < e and y > s], default=0.0),
                                     seen=float(m.seen[a + s:a + e, p].mean())))
     return found, chances
 
@@ -144,7 +186,9 @@ def losses(m, rule=BackRule()):
 
 
 def tracking_back(m, found, rule=BackRule()):
-    """One row for each player caught upfield of the ball when his team lost it."""
+    """One row for each player caught upfield of the ball when his team lost it.
+
+    grade: 2 clearly ran back, 1 borderline, 0 didn't."""
     rows = []
     pressed = {}
     for f in found:
@@ -163,6 +207,13 @@ def tracking_back(m, found, rule=BackRule()):
             mates = (m.team == team) & (m.group != 'Goalkeeper')
             with np.errstate(invalid='ignore'):
                 higher = int((m.xy[a, mates, 0] * sg > x[0]).sum())
+            pace = held(back, round(rule.run_time * FPS)).max()
+            behind = x[-1] < ball[-1]
+            grade = 2 if pace >= rule.sprint_speed or (pace >= rule.run_speed and behind) \
+                else 1 if pace >= rule.jog_speed or behind else 0
+            seen = float(m.seen[a:stop, p].mean())
+            if seen < rule.seen:
+                grade = min(grade, 1)
             rows.append(dict(
                 player=p, loss=n, start=a, end=stop, needed=bool(advance >= rule.advance), advance=float(advance),
                 higher=higher, job=bool(m.group[p] != 'Striker' or higher > rule.outlet),
@@ -170,7 +221,8 @@ def tracking_back(m, found, rule=BackRule()):
                 side=float(abs(m.xy[a, p, 1] - m.ball[a, 1])), v0=float(back[0]), secs=(stop - a) / FPS,
                 metres=float(x[0] - x[-1]), peak=float(back.max()),
                 ran=bool(longest(back >= rule.run_speed) >= rule.run_time * FPS),
-                goalside=bool((x < ball).any()),
+                pace=float(pace), grade=grade,
+                goalside=bool(behind),
                 pressed=any(s < stop and e > a for s, e in pressed.get(p, [])),
-                seen=float(m.seen[a:stop, p].mean())))
+                seen=seen))
     return rows

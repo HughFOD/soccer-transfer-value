@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
-from labels import engagements, score, within  # noqa: E402
+from labels import agree, engagements, score, within  # noqa: E402
 from load import load_id, match_ids  # noqa: E402
 from measures import presses, spells, tracking_back  # noqa: E402
 
@@ -49,7 +49,7 @@ def possessions(open_data, m, found):
     col = {i: k for k, i in enumerate(m.player_ids)}
     hits = {}
     for f in found:
-        hits.setdefault(f['spell_start'], []).append((f['start'], f['end']))
+        hits.setdefault(f['spell_start'], []).append((f['start'], f['end'], f['grade']))
     starts = np.array(sorted({s[1] for s in spells(m)}))
     rows = []
     for a, b, p, end, out, third, sc in zip(d.frame_start, d.frame_end, d.player_id, d.end_type, d.pass_outcome,
@@ -59,7 +59,7 @@ def possessions(open_data, m, found):
             continue
         spell = starts[np.searchsorted(starts, s, side='right') - 1]
         rows.append(dict(match=m.id, third=third, sc=sc, lost=end == 'possession_loss' or out == 'unsuccessful',
-                         pressed=any(x <= e and y > s for x, y in hits.get(spell, []))))
+                         press=max([g + 1 for x, y, g in hits.get(spell, []) if x <= e and y > s], default=0)))
     return pd.DataFrame(rows)
 
 
@@ -123,8 +123,15 @@ def main(open_data, tracking, out=None):
     print('held-out F1 by match:', np.round(f1, 3))
 
     print('\n== 2. Does being pressed go with losing the ball?')
-    print(T.groupby(['third', 'pressed']).lost.agg(['mean', 'size']).round(3).to_string())
-    print('share pressed, by SkillCorner pressure level 1-5:', T.groupby('sc').pressed.mean().round(3).to_dict())
+    T['press'] = T.press.map({0: '0 no press', 1: '1 never got near', 2: '2 borderline', 3: '3 clear'})
+    print(T.groupby(['third', 'press']).lost.agg(['mean', 'size']).unstack().round(3).to_string())
+    print('all thirds:', T.groupby('press').lost.mean().round(3).to_dict())
+    print('SkillCorner pressure on the ball carrier (1-5), average:', T.groupby('press').sc.mean().round(2).to_dict())
+    held = [r for r in R[1::2]]
+    for g, word in enumerate(['never got near', 'borderline', 'clear']):
+        some = [[f for f in r['found'] if f['grade'] == g] for r in held]
+        hit = sum(agree(f, r['labels'])[0] for f, r in zip(some, held))
+        print(f'{word:15} share of presses {(P.grade == g).mean():.2f}, SkillCorner agrees (held-out) {hit / sum(map(len, some)):.2f}')
 
     print('\n== 3. By position')
     opp = M.merge(P.groupby(['match', 'id']).size().rename('presses').reset_index(), how='left').fillna({'presses': 0})
@@ -134,10 +141,13 @@ def main(open_data, tracking, out=None):
     N = B[B.needed & B.job].copy()  # a striker left up as the outlet isn't marked down
     out_ball = B[B.needed & ~B.job]
     N['responded'] = N.ran | N.pressed
+    N['score'] = N.grade / 2
     print(pd.DataFrame({'presses_per_30': t.presses / t.mins * 30, 'press_rate': C.groupby('group').pressed.mean(),
                         'needed': N.groupby('group').size(), 'ran_back': N.groupby('group').ran.mean(),
-                        'responded': N.groupby('group').responded.mean()}).round(3).to_string())
+                        'responded': N.groupby('group').responded.mean(),
+                        'back_score': N.groupby('group').score.mean()}).round(3).to_string())
     print('presses', len(P), 'chances', len(C), 'caught upfield', len(B), 'needed and his job', len(N))
+    print('ran back: clearly, borderline, no:', [round(float((N.grade == g).mean()), 2) for g in (2, 1, 0)])
     print('strikers staying up as the outlet, not counted:', len(out_ball), 'of whom ran back anyway', round(out_ball.ran.mean(), 3))
 
     print('\n== 4. Off-camera guessing')
@@ -152,16 +162,19 @@ def main(open_data, tracking, out=None):
     print('\n== 5. Steady across matches? (halves never share a match; r=1 perfect, 0 noise)')
     C['above'] = C.pressed - expected(C, 'pressed', [])
     N['above'] = N.ran - N.e_ran
-    N['above_resp'] = N.responded - expected(N, 'responded', SITUATION)
-    for d, cols, least in ((C, ['pressed', 'above'], 60), (N, ['ran', 'above', 'responded', 'above_resp'], 10)):
+    C['above_score'] = C.score - expected(C, 'score', [])
+    N['above_score'] = N.score - expected(N, 'score', SITUATION)
+    for d, cols, least in ((C, ['pressed', 'above', 'score', 'above_score'], 60),
+                           (N, ['ran', 'above', 'score', 'above_score'], 5)):
         for c in cols:
             print(f'{c:11}', steadiness(d, c, halves(d), least))
         d['vs_mates'] = d['above'] - d.groupby(['match', 'team']).above.transform('mean')
         print('vs_mates   ', steadiness(d, 'vs_mates', halves(d), least))
         d['shuffled'] = d.groupby(['match', 'group']).above.transform(lambda s: RNG.permutation(s.to_numpy()))
         print('shuffled   ', steadiness(d, 'shuffled', halves(d), least))
-    print('matches needed per player for a 0.7 score: pressing', matches_needed(C, 'above'),
-          'tracking back', matches_needed(N, 'above'))
+    for word, c in (('yes or no', 'above'), ('graded', 'above_score')):
+        print('matches needed per player for a 0.7 score,', word, '- pressing', matches_needed(C, c),
+              'tracking back', matches_needed(N, c))
     seen = N[N.seen >= .8]
     print('ran, seen  ', steadiness(seen, 'ran', halves(seen), 5))
 
@@ -169,7 +182,7 @@ def main(open_data, tracking, out=None):
     a = pd.read_csv(f'{open_data}/data/aggregates/aus1league_physicalaggregates_20242025.csv')
     a = a.groupby('player_id')[['hi_distance_full_otip', 'minutes_full_otip']].sum()
     fast = (a.hi_distance_full_otip / a.minutes_full_otip).rename('fast')
-    for name, d, c, least in (('press rate', C, 'above', 100), ('ran back', N, 'above', 15)):
+    for name, d, c, least in (('press score', C, 'above_score', 100), ('back score', N, 'above_score', 15)):
         g = d.groupby('id').agg(v=(c, 'mean'), n=(c, 'size'), group=('group', 'first')).join(fast, how='inner')
         g = g[g.n >= least]
         g['fast'] -= g.groupby('group').fast.transform('mean')
@@ -181,8 +194,8 @@ def main(open_data, tracking, out=None):
                                                    position=('group', lambda s: s.mode()[0]), matches=('match', 'nunique'))
         t = info.join(opp.groupby('id')[['mins', 'presses']].sum())
         t['presses_per_30'] = t.presses / t.mins * 30
-        t = t.join(C.groupby('id').agg(press_chances=('pressed', 'size'), press_rate=('pressed', 'mean'), press_above=('above', 'mean')))
-        t = t.join(N.groupby('id').agg(back_chances=('ran', 'size'), back_rate=('ran', 'mean'), back_above=('above', 'mean')))
+        t = t.join(C.groupby('id').agg(press_chances=('pressed', 'size'), press_rate=('pressed', 'mean'), press_score=('score', 'mean'), press_above=('above_score', 'mean')))
+        t = t.join(N.groupby('id').agg(back_chances=('ran', 'size'), back_rate=('ran', 'mean'), back_score=('score', 'mean'), back_above=('above_score', 'mean')))
         t.round(3).sort_values('mins', ascending=False).to_csv(f'{out}/players.csv')
 
 
