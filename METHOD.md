@@ -59,7 +59,7 @@ v24 is scored strictly out of sample: the players' latest Transfermarkt values w
 
 v24's main estimate is not live. It is logged and will be scored against Transfermarkt's winter update before it can replace v23's. The position and league tables on the page show v24's scores, which is why their figures differ from the 11.7% on the tile.
 
-What drives the estimate: the bars show how much each input contributes to the model's decisions (share of split gain). For the model estimate they describe the LightGBM part of the v23 blend only.
+What the model leans on: the bars show how much each input contributes to the model's decisions (share of split gain). For the model estimate they describe the LightGBM part of the v23 blend only.
 
 An older, frozen experiment compared feature sets on 153 forwards, using a 50/50 blend from an earlier model:
 

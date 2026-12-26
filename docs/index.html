@@ -16,7 +16,7 @@
    Single light theme by design. Layout: 1080px column, ruled rows, roomy sections. */
 :root{
   color-scheme: light;
-  --paper:#ffffff; --ink:#1a1a1a; --soft:#555350; --faint:#6f6c66; --xa:#c28a2c; --rule:#e6e4df; --wash:#f6f5f1;
+  --paper:#ffffff; --ink:#1a1a1a; --soft:#555350; --faint:#5f5c57; --field:#8b877e; --xa:#c28a2c; --rule:#e6e4df; --wash:#f6f5f1;
   --green:#1d6b46; --green-wash:#e7f1eb; --red:#b23a2b; --red-wash:#f7e7e4;
   --display:"Fraunces",Georgia,serif; --serif:"Source Serif 4",Georgia,serif; --sans:"Inter",system-ui,sans-serif;
   /* tokens the page script uses */
@@ -30,7 +30,7 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme: dark;
-    --paper:#141513; --ink:#ece9e1; --soft:#b3afa5; --faint:#86837b; --rule:#2b2c28; --wash:#1c1d1a;
+    --paper:#141513; --ink:#ece9e1; --soft:#b3afa5; --faint:#a09c92; --field:#77746c; --rule:#2b2c28; --wash:#1c1d1a;
     --green:#5fbf8f; --green-wash:#1b3027; --red:#ef7f6c; --red-wash:#3a201b;
     --surface:#191a17; --grid:#30312d; --border-strong:#44453f; --mid:#6f6d66; --xa:#e0b15a;
     --on-green:#0f1a14; --band:#2c2d29; --band-fill:rgba(95,191,143,.3);
@@ -38,49 +38,51 @@
 }
 :root[data-theme="dark"]{
   color-scheme: dark;
-  --paper:#141513; --ink:#ece9e1; --soft:#b3afa5; --faint:#86837b; --rule:#2b2c28; --wash:#1c1d1a;
+  --paper:#141513; --ink:#ece9e1; --soft:#b3afa5; --faint:#a09c92; --field:#77746c; --rule:#2b2c28; --wash:#1c1d1a;
   --green:#5fbf8f; --green-wash:#1b3027; --red:#ef7f6c; --red-wash:#3a201b;
   --surface:#191a17; --grid:#30312d; --border-strong:#44453f; --mid:#6f6d66; --xa:#e0b15a;
   --on-green:#0f1a14; --band:#2c2d29; --band-fill:rgba(95,191,143,.3);
 }
-.themebtn{border:1px solid var(--border-strong);border-radius:999px;padding:4px 11px;font:500 13px var(--sans);background:transparent;color:var(--soft)}
+nav.site .themebtn{border:1px solid var(--field);border-radius:999px;padding:4px 11px;font:500 13px var(--sans);background:transparent;color:var(--soft);min-height:36px}
 .themebtn:hover{color:var(--green);border-color:var(--green)}
 *{box-sizing:border-box}
 html,body{margin:0}
+html{scroll-padding-top:64px}.tablewrap{scroll-padding:44px 0 0 200px}   /* keep focus clear of the sticky bar, header row and name column */
 body{background:var(--paper);color:var(--ink);font:17px/1.65 var(--serif);-webkit-font-smoothing:antialiased}
 ::selection{background:var(--green-wash)}
 a{color:var(--green)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:64px}
-nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:22px 0 14px;border-bottom:1px solid var(--rule);font:500 14px var(--sans)}
-nav .mark{text-decoration:none;color:var(--ink);font-weight:600}
-nav .tabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-nav .tabs a{text-decoration:none;color:var(--soft)}
-nav .tabs a:hover,nav .tabs a.on{color:var(--green)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+nav.site{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 0 4px;border-bottom:1px solid var(--rule);font:500 14px var(--sans)}
+nav.site .mark{text-decoration:none;color:var(--ink);font-weight:600}
+nav.site .tabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+nav.site .tabs a,nav.site .mark{padding:12px 0}
+nav.site .tabs a{text-decoration:none;color:var(--soft)}
+nav.site .tabs a:hover,nav.site .tabs a.on{color:var(--green)}
 h1,h2{font-family:var(--display);font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0;color:var(--ink)}
-h1{font-size:clamp(40px,6.2vw,68px);line-height:1.04;max-width:16ch}
+h1{font-size:clamp(33px,5.6vw,60px);line-height:1.04}
 h1 span{color:inherit}
-h2{font-size:clamp(28px,3.4vw,36px);line-height:1.12}
+h2,h1[tabindex]{font-size:clamp(28px,3.4vw,36px);line-height:1.12}
 h3{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0}
 p{margin:0;max-width:64ch}
 .muted{color:var(--soft)}
 .kicker,.label{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
-header{display:grid;gap:20px;padding:36px 0 0}
-header .lede{font-size:21px;line-height:1.5;color:var(--soft);max-width:38em}
+header{display:grid;gap:12px;padding:14px 0 0}
+header .lede{font-size:19px;line-height:1.5;color:var(--soft);max-width:38em}
 header .lede em{font-style:italic;color:var(--ink)}
 section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .sc-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.sc-name{font:700 30px/1.1 var(--serif,Georgia,serif)}
-.sc-sub{font:14px var(--sans);color:var(--soft)}
-.sc-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:22px}
+.sc-name{font:700 clamp(32px,4.4vw,46px)/1.05 var(--display);scroll-margin-top:70px}
+.sc-sub{font:14px/1.45 var(--sans);color:var(--soft)}.sc-name+.sc-sub{margin-top:6px}
+.sc-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:12px}
 .sc-nums>div{padding:14px 14px 12px;border-left:1px solid var(--rule)}.sc-nums>div:first-child{border-left:0;padding-left:0}
-.sc-nums .v{font:700 24px var(--serif,Georgia,serif)}.sc-nums .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+.sc-nums .v{font:700 26px/1.25 var(--serif,Georgia,serif)}.sc-nums .lead .v{font:700 clamp(34px,4vw,46px)/1 var(--display)}.sc-nums .s{font:13px/1.45 var(--sans);color:var(--soft);margin-top:4px}.sc-nums .v{display:flex;align-items:flex-end;min-height:46px}.sc-nums .l{min-height:24px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sc-nums .l .pill{letter-spacing:0;text-transform:none;font-size:12px;min-width:0}.sc-nums .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
 .sc-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
 @media (max-width:760px){.sc-grid{grid-template-columns:1fr}.sc-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pct{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.2em;gap:10px;align-items:center;font:14px var(--sans);padding:5px 0}
 .pct .t{height:10px;background:var(--wash);border-radius:5px;overflow:hidden}.pct .t i{display:block;height:100%;border-radius:5px}
 .pct .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
 .pct small{display:block;color:var(--faint);font-size:12px}
-.sim{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font:14px var(--sans);cursor:pointer}
+.sim{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:7px 0;border-bottom:1px solid var(--rule);font:14px var(--sans);cursor:pointer}
 .sim:hover b{color:var(--green)}
 .card{border:1px solid var(--rule);border-radius:4px;padding:22px;background:var(--surface)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
@@ -97,7 +99,7 @@ svg text{fill:var(--faint);font:12px var(--sans)}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font:13px var(--sans);color:var(--soft);align-items:center}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-family:var(--sans)}
-input,select,button{font:15px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:4px;padding:7px 11px}
+input,select,button{font:15px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--field);border-radius:4px;padding:7px 11px;min-height:44px}
 input:focus-visible,select:focus-visible,button:focus-visible,th:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 button{cursor:pointer;font-weight:500}
 .controls select{max-width:100%}
@@ -162,15 +164,11 @@ ul b{color:var(--ink);font-weight:600}
 [data-theme=dark] .tip{box-shadow:0 8px 24px rgba(0,0,0,.35)}
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tip{box-shadow:0 8px 24px rgba(0,0,0,.35)}}
 .pct .t{position:relative}.pct .t::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--faint);opacity:.5}
-#tbl tbody tr:focus{outline:2px solid var(--green);outline-offset:-2px}
 .sim:focus{outline:2px solid var(--green);outline-offset:2px}
 .cellsub.clubsub{display:none}
 @media (max-width:600px){#tbl th:nth-child(2),#tbl td:nth-child(2){display:none}.cellsub.clubsub{display:block}}
-.cellsub{display:block;font-size:11px;color:var(--faint);font-weight:400;white-space:nowrap}
+.cellsub{display:block;font-size:12px;color:var(--faint);font-weight:400;white-space:nowrap}
 .minibar{display:inline-block;vertical-align:middle;width:40px;height:6px;background:var(--wash);border-radius:3px;margin-left:6px;overflow:hidden}.minibar i{display:block;height:100%;background:var(--green)}
-.key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
-.key>div{padding:14px 14px 12px;border-left:1px solid var(--rule)}.key>div:first-child{border-left:0;padding-left:0}
-.key .v{font:700 26px var(--serif,Georgia,serif)}.key .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}.key .s{font:13px/1.45 var(--sans);color:var(--faint);margin-top:4px}
 .sg{border-top:2px solid var(--ink);font:14px/1.4 var(--sans)}
 .sg-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,3fr);gap:20px;padding:14px 0;border-bottom:1px solid var(--rule)}
 .sg-club b{display:block;font-size:16px}.sg-club span{color:var(--soft)}
@@ -179,12 +177,15 @@ ul b{color:var(--ink);font-weight:600}
 .sg-picks button b{display:block;font-weight:600}.sg-picks button span:not(.pill){color:var(--soft);font-size:13px}
 .sg-picks .pill{margin-top:6px}.sg-picks button:hover{border-color:var(--green)}.sg-none{color:var(--soft);align-self:center;grid-column:1/-1}
 @media (max-width:760px){.sg-row{grid-template-columns:minmax(0,1fr);gap:10px}.sg-picks{grid-template-columns:minmax(0,1fr);gap:8px}}
-.hero-search{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 320px}
-@media (max-width:760px){.key{grid-template-columns:repeat(2,minmax(0,1fr))}.key>div:nth-child(3){border-left:0;padding-left:0}.key>div:nth-child(n+3){border-top:1px solid var(--rule)}
-  .sc-nums>div:nth-child(3){border-left:0;padding-left:0}}
+.secnav .sm{display:none}
+@media (max-width:600px){.secnav.five .sm{display:inline}.secnav.five .lg{display:none}}
+.hero-search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 420px;font-size:17px}
+@media (max-width:760px){
+  .sc-nums>div:nth-child(3){border-left:0;padding-left:0}.sc-nums>div:nth-child(n+3){border-top:1px solid var(--rule)}}
 @media (max-width:600px){.pct{grid-template-columns:1fr 3em}.pct>span:first-child{grid-column:1/-1}
-  #tbl td:first-child,#tbl th:first-child{position:sticky;left:0;background:var(--paper);z-index:1}
   .themebtn{min-height:36px}}
+#tbl td:first-child,#tbl th:first-child{position:sticky;left:0;background:var(--paper);z-index:1}#tbl thead th:first-child{z-index:2}#tbl tbody tr:hover td:first-child{background:var(--wash)}
+#tbl td a{display:block;color:inherit;text-decoration:none}#tbl td a:hover{color:var(--green)}#tbl td a:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .hl td{background:var(--green-wash)}
 #cmp tbody tr{cursor:pointer}
 .how-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:56px;align-items:start;margin:14px 0 6px}
@@ -215,10 +216,30 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
 .defs{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:7px 16px;margin:0;padding:6px 0 10px;max-width:72ch}.defs dt{font-weight:600;color:var(--ink)}.defs dd{margin:0}
 .sc-name:focus{outline:none}
 @media (min-width:601px){.swipe{display:none}}
-@media (max-width:600px){input,select{font-size:16px}#tbl th:nth-child(3),#tbl td:nth-child(3){display:none}#tbl thead th:first-child{z-index:2}
-  #tbl{font-size:14px}#tbl td:first-child{max-width:34vw;white-space:normal}#tbl th,#tbl td{padding-left:5px;padding-right:5px}#tbl th:first-child,#tbl td:first-child{padding-left:0}#tbl thead th{letter-spacing:.02em}
+@media (max-width:600px){input,select{font-size:16px}#tbl th:nth-child(3),#tbl td:nth-child(3){display:none}
+  .tablewrap{max-height:70vh}.wide{display:none}#v-prices .controls{display:grid;grid-template-columns:1fr 1fr}#v-prices .controls>label{display:none}#v-prices .controls>*{min-width:0}#q{grid-column:1/-1}#rolef{grid-column:1/-1}#v-prices .controls .linkbtn{justify-self:start}
+  #tbl{font-size:14px}#tbl .cellsub{font-size:11px}#tbl td:first-child{max-width:29vw;white-space:normal}#tbl th,#tbl td{padding-left:5px;padding-right:5px}#tbl th:first-child,#tbl td:first-child{padding-left:0}#tbl thead th{letter-spacing:.02em}
   #cmp2 table{table-layout:fixed}#cmp2 th,#cmp2 td{white-space:normal;padding:9px 6px;overflow-wrap:anywhere}#cmp2 .pct>span:first-child{grid-column:auto}
   .defs{grid-template-columns:minmax(0,1fr);gap:2px}.defs dd{margin-bottom:8px}}
+/* Sections of the page. Only one shows at a time; each has its own address (#prices, #player/bukayo-saka). */
+.secnav{position:sticky;top:0;z-index:6;display:flex;gap:clamp(16px,4.6vw,34px);background:var(--paper);border-bottom:1px solid var(--rule);font:600 16px var(--sans)}
+.secnav a{display:flex;align-items:center;min-height:48px;color:var(--soft);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
+.secnav a[hidden]{display:none}.secnav a:hover{color:var(--ink)}.secnav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+.secnav a:focus-visible,.skip:focus-visible,.linkbtn:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+main{display:block}main:focus{outline:none}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:52px}.view[hidden]{display:none}
+#v-player{gap:22px}h1:focus,h2:focus{outline:none}
+.skip{position:absolute;left:-9999px}.skip:focus{position:static;display:inline-block;width:fit-content;padding:10px 14px;font:600 14px var(--sans)}
+.linkbtn{border:0;background:none;color:var(--green);padding:0 4px 0 0;text-decoration:underline;text-underline-offset:3px;font:500 14px var(--sans)}
+.sc-act{display:flex;gap:4px 16px;flex-wrap:wrap}
+.onward{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:14px}#eg[hidden],.onward[hidden]{display:none}
+.onward a{display:grid;align-content:start;gap:3px;border-top:2px solid var(--ink);padding:14px 0;text-decoration:none;color:var(--soft);font:14px/1.45 var(--sans)}
+.onward b{font:700 20px/1.2 var(--display);color:var(--ink)}.onward a:hover b{color:var(--green)}
+#gapfilter{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#gapfilter[hidden]{display:none}#gapfilter span{overflow-wrap:anywhere}
+#disagree .sim>span:last-child{text-align:right}@media (min-width:380px){#disagree .sim>span:last-child{flex:none}}
+@media (max-width:360px){.sc-nums .lead .v{font-size:27px}}
+@media (max-width:760px){.sc-nums .word .v{font-size:25px}}
+@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}nav.site{gap:0 14px}nav.site .tabs{gap:14px}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .v{min-height:36px}.onward{grid-template-columns:1fr;gap:8px}.hero-search input{flex:1 1 100%}}
 </style>
 <script>
 (function(){
@@ -242,40 +263,38 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
 </head>
 <body>
 <div class="wrap">
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site" aria-label="hughod.com"><a class="mark" href="https://hughod.com/">hughod.com</a><span class="tabs"><a href="https://hughod.com/">home</a><a href="https://hughod.com/projects.html" class="on">projects</a><a href="https://hughod.com/about.html">about</a><a href="https://hughod.com/contact.html">contact</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></span></nav>
 
-<nav><a class="mark" href="https://hughod.com/">hughod.com</a><span class="tabs"><a href="https://hughod.com/">home</a><a href="https://hughod.com/projects.html" class="on">projects</a><a href="https://hughod.com/about.html">about</a><a href="https://hughod.com/contact.html">contact</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></span></nav>
+<nav class="secnav" id="secnav" aria-label="Sections">
+  <a href="#player" data-v="player">Player</a><a href="#prices" data-v="prices">Prices</a><a href="#gaps" data-v="gaps"><span class="lg">Big gaps</span><span class="sm">Gaps</span></a><a href="#signings" data-v="signings" hidden><span class="lg">Who should sign who</span><span class="sm">Signings</span></a><a href="#how" data-v="how"><span class="lg">How it works</span><span class="sm">Method</span></a>
+</nav>
+
+<main id="main" tabindex="-1">
+<div class="view" id="v-player">
 <header>
-  <div class="label">Scouting Report · every player in Europe's big five leagues · stats to 21 Dec 2026 · Transfermarkt values from <span id="snap"></span></div>
+  <div class="label">Stats to 21 Dec 2026 · Transfermarkt <span class="wide">values from </span><span id="snap"></span></div>
   <h1>What is a footballer worth?</h1>
-  <p class="lede">A model prices all <span class="nplayers"></span> of them and forecasts where Transfermarkt will value each one next.</p>
+  <p class="lede">Transfermarkt puts a value on footballers, but those values are opinions. This site gives <span class="nplayers"></span> players in Europe's big five leagues a second one, built from their stats, age, contract and past prices, and predicts where Transfermarkt will go next.</p>
 </header>
-
-<section aria-label="How to read a player">
-  <h2 id="keyh">How to read a player</h2>
-  <div class="key" id="key"></div>
-  <div class="hero-search"><label for="heroq" class="muted">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Type a name, e.g. Saka" autocomplete="off"><span class="note" id="heromsg" role="status"></span></div>
+<div class="hero-search"><label for="heroq" class="sr">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Look up a player, e.g. Saka" autocomplete="off"><span class="note" id="heromsg" role="status"></span></div>
+  <div class="onward"><a href="#prices" data-go="prices"><b>All <span class="nplayers"></span> prices</b>Filter by league, club or position.</a>
+    <a href="#gaps" data-go="gaps"><b>Biggest gaps</b><span id="teaser"></span></a></div>
+<section id="scout" aria-label="Scouting card">
+  <h3 id="eg">For example</h3>
+  <div class="card" id="sc"></div>
+  <div class="controls" style="margin-top:18px" id="cmpbox"><label for="cmpq" class="muted">Compare with</label>
+    <input id="cmpq" list="cmplist" placeholder="Type a player's name" autocomplete="off"><datalist id="cmplist"></datalist>
+    <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button><span class="note" id="cmpmsg" role="status"></span></div>
+  <div id="cmp2"></div>
 </section>
-
+</div>
+<div class="view" id="v-prices" hidden>
 <section>
-  <h2>Estimated vs actual value</h2>
-  <p class="muted">Each dot is a player. Tap one for his scouting card.</p>
-  <div class="card">
-    <div class="legend" style="margin-bottom:8px">
-      <span><span class="sw" style="background:var(--under)"></span>Model 25%+ higher</span>
-      <span><span class="sw" style="background:var(--mid)"></span>Within 25%</span>
-      <span><span class="sw" style="background:var(--over)"></span>Model 25%+ lower</span>
-      <span><span class="sw" style="border:2px solid var(--ink)"></span>On the scouting card</span>
-    </div>
-    <div class="chartbox" id="scatterbox" style="position:relative"><svg id="scatter" role="img" aria-label="Scatter of estimated versus actual market value for each player"></svg><div class="tip" id="tip"></div></div>
-    <p class="note" style="margin-top:6px">Estimates under €0.3m sit on the bottom line. Goalkeepers are always grey: we don't flag them.</p>
-  </div>
-</section>
-
-<section>
-  <h2>Price table</h2>
-  <p class="muted">Tap a player for his scouting card. Green: the model is 25%+ above Transfermarkt. Red: 25%+ below.</p>
+  <h1 tabindex="-1">Prices</h1>
+  <p class="muted">Green: the model is 25%+ above Transfermarkt. Red: 25%+ below.</p>
   <div class="controls">
-    <label for="q" class="muted">Search</label><input id="q" type="search" placeholder="Player or club">
+    <label for="q" class="muted">Search</label><input id="q" type="search" aria-label="Search" placeholder="Player or club">
     <select id="lgf" aria-label="Filter by league"><option value="">All leagues</option></select>
     <select id="clubf" aria-label="Filter by club"><option value="">All clubs</option></select>
     <select id="rolef" aria-label="Filter by position"><option value="">All positions</option>
@@ -283,7 +302,7 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
       <optgroup label="Midfield"><option value="g:MF">All midfielders</option><option value="r:AM">Attacking midfielders</option><option value="r:CM">Central midfielders</option><option value="r:DM">Defensive midfielders</option></optgroup>
       <optgroup label="Defence"><option value="g:DF">All defenders</option><option value="r:FB">Full-backs</option><option value="r:CB">Centre-backs</option></optgroup>
       <optgroup label="Goalkeepers"><option value="r:GK">Goalkeepers</option></optgroup></select>
-    <span class="note" id="count" aria-live="polite"></span><span class="note swipe">Swipe the table for more columns</span>
+    <span class="note" id="count" aria-live="polite"></span><button class="linkbtn" id="clearf" type="button" hidden>Clear filters</button><span class="note swipe">Swipe for more columns</span>
   </div>
   <details class="more"><summary>What the columns mean</summary>
     <dl class="defs">
@@ -296,23 +315,30 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
       <dt>Likely fee</dt><dd>What a Premier League club would typically pay, based on 2,211 real transfers.</dd>
       <dt>Prev. value</dt><dd>His Transfermarkt value before the current one.</dd>
     </dl></details>
-  <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  <a class="skip" href="#more-chart">Skip the table</a>
+  <div class="tablewrap" id="tblbox"><table id="tbl"><thead></thead><tbody></tbody></table></div>
   <p><button id="more" type="button" hidden>Show 150 more</button></p>
 </section>
-
-<section id="scout">
-  <h2>Scouting card</h2>
-  <p class="muted">The bars rank him against players in his role: 100 is best, 50 is the middle.</p>
-  <div class="card" id="sc"></div>
-  <div class="controls" style="margin-top:18px" id="cmpbox"><label for="cmpq" class="muted">Compare with</label>
-    <input id="cmpq" list="cmplist" placeholder="Type a player's name" autocomplete="off"><datalist id="cmplist"></datalist>
-    <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button><span class="note" id="cmpmsg" role="status"></span></div>
-  <div id="cmp2"></div>
+<section>
+  <h2 id="more-chart" tabindex="-1">Model forecast vs Transfermarkt today</h2>
+  <p class="muted">Tap a dot for his scouting card.</p>
+  <div class="card">
+    <div class="legend" style="margin-bottom:8px">
+      <span><span class="sw" style="background:var(--under)"></span>Model 25%+ higher</span>
+      <span><span class="sw" style="background:var(--mid)"></span>Within 25%</span>
+      <span><span class="sw" style="background:var(--over)"></span>Model 25%+ lower</span>
+      <span><span class="sw" style="border:2px solid var(--ink)"></span>On the scouting card</span>
+    </div>
+    <div class="chartbox" id="scatterbox" style="position:relative"><svg id="scatter" role="img" aria-label="Scatter of the model's forecast against today's Transfermarkt value for each player"></svg><div class="tip" id="tip"></div></div>
+    <p class="note" style="margin-top:6px">Estimates under €0.3m sit on the bottom line. Goalkeepers are always grey: we don't flag them.</p>
+  </div>
 </section>
-
+</div>
+<div class="view" id="v-gaps" hidden>
 <section id="disagree">
-  <h2>Where the numbers disagree with Transfermarkt</h2>
+  <h1 tabindex="-1">Where the numbers disagree with Transfermarkt</h1>
   <p class="muted">The biggest gaps between the stats view and Transfermarkt. Worth watching, not proven bargains. The % is adjusted, so it won't match the two prices exactly.</p>
+  <p class="note" id="gapfilter" hidden><span></span><button class="linkbtn" type="button">Clear filters</button></p>
   <div class="sc-grid"><div><h3 style="margin-bottom:8px">The numbers say worth more</h3><div id="dis_up"></div></div>
     <div><h3 style="margin-bottom:8px">The numbers say worth less</h3><div id="dis_dn"></div></div></div>
   <div><button id="dismore" type="button" aria-expanded="false" hidden>Show 10 each</button></div>
@@ -320,39 +346,22 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
     <li><b>Adjusted:</b> the stats view rates cheap players too high and expensive ones too low. The % removes that lean.</li>
     <li><b>Listed:</b> players worth €3m or more whose adjusted gap is at least 50% up or a third down, aged 35 or under, with 900+ league minutes in the last 12 months.</li>
     <li><b>Left out:</b> goalkeepers, players at €100m+ and players on their first Transfermarkt value. The stats view is too unreliable for them.</li>
-    <li><b>Filters:</b> the lists follow the price table's search and filters.</li></ul></details>
+    <li><b>Filters:</b> the lists follow the search and filters on Prices.</li></ul></details>
 </section>
-
-<section id="signings" hidden>
-  <h2>Who should sign who</h2>
+</div>
+<div class="view" id="v-signings" hidden>
+<section id="signings">
+  <h1 tabindex="-1">Who should sign who</h1>
   <p class="muted">Each Premier League club's weakest positions, and realistic upgrades for each. A rough guide, not a prediction. Pick a club to see why each one suits.</p>
   <div class="controls"><label for="sgclub" class="muted">Club</label><select id="sgclub"></select></div>
   <div class="sg" id="sglist"></div>
   <div class="note" id="sgnote" style="display:grid;gap:8px"></div>
 </section>
-
-<section>
-  <h2>What drives the estimate</h2>
-  <p class="muted">Each input's share of the model's decisions.</p>
-  <div class="two">
-    <div class="card"><h3 style="margin-bottom:12px">Model estimate</h3><div class="bars" id="imp_full"></div></div>
-    <div class="card"><h3 style="margin-bottom:12px">Stats view</h3><div class="bars" id="imp_stats"></div></div>
-  </div>
-</section>
-
-<section>
-  <h2>How accurate is it?</h2>
-  <div class="tiles" id="tiles"></div>
-  <details class="more"><summary>Accuracy by position and league</summary>
-    <p>These tables test our next model. It already supplies the stats view, but its main estimate isn't live: it differs from the Model prices on this page and is being tested first. It is also scored more strictly, so don't compare it with the tile above. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md#how-the-models-are-scored">How we test ↗</a></p>
-    <div class="tablewrap" style="max-height:none;margin-bottom:28px"><table id="bypos"><thead></thead><tbody></tbody></table></div>
-    <div class="tablewrap" style="max-height:none"><table id="bylg"><thead></thead><tbody></tbody></table></div>
-  </details>
-</section>
-
+</div>
+<div class="view" id="v-how" hidden>
 <section class="how">
-  <h2>How it works</h2>
-  <p class="muted">Three prices, three questions. The dots show what goes into each.</p>
+  <h1 tabindex="-1">How it works</h1>
+  <p class="muted">The dots show what goes into each price.</p>
   <div class="how-grid">
     <table>
       <thead><tr><td></td>
@@ -379,6 +388,25 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
   </div>
   <p class="note">Stats refresh every Monday. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md">Read the full method ↗</a></p>
 </section>
+<section>
+  <h2>How accurate is it?</h2>
+  <div class="tiles" id="tiles"></div>
+  <details class="more"><summary>Accuracy by position and league</summary>
+    <p>These tables test our next model. It already supplies the stats view, but its main estimate isn't live: it differs from the Model prices on this page and is being tested first. It is also scored more strictly, so don't compare it with the tile above. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md#how-the-models-are-scored">How we test ↗</a></p>
+    <div class="tablewrap" style="max-height:none;margin-bottom:28px"><table id="bypos"><thead></thead><tbody></tbody></table></div>
+    <div class="tablewrap" style="max-height:none"><table id="bylg"><thead></thead><tbody></tbody></table></div>
+  </details>
+</section>
+<section>
+  <h2>What the model leans on</h2>
+  <p class="muted">Share of each model's decisions.</p>
+  <div class="two">
+    <div class="card"><h3 style="margin-bottom:12px">Model estimate</h3><div class="bars" id="imp_full"></div></div>
+    <div class="card"><h3 style="margin-bottom:12px">Stats view</h3><div class="bars" id="imp_stats"></div></div>
+  </div>
+</section>
+</div>
+</main>
 <footer><span>© 2026 Hugh O'Donnell</span><span>Data: Transfermarkt (16 Nov 2026), FotMob and FBref (to 21 Dec 2026) · <a href="https://github.com/HughFOD/soccer-transfer-value">code on GitHub ↗</a></span></footer>
 </div>
 
@@ -403,32 +431,21 @@ $("#snap").textContent = (([y, m, d]) => `${+d} ${["Jan","Feb","Mar","Apr","May"
 const mm = M.metrics, HL = M.headline || {metrics: mm, naive_median_ape: M.naive_median_ape};
 $("#how_miss").textContent = HL.metrics.median_ape;
 $("#tiles").innerHTML = [
-  ["lead", HL.metrics.median_ape + "%", "Model estimate", `typical miss. Repeating his last value misses by ${HL.naive_median_ape}%`],
+  ["lead", HL.metrics.median_ape + "%", "Model estimate", `typical miss, scored less strictly than the stats view. Repeating his last value misses by ${HL.naive_median_ape}%`],
   ["", HL.metrics.within_25pct + "%", "Within 25%", "share of model estimates that close to Transfermarkt"],
   ["", M.metrics_stats.median_ape + "%", "Stats view", `typical miss${SV_ERR.GK ? `. Goalkeepers: ${SV_ERR.GK.toFixed(1)}%` : ""}`],
   ["", M.metrics_stats.within_25pct + "%", "Within 25%", "share of stats-view prices that close to Transfermarkt"],
 ].map(([c, v, l, s]) => `<div class="tile ${c}"><div class="v">${v}</div><div class="l">${l}</div><div class="s">${s}</div></div>`).join("");
 // how far to trust his stats view, in a few words (shown wherever the number is)
 const svNote = p => p.sv_big ? "€100m+ values: check by hand" : p.sv_lowconf ? "Low confidence: first Transfermarkt value" : p.pos_group === "GK" ? "Low confidence for keepers" : `Typical miss ${Math.round(SV_ERR[p.pos_group] || 30)}%`;
-function renderKey(i){
-  const p = P[i]; if (!p) return;
-  $("#keyh").textContent = "How to read a player: " + p.name;
-  $("#key").innerHTML = [
-    [eur(p.market_value_eur), "Transfermarkt", "His published value."],
-    [eur(p.pred_full), "Model estimate", p.priceless ? "We don't put a number on him." : "Where Transfermarkt's next update should land." + (p.range_lo ? ` Likely ${eur(p.range_lo)}–${eur(p.range_hi)}.` : "")],
-    [eur(p.pred_stats), "Stats view", p.priceless ? "His match numbers are on his scouting card." : `Ignores his past Transfermarkt values. ${svNote(p)}.`],
-    [eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club might pay: ${eur(p.fee_lo)}–${eur(p.fee_hi)}.`],
-  ].map(([v, l, t]) => `<div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join("");
-}
-// the player the page opens on, here and on the scouting card; if he leaves the data, the highest-valued player we price
+// the player the page opens on; if he leaves the data, the highest-valued player we price
 const FEATURED = "Harry Kane";
 const START = (h => h >= 0 ? h : P.reduce((b, p, i) => !p.priceless && (b < 0 || p.market_value_eur > P[b].market_value_eur) ? i : b, -1))(P.findIndex(p => p.name === FEATURED));
-renderKey(START);
 
 // ---------- scatter
 function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function drawScatter(){
-  const box = $("#scatterbox"), svg = $("#scatter");
+  const box = $("#scatterbox"), svg = $("#scatter"); if (!box.clientWidth) return;   // hidden: drawn when Prices opens
   const W = box.clientWidth, H = Math.min(520, Math.max(340, W * 0.55)), m = {l:62, r:16, t:24, b:44};
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.removeAttribute("width"); svg.removeAttribute("height");
   const tk = t => t >= 1e6 ? "€" + (t / 1e6) + "m" : "€" + (t / 1e3) + "k";
@@ -473,10 +490,14 @@ $("#scatter").addEventListener("mousemove", e => {
 $("#scatter").addEventListener("mouseleave", () => tip.style.display = "none");
 
 // ---------- table
+// each player's web address: his name, plus his club if a more valuable player shares it
+P.forEach((p, i) => p.i = i);
+const SLUG = (() => {   // the most valuable of them keeps the plain name
+  const sl = t => norm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), top = {}; P.forEach(p => { const k = sl(p.name); if (!top[k] || p.market_value_eur > top[k].market_value_eur) top[k] = p; }); return P.map(p => top[sl(p.name)] === p ? sl(p.name) : sl(p.name + " " + p.club)); })();
 P.forEach(p => { p.ga_cur = (p.c_goals || 0) + (p.c_assists || 0); p.xgxa = p.u_npxg == null ? null : p.u_npxg + p.u_xa; });
 const XGXA95 = (() => { const v = P.map(p => p.u_npxg == null ? null : p.u_npxg + p.u_xa).filter(v => v != null).sort((a, b) => a - b); return v[Math.floor(v.length * .95)] || 1; })();
 const COLS = [
-  ["name", "Player", "l", p => `<b>${p.name}</b><span class="cellsub clubsub">${p.club}</span>`],
+  ["name", "Player", "l", p => `<a href="#player/${SLUG[p.i]}"><b>${p.name}</b></a><span class="cellsub clubsub">${p.club}</span>`],
   ["club", "Club", "l", p => p.club],
   ["age", "Age", "", p => p.age.toFixed(1)],
   ["market_value_eur", "Transfermarkt", "", p => eur(p.market_value_eur)],
@@ -504,9 +525,9 @@ function fillClubs(){ const lf = $("#lgf").value; const cs = [...new Set(P.filte
   $("#clubf").innerHTML = `<option value="">All clubs</option>` + cs.map(c => `<option>${c}</option>`).join(""); }
 fillClubs();
 document.querySelectorAll(".nplayers").forEach(e => e.textContent = P.length.toLocaleString());
-const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[øœæłđðıßþ]/g, c => ({ø:"o", œ:"oe", æ:"ae", ł:"l", đ:"d", ð:"d", ı:"i", ß:"ss", þ:"th"})[c]);
+function norm(t){ return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[øœæłđðıßþ]/g, c => ({ø:"o", œ:"oe", æ:"ae", ł:"l", đ:"d", ð:"d", ı:"i", ß:"ss", þ:"th"})[c]); }
 function passes(p){   // the table's filters, shared with the "disagree" lists
-  const q = norm($("#q").value), cf = $("#clubf").value, lf = $("#lgf").value, rf = $("#rolef").value;
+  const q = norm($("#q").value.trim()), cf = $("#clubf").value, lf = $("#lgf").value, rf = $("#rolef").value;
   return (!q || norm(p.name + " " + p.club).includes(q)) && (!cf || p.club === cf) && (!lf || p.league === lf)
     && (!rf || (rf[0] === "g" ? p.pos_group === rf.slice(2) : p.role === rf.slice(2)));
 }
@@ -514,11 +535,19 @@ let SHOWN = 150, DIS_N = 5;   // rows shown in the table, and in each "disagree"
 function renderTable(){
   let rows = P.map((p, i) => [p, i]).filter(([p]) => passes(p));
   rows.sort((a, b) => { const x = a[0][sortKey], y = b[0][sortKey]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
-  $("#tbl tbody").innerHTML = rows.slice(0, SHOWN).map(([p, i]) => `<tr data-i="${i}" tabindex="0" aria-label="Open scouting card: ${p.name}">` + COLS.map(c => `<td class="${c[2]}">${c[3](p)}</td>`).join("") + "</tr>").join("");
+  $("#tbl tbody").innerHTML = rows.slice(0, SHOWN).map(([p, i]) => `<tr data-i="${i}">` + COLS.map(c => `<td class="${c[2]}">${c[3](p)}</td>`).join("") + "</tr>").join("");
   $("#count").textContent = rows.length.toLocaleString() + " players" + (rows.length > SHOWN ? ` · showing ${SHOWN}` : "");
   $("#more").hidden = rows.length <= SHOWN;
+  $("#clearf").hidden = !filterText();
   if (typeof renderDisagree === "function") renderDisagree();
+  syncUrl();
 }
+// the filters in words, for Big gaps, which follows them
+function filterText(){ const t = id => { const e = $(id); return e.value ? e.options[e.selectedIndex].text : ""; };
+  return [$("#q").value.trim() && `“${$("#q").value.trim()}”`, t("#lgf"), t("#clubf"), t("#rolef")].filter(Boolean).join(", "); }
+function clearFilters(){ $("#q").value = $("#lgf").value = $("#rolef").value = ""; fillClubs(); SHOWN = 150; renderTable(); }
+$("#clearf").addEventListener("click", () => { clearFilters(); $("#q").focus(); });
+$("#gapfilter button").addEventListener("click", () => { clearFilters(); $("#v-gaps h1").focus({preventScroll: true}); });
 $("#tbl thead").addEventListener("click", e => { const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : (["name", "club"].includes(k) ? 1 : -1); sortKey = k; document.querySelectorAll("#tbl th").forEach(t => t.removeAttribute("aria-sort")); th.setAttribute("aria-sort", sortDir > 0 ? "ascending" : "descending"); renderTable(); });
 $("#tbl thead").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
 $("#more").addEventListener("click", () => { SHOWN += 150; renderTable(); });
@@ -532,7 +561,7 @@ const FULL = DATA.models.full, STATS = DATA.models.stats_only;
 
 // ---------- scouting card
 const ROLE_NAME = {GK:"goalkeepers", CB:"centre-backs", FB:"full-backs", DM:"defensive midfielders", CM:"central midfielders", AM:"attacking midfielders", W:"wingers", CF:"centre-forwards"};
-const MET = {npxg:["Non-penalty xG", "u_npxg", 2], xa:["Expected assists (xA)", "u_xa", 2], xgot_minus_xg:["Shot placement (xG on target − xG)", "u_xgot_minus_xg", 2],
+const MET = {npxg:["Expected goals (xG), no penalties", "u_npxg", 2], xa:["Expected assists (xA)", "u_xa", 2], xgot_minus_xg:["Shot placement (xG on target − xG)", "u_xgot_minus_xg", 2],
   npg:["Non-penalty goals", "u_npg", 2], shots:["Shots", "u_shots", 1], sot:["Shots on target", "u_sot", 1], xg_per_shot:["xG per shot (chance quality)", "u_xg_per_shot", 2, ""],
   chances:["Chances created", "u_chances", 1], bcc:["Big chances created", "u_bcc", 2], dribbles:["Dribbles completed", "u_dribbles", 1],
   passes:["Accurate passes", "u_passes", 0], long_balls:["Accurate long balls", "u_long_balls", 1], tackles:["Tackles", "u_tackles", 1],
@@ -555,7 +584,7 @@ const ROLE_XGXA = (() => { const by = {}; P.forEach(p => { if (p.xgxa != null &&
   const o = {}; for (const r in by) { const v = by[r].sort((a, b) => a - b); o[r] = v[Math.floor(v.length / 2)]; } return o; })();
 function seriesSvg(p){
   const S = (p.series || []).filter(r => r[2] != null || r[3] != null); if (!S.length) return `<p class="muted">No season-by-season xG data.</p>`;
-  const W = 380, H = 200, pad = 34, top = 18, bw = (W - pad) / (S.length + 1), avg = ROLE_XGXA[p.role];
+  const W = 380, H = 200, pad = 40, top = 18, bw = (W - pad) / (S.length + 1), avg = ROLE_XGXA[p.role];
   const mx = Math.max(0.3, ...S.map(r => (r[2] || 0) + (r[3] || 0)), p.proj_xgxa90 || 0, avg || 0) * 1.12, Y = v => H - 36 - v / mx * (H - 36 - top);
   let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Non-penalty xG and xA per 90 by season">`;
   g += `<line x1="${pad}" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--rule)"/>`;
@@ -563,29 +592,33 @@ function seriesSvg(p){
     g += `<g opacity="${op}">`;
     g += `<rect x="${x}" y="${Y(a)}" width="${w}" height="${Y(0) - Y(a)}" rx="2" fill="var(--green)"><title>${r[0]-1}-${r[0]}: npxG ${a.toFixed(2)} per 90</title></rect>`;
     g += `<rect x="${x}" y="${Y(a + b)}" width="${w}" height="${Math.max(0, Y(a) - Y(a + b) - 1.5)}" rx="2" fill="var(--xa)"><title>${r[0]-1}-${r[0]}: xA ${b.toFixed(2)} per 90</title></rect>`;
-    g += `<text x="${x + w / 2}" y="${Y(a + b) - 5}" text-anchor="middle" style="font:600 11px var(--sans);fill:var(--ink)">${(a + b).toFixed(2)}</text>`;
-    g += `<text x="${x + w / 2}" y="${H - 20}" text-anchor="middle" style="font:11px var(--sans);fill:var(--soft)">${String(r[0]-1).padStart(2,"0")}-${r[0]}</text>`;
-    g += `</g><text x="${x + w / 2}" y="${H - 7}" text-anchor="middle" style="font:10px var(--sans);fill:var(--faint)">≈${Math.round(r[1] / 90)} games</text>`; });
+    g += `<text x="${x + w / 2}" y="${Y(a + b) - 5}" text-anchor="middle" style="font:600 12px var(--sans);fill:var(--ink)">${(a + b).toFixed(2)}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - 20}" text-anchor="middle" style="font:12px var(--sans);fill:var(--soft)">${String(r[0]-1).padStart(2,"0")}-${r[0]}</text>`;
+    g += `</g><text x="${x + w / 2}" y="${H - 7}" text-anchor="middle" style="font:12px var(--sans);fill:var(--faint)">≈${Math.round(r[1] / 90)}</text>`; });
+  g += `<text x="${pad - 1}" y="${H - 7}" text-anchor="end" style="font:12px var(--sans);fill:var(--faint)">games</text>`;
   if (p.proj_xgxa90 != null) { const x = pad + S.length * bw + 6, w = bw - 12;
     g += `<rect x="${x}" y="${Y(p.proj_xgxa90)}" width="${w}" height="${Y(0) - Y(p.proj_xgxa90)}" rx="2" fill="none" stroke="var(--green)" stroke-dasharray="4 3"><title>Projected next season: ${p.proj_xgxa90.toFixed(2)} per 90</title></rect>`;
-    g += `<text x="${x + w / 2}" y="${Y(p.proj_xgxa90) - 5}" text-anchor="middle" style="font:600 11px var(--sans);fill:var(--green)">${p.proj_xgxa90.toFixed(2)}</text>`;
-    g += `<text x="${x + w / 2}" y="${H - 20}" text-anchor="middle" style="font:11px var(--sans);fill:var(--green)">next</text>`; }
-  if (avg) g += `<line x1="${pad}" x2="${W}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".55"/><text x="${pad - 4}" y="${Y(avg) + 4}" text-anchor="end" style="font:10px var(--sans);fill:var(--soft)">avg</text>`;
+    g += `<text x="${x + w / 2}" y="${Y(p.proj_xgxa90) - 5}" text-anchor="middle" style="font:600 12px var(--sans);fill:var(--green)">${p.proj_xgxa90.toFixed(2)}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - 20}" text-anchor="middle" style="font:12px var(--sans);fill:var(--green)">next</text>`; }
+  if (avg) g += `<line x1="${pad}" x2="${W}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".55"/><text x="${pad - 4}" y="${Y(avg) + 4}" text-anchor="end" style="font:12px var(--sans);fill:var(--soft)">avg</text>`;
   return g + `</svg><div class="legend note" style="margin-top:4px"><span><span class="sw" style="background:var(--green)"></span>npxG per 90</span><span><span class="sw" style="background:var(--xa)"></span>xA per 90</span><span><span class="sw" style="border:1px dashed var(--green);background:none"></span>projected next season</span><span>··· average ${ROLE_NAME[p.role].replace(/s$/, "")}</span></div><p class="note">Past seasons are actual numbers. The projection is in Premier League terms, so it can look lower.${S.some(r => r[1] < 450) ? " Faded: under 5 games." : ""}</p>`;
 }
-function showCard(i, scroll){
+function showCard(i){
   const p = P[i]; if (!p || !DATA.deep) return;
   const keys = (DATA.deep.role_keys[p.role] || []);
   const extra = ["npxg", "xa", "chances", "dribbles", "passes", "tackles", "recoveries"].filter(k => !keys.includes(k) && p.role !== "GK").slice(0, 4);
   const gap = p.priceless || p.sv_lowconf || p.sv_big ? null : p.sv_gap != null ? p.sv_gap : p.pred_stats && p.market_value_eur ? 100 * (p.pred_stats / p.market_value_eur - 1) : null;
   const wasOpen = !!$("#sc details[open]");   // keep "More on his season" open while flicking between players
-  $("#sc").innerHTML = `<div class="sc-head"><div><div class="sc-name" tabindex="-1">${p.name}</div><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div></div>
-    <div class="sc-sub">Role score <b style="font-size:22px;color:var(--ink)">${p.role_score == null ? "–" : Math.round(p.role_score * 100)}</b> / 100 among ${ROLE_NAME[p.role]}${(p.u_pooled_90s || 0) < 15 ? ` <span class="pill fair" title="Under 15 full matches of data: percentiles can swing a lot">small sample</span>` : ""}<br><a href="#cmpbox" onclick="setTimeout(() => document.getElementById('cmpq').focus(), 300)">Compare with another player ↓</a></div></div>
-    <div class="sc-nums"><div><div class="v">${eur(p.market_value_eur)}</div><div class="l">Transfermarkt</div></div>
-      <div><div class="v">${eur(p.pred_full)}</div><div class="l">Model estimate${p.range_lo ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">likely ${eur(p.range_lo)} – ${eur(p.range_hi)}</span>` : ""}</div></div>
-      <div><div class="v">${eur(p.pred_stats)}</div><div class="l">Stats view ${gap == null ? "" : `<span class="pill ${sCls(p, gap)}" title="Gap to Transfermarkt after removing the stats view's usual lean at this value level">${pct(gap)}${p.sv_gap != null ? " adj." : ""}</span>`}<br><span style="text-transform:none;letter-spacing:0;font-weight:500">${p.priceless ? "his numbers are below" : svNote(p).replace(/^[TL]/, c => c.toLowerCase())}</span></div></div>
-      <div><div class="v">${eur(p.fee_mid)}</div><div class="l">Likely fee${p.ask ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">his club could ask up to ${eur(p.ask)}</span>` : ""}${p.pos_group === "GK" && p.age >= 26 ? `<br><span style="text-transform:none;letter-spacing:0;font-weight:500">keepers 26+ get no premium: they have sold below their value</span>` : ""}</div></div></div>
-    <div class="sc-grid"><div><h3 style="margin-bottom:10px">What he's judged on as ${/^[aeiou]/.test(ROLE_NAME[p.role]) ? "an" : "a"} ${ROLE_NAME[p.role].replace(/s$/, "")}</h3>${keys.map(k => pctRow(p, k)).join("")}
+  $("#sc").innerHTML = `<div class="sc-head"><div><h2 class="sc-name" tabindex="-1">${p.name}</h2><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div></div>
+    <div class="sc-sub">Role score <b style="font-size:22px;color:var(--ink)">${p.role_score == null ? "–" : Math.round(p.role_score * 100)}</b> / 100 among ${ROLE_NAME[p.role]}${(p.u_pooled_90s || 0) < 15 ? ` <span class="pill fair" title="Under 15 full matches of data: percentiles can swing a lot">small sample</span>` : ""}<div class="sc-act"><button class="linkbtn" type="button" data-act="compare">Compare ↓</button><button class="linkbtn" type="button" data-act="share">Share</button></div></div></div>
+    <div class="sc-nums">${[
+      ["", eur(p.market_value_eur), "Transfermarkt", "His published value."],
+      [p.priceless ? "lead word" : "lead", eur(p.pred_full), "Model estimate", p.priceless ? "We don't put a number on him." : "Where Transfermarkt's next update should land." + (p.range_lo ? ` Likely ${eur(p.range_lo)}–${eur(p.range_hi)}.` : "")],
+      ["", eur(p.pred_stats), `Stats view ${gap == null ? "" : `<span class="pill ${sCls(p, gap)}" title="Gap to Transfermarkt after removing the stats view's usual lean at this value level">${pct(gap)}${p.sv_gap != null ? " adj." : ""}</span>`}`, p.priceless ? "His match numbers are below." : `Ignores his past Transfermarkt values. ${svNote(p)}.`],
+      ["", eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club might pay: ${eur(p.fee_lo)}–${eur(p.fee_hi)}.${p.ask ? ` His club could ask up to ${eur(p.ask)}.` : ""}${p.pos_group === "GK" && p.age >= 26 ? " Keepers 26+ get no premium: they have sold below their value." : ""}`],
+    ].map(([c, v, l, t]) => `<div class="${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join("")}</div>
+    ${p.priceless ? "" : `<p class="note" style="margin-bottom:24px;max-width:none">Typical model miss: ${HL.metrics.median_ape}%, scored less strictly than the stats view. Repeating the last value: ${HL.naive_median_ape}%. <a href="#how" data-go="how">How it works</a>${gap != null && p.sv_gap != null ? " · adj.: usual lean removed" : ""}</p>`}
+    <div class="sc-grid"><div><h3 style="margin-bottom:10px">What he's judged on as ${/^[aeiou]/.test(ROLE_NAME[p.role]) ? "an" : "a"} ${ROLE_NAME[p.role].replace(/s$/, "")}</h3><p class="note" style="margin-bottom:6px">Ranked against others in his role: 100 is best, 50 is the middle.</p>${keys.map(k => pctRow(p, k)).join("")}
       ${extra.length ? `<h3 style="margin:18px 0 10px">Also</h3>` + extra.map(k => pctRow(p, k)).join("") : ""}
       ${["CB", "FB", "DM"].includes(p.role) ? `<p class="note" style="margin-top:8px">Good positioning doesn't show up in these stats, so a defender who rarely needs to tackle can rank low.</p>` : ""}
       <details class="more"${wasOpen ? " open" : ""}><summary>More on his season</summary><p>${p.u_pooled_90s ? Math.round(p.u_pooled_90s) + " weighted matches of data" : ""}${p.team_xg_pm ? ` · team xG ${p.team_xg_pm.toFixed(2)} for, ${p.team_xga_pm.toFixed(2)} against per match` : ""}${p.involvement && p.role !== "GK" ? ` · ${Math.round(p.involvement * 100)}% of his team's xG per match comes from his own xG + xA` : ""}</p>
@@ -595,26 +628,24 @@ function showCard(i, scroll){
       <div>${p.role === "GK" ? `<h3 style="margin-bottom:10px">Standing</h3><div class="note" style="font-size:14px;line-height:1.7">${p.gk_no1_seasons != null ? `<b>${p.gk_no1_seasons}</b> season${p.gk_no1_seasons == 1 ? "" : "s"} as a No. 1 (2,000+ minutes in one of the five leagues, since 2022-23)<br>` : ""}${p.m_start_share != null ? `Started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games in the last 12 months<br>` : ""}${p.eu_minutes ? `${Math.round(p.eu_minutes).toLocaleString()} minutes in Europe (last two seasons)<br>` : ""}${p.wc_minutes ? `${Math.round(p.wc_minutes)} minutes at the 2026 World Cup<br>` : ""}${p.team_xga_pm ? `His team concedes ${p.team_xga_pm.toFixed(2)} xG per match` : ""}</div><p class="note">For keepers, standing tracks Transfermarkt value far better than a season of saves.</p>` : `<h3 style="margin-bottom:10px">xG + xA per 90, season by season</h3>${seriesSvg(p)}`}
       <h3 style="margin:${p.role === "GK" ? 0 : 18}px 0 6px">Most similar ${ROLE_NAME[p.role]}</h3>${(p.similar || []).map(j => `<div class="sim" data-i="${j}" tabindex="0" role="button"><span><b>${P[j].name}</b> <span class="muted">${P[j].club}, ${P[j].age.toFixed(0)}</span></span><span>${eur(P[j].market_value_eur)}</span></div>`).join("")}
       <p class="note">Closest in stats and age. Not used in the prices.</p></div></div>`;
-  if (scroll) ($("#sc") || $("#scout")).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
-  if (scroll) $("#sc .sc-name").focus({preventScroll: true});
 }
 var CUR = 0;
 const _show = showCard;
-showCard = function(i, scroll){ CUR = i; renderKey(i); _show(i, scroll); renderCompare(); drawScatter(); };   // redraw moves the ring to him
+showCard = function(i){ CUR = i; _show(i); renderCompare(); drawScatter(); };   // redraw moves the ring to him
 $("#cmplist").innerHTML = P.map(p => `<option value="${p.name} (${p.club})">`).join("");
 let CMP = null;
 $("#cmpq").addEventListener("change", e => { const v = e.target.value; const j = findPlayer(v); CMP = j >= 0 ? j : null;
-  $("#cmpmsg").textContent = v && j < 0 ? "No player found" : j >= 0 && j === CUR ? "That's the player on the card" : ""; renderCompare(); });
+  $("#cmpmsg").textContent = v && j < 0 ? "No player found" : j >= 0 && j === CUR ? "That's the player on the card" : ""; renderCompare(); syncUrl(); });
 function findPlayer(v){ const q = norm(v || ""); if (!q) return -1;
   let j = P.findIndex(p => `${p.name} (${p.club})` === v || norm(p.name) === q); if (j >= 0) return j;
   const byVal = (a, b) => b[0].market_value_eur - a[0].market_value_eur, toks = p => norm(p.name).split(/[\s\-']+/);
   for (const test of [p => toks(p).includes(q), p => toks(p).some(t => t.startsWith(q)), p => norm(p.name).includes(q)]) {
     const hits = P.map((p, i) => [p, i]).filter(([p]) => test(p)).sort(byVal); if (hits.length) return hits[0][1]; }
   return -1; }
-const heroGo = () => { const v = $("#heroq").value, j = findPlayer(v); $("#heromsg").textContent = v && j < 0 ? "No player found" : ""; if (j >= 0) showCard(j, true); };
+const heroGo = () => { const v = $("#heroq").value, j = findPlayer(v); $("#heromsg").textContent = v && j < 0 ? "No player found" : ""; if (j >= 0) { $("#heroq").value = ""; $("#heroq").blur(); openPlayer(j); } };
 $("#heroq").addEventListener("change", heroGo);
 $("#heroq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); heroGo(); } });
-$("#cmpclear").addEventListener("click", () => { CMP = null; $("#cmpq").value = $("#cmpmsg").textContent = ""; renderCompare(); });
+$("#cmpclear").addEventListener("click", () => { CMP = null; $("#cmpq").value = $("#cmpmsg").textContent = ""; renderCompare(); syncUrl(); });
 function renderCompare(){
   const el = $("#cmp2"); if (CMP == null || CMP === CUR) { el.innerHTML = ""; return; }
   const a = P[CUR], b = P[CMP];
@@ -644,17 +675,22 @@ function renderDisagree(){
   $("#dis_up").innerHTML = up.slice(0, DIS_N).map(li).join("") || none;
   $("#dis_dn").innerHTML = dn.slice(0, DIS_N).map(li).join("") || none;
   $("#dismore").hidden = Math.max(up.length, dn.length) <= 5;
+  const ft = filterText(); $("#gapfilter").hidden = !ft; $("#gapfilter span").textContent = ft ? `Filtered: ${ft}` : "";
 }
 $("#dismore").addEventListener("click", e => { DIS_N = DIS_N === 5 ? 10 : 5; e.target.textContent = DIS_N === 5 ? "Show 10 each" : "Show 5 each"; e.target.setAttribute("aria-expanded", DIS_N > 5); renderDisagree(); });
-$("#disagree").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) showCard(+r.dataset.i, true); });
+$("#disagree").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) openPlayer(+r.dataset.i); });
 ["#lgf", "#rolef"].forEach(s => $(s).addEventListener("change", renderDisagree));
 renderDisagree();
-$("#sc").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) showCard(+r.dataset.i, false); });
-$("#tbl tbody").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr[data-i]")) { e.preventDefault(); showCard(+e.target.dataset.i, true); } });
+$("#sc").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) return openPlayer(+r.dataset.i);
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  if (b.dataset.act === "back") { b.disabled = true; history.go(-history.state.d); }   // once: a double click must not leave the site
+  if (b.dataset.act === "compare") { $("#cmpbox").scrollIntoView({block: "center"}); $("#cmpq").focus({preventScroll: true}); }
+  if (b.dataset.act === "share") share(b); });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".sim[data-i]")) { e.preventDefault(); e.target.click(); } });
-$("#tbl tbody").addEventListener("click", e => { const tr = e.target.closest("tr"); if (tr) showCard(+tr.dataset.i, true); });
-$("#scatter").addEventListener("click", e => { const c = e.target.closest("circle"); if (c) showCard(+c.dataset.i, true); });
-showCard(START);
+$("#tbl tbody").addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; const tr = e.target.closest("tr"); if (tr) { e.preventDefault(); openPlayer(+tr.dataset.i); } });
+$("#scatter").addEventListener("click", e => { const c = e.target.closest("circle"); if (c) openPlayer(+c.dataset.i); });
+{ const best = P.filter(p => p.sv_ok === 1 && !p.priceless && p.market_value_eur >= 3e6 && p.pos_group !== "GK" && p.sv_gap != null).sort((a, b) => b.sv_gap - a.sv_gap)[0];
+  $("#teaser").textContent = (best ? `Our stats view rates ${best.name} far above Transfermarkt. ` : "") + "Worth watching, not proven bargains."; }
 
 // ---------- who should sign who (src/signings.py)
 if (DATA.signings) {
@@ -677,17 +713,75 @@ if (DATA.signings) {
       : clubs.map(c => { const [n, ...rest] = SG.clubs[c];
         return row(c, n, `Most needed: ${SLOT_NAME[n.slot].toLowerCase()}<br>${rest.length ? "Then: " + rest.map(m => SLOT_NAME[m.slot].toLowerCase()).join(", ") + "<br>" : ""}`); }).join("");
   };
-  $("#sgclub").addEventListener("change", renderSignings);
-  $("#sglist").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCard(+b.dataset.i, true); });
+  $("#sgclub").addEventListener("change", () => { renderSignings(); syncUrl(); });
+  var openSignings = club => { const s = $("#sgclub"); if (s.value !== club) { s.value = club; if (s.selectedIndex < 0) s.value = ""; renderSignings(); } };
+  $("#sglist").addEventListener("click", e => { const b = e.target.closest("button"); if (b) openPlayer(+b.dataset.i); });
   const fold = (t, b) => `<details class="more"><summary>${t}</summary><p>${b}</p></details>`;
   $("#sgnote").innerHTML = `<p>Tested on ${T.n} real signings since ${T.first}: our ${T.shortlist}-player shortlist included the one the club bought ${r(T.model)}% of the time. Simply picking players near the club's level gets ${r(T.naive)}%.</p>`
     + fold("How far to trust it", `Clubs bought in the positions we list ${r(T.need_top)}% of the time, against ${r(T.need_rest)}% for their other positions. The price label compares the stats view with the likely fee, so treat it as a hint; for top players we let a higher price count less, which is our judgement. We can't test whether the final picks turn out to be good signings.`)
     + fold("Player types", `A type is what a player does most compared with others in his position over the last 12 months: how he plays, not how well. "Short of" means the bottom seven in the league at that position this season. "Less" means he does little of something the club gets a lot of there. Numbers are his per 90 minutes against what the club gets there now, and are not adjusted for the league he plays in. We tested whether this finds real signings better and it didn't, so it doesn't change the picks.`)
     + fold("Would his club sell?", `Clubs rarely sell key players to a club their own size or smaller, so those are left out. So are €60m+ players aged 27 or over, who seldom move to the Premier League. Players older than a club usually signs drop down its list.`)
     + fold("What it leaves out", `Goalkeepers, loan players, anyone who moved since last summer, and fees or wages out of the club's reach. It doesn't know about injuries, tactics or whether the player wants to go. "Now" is the lowest-valued starter in that position.`);
-  $("#signings").hidden = false;
+  $("#secnav").classList.add("five"); $("#secnav [data-v=signings]").hidden = false;
   renderSignings();
 }
+
+// ---------- sections and web addresses
+// #player/harry-kane?vs=bukayo-saka · #prices?lg=GB1&pos=r:CB&sort=age · #gaps?lg=GB1 · #how
+// Each entry in the browser's history keeps its scroll position (y), the table's (ty), and, for a player opened from a list, that list (from) and how many steps back it is (d).
+const VIEWS = ["player", "prices", "gaps", ...(DATA.signings ? ["signings"] : []), "how"], OLD = {scout: "player", cmpbox: "player", disagree: "gaps"};
+let VIEW = "player", saveTimer = 0;
+const listQuery = () => { const u = new URLSearchParams(); [["q", "#q"], ["lg", "#lgf"], ["club", "#clubf"], ["pos", "#rolef"]].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) u.set(k, v); });
+  if (sortKey !== "market_value_eur" || sortDir !== -1) u.set("sort", (sortDir > 0 ? "" : "-") + sortKey); const t = u.toString(); return t ? "?" + t : ""; };
+const hashFor = v => v === "player" ? (CUR === START && (CMP == null || CMP === CUR) ? "#player" : "#player/" + SLUG[CUR]) + (CMP != null && CMP !== CUR ? "?vs=" + SLUG[CMP] : "") : v === "how" ? "#how" : v === "signings" ? "#signings" + ($("#sgclub").value ? "?" + new URLSearchParams({club: $("#sgclub").value}) : "") : "#" + v + listQuery();
+var READY = false;
+function syncUrl(){   // after a filter, sort or comparison changes: same history entry, new address
+  if (!READY) return; setState(history.state, hashFor(VIEW)); syncLinks(); }
+function setState(st, hash){ try { history.replaceState(st, "", hash); } catch (e) {} }   // Safari refuses more than 100 of these in a short time
+function syncLinks(){ document.querySelectorAll("#secnav a").forEach(a => { a.href = hashFor(a.dataset.v); a.dataset.v === VIEW ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); }
+function saveScroll(){ clearTimeout(saveTimer); const p = VIEW === "prices"; setState({...history.state, y: scrollY, ...(p ? {ty: $("#tblbox").scrollTop, n: SHOWN} : {})}); }
+function go(hash, state){ saveScroll(); try { history.pushState(state || {}, "", hash); } catch (e) { location.hash = hash; return; } route(true); }
+function openPlayer(i){ const st = history.state || {}, list = ["prices", "gaps", "signings"].includes(VIEW);
+  if (list) setState({...st, open: i});   // so Back returns the keyboard to him
+  go("#player/" + SLUG[i] + (CMP != null && CMP !== i ? "?vs=" + SLUG[CMP] : ""), list ? {from: VIEW, d: 1} : st.from ? {from: st.from, d: st.d + 1} : {}); }
+function applyList(u){   // filters and sort from an address; left alone when they already match, so the table keeps its place
+  if ("?" + u.toString() === (listQuery() || "?")) return;
+  const set = (id, v) => { $(id).value = v || ""; if ($(id).selectedIndex < 0) $(id).value = ""; };
+  $("#q").value = u.get("q") || ""; set("#lgf", u.get("lg")); fillClubs(); set("#clubf", u.get("club")); set("#rolef", u.get("pos"));
+  const s = u.get("sort") || "-market_value_eur", k = s.replace(/^-/, ""); if (COLS.some(c => c[0] === k)) { sortKey = k; sortDir = s[0] === "-" ? -1 : 1; }
+  document.querySelectorAll("#tbl th").forEach(t => t.dataset.k === sortKey ? t.setAttribute("aria-sort", sortDir > 0 ? "ascending" : "descending") : t.removeAttribute("aria-sort"));
+  SHOWN = 150; const was = READY; READY = false; renderTable(); READY = was; }
+function route(moved){   // show what the address says; moved: the visitor went somewhere, so move focus too
+  clearTimeout(saveTimer);
+  const st = history.state || {}, [path, query] = location.hash.slice(1).split("?"), [v0, slug] = path.split("/"), u = new URLSearchParams(query || "");
+  const v = OLD[v0] || v0; VIEW = VIEWS.includes(v) ? v : "player";
+  VIEWS.forEach(x => $("#v-" + x).hidden = x !== VIEW);
+  if (VIEW === "player") {
+    const i = slug ? SLUG.indexOf(slug) : START, c = SLUG.indexOf(u.get("vs"));
+    if (c >= 0 && c !== CMP) $("#cmpq").value = `${P[c].name} (${P[c].club})`; else if (c < 0) $("#cmpq").value = "";
+    CMP = c >= 0 ? c : null; $("#cmpmsg").textContent = ""; showCard(i >= 0 ? i : START); $("#heroq").value = ""; $("#heromsg").textContent = i < 0 ? "That player isn't in the data" : "";
+    $("#eg").hidden = $("#v-player .onward").hidden = !!slug;   // the intro's links and example label, not on a player someone asked for
+    if (st.from) $("#sc .sc-act").insertAdjacentHTML("afterbegin", `<button class="linkbtn" type="button" data-act="back">← Back to ${{gaps: "big gaps", signings: "signings"}[st.from] || "prices"}</button>`);
+  } else if (VIEW === "signings") openSignings(u.get("club") || "");
+  else if (VIEW !== "how") applyList(u);
+  if (VIEW === "prices") { if (st.n > SHOWN) { SHOWN = st.n; renderTable(); } drawScatter(); if (st.ty != null) $("#tblbox").scrollTop = st.ty; }
+  document.title = (VIEW === "player" ? P[CUR].name + " | " : {prices: "Prices | ", gaps: "Big gaps | ", signings: "Who should sign who | ", how: "How it works | "}[VIEW]) + "Soccer transfer value model";
+  READY = true; syncLinks();
+  if (moved) { const h = (st.open != null && $(VIEW === "prices" ? `#tbl tr[data-i="${st.open}"] a` : VIEW === "signings" ? `#sglist button[data-i="${st.open}"]` : `#v-gaps .sim[data-i="${st.open}"]`)) || $(VIEW === "player" ? "#sc .sc-name" : `#v-${VIEW} h1`); if (h) h.focus({preventScroll: true}); }
+  // back or reload: where they were. A named player: his card, past the intro. Anything else: the top
+  const top = VIEW === "player" && slug ? $("#v-player .hero-search").getBoundingClientRect().top + scrollY - $("#secnav").offsetHeight - 18 : 0;
+  scrollTo({top: st.y != null ? st.y : top, behavior: "instant"});
+}
+function share(b){ const url = location.href.split("#")[0] + hashFor("player").replace(/^#player$/, "#player/" + SLUG[CUR]), done = t => { b.textContent = t; setTimeout(() => b.textContent = "Share", 2000); };
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({title: P[CUR].name, url}).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => done("Link copied"), () => done("Copy the address bar")); else done("Copy the address bar"); }
+history.scrollRestoration = "manual";
+addEventListener("scroll", () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveScroll, 120); }, {passive: true});
+$("#tblbox").addEventListener("scroll", () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveScroll, 120); }, {passive: true});
+addEventListener("popstate", () => route(true));
+document.addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  const a = e.target.closest("#secnav a, [data-go]"); if (a) { e.preventDefault(); const v = a.dataset.v || a.dataset.go; if (v !== VIEW) go(hashFor(v)); else scrollTo({top: 0, behavior: "instant"}); return; }
+  const k = e.target.closest(".skip"); if (k) { e.preventDefault(); $(k.getAttribute("href")).focus(); } });
 
 // ---------- importance + comparison
 const NICE = {injured_now:"Injured now", days_out_365:"Days injured, last 12 months", days_out_season:"Days injured this season", n_injuries_2y:"Injuries, last 2 years", longest_injury_2y:"Longest injury, last 2 years", youth_caps:"Youth caps", youth_levels:"Youth age groups played", nat_debut_age:"Age at national-team debut", recent_national:"Played for a national team in the last year", fm_rating:"FotMob match rating", xg_p90:"xG per 90", xa_p90:"xA per 90", xgxa_p90:"xG + xA per 90", bcc_p90:"Big chances created per 90", chances_p90:"Chances created per 90", dribbles_p90:"Dribbles per 90", finishing:"Goals above xG", fm_matched:"Has FotMob data", tackles_p90:"Tackles per 90", fm_int_p90:"Interceptions per 90", clearances_p90:"Clearances per 90", blocks_p90:"Blocks per 90", recoveries_p90:"Recoveries per 90", press_wins_p90:"High turnovers per 90", def_contrib_p90:"Defensive actions per 90", passes_p90:"Accurate passes per 90", long_balls_p90:"Accurate long balls per 90", months_since_valuation:"Age of TM valuation", prev_big5:"Played Big-5 last season", prev_pl:"Played PL last season", prev_champ:"Played Championship last season", prev_other:"Played other league last season", former_intl:"Former international", current_intl:"Current international", youth_intl:"Youth international", has_wage:"Has wage data", log_prev_val:"Previous valuation", months_since_prev:"Months since prev. valuation", log_val_12m_before:"Value 12 months earlier", momentum_12m:"Value momentum (12 mo)", log_peak_before:"Peak value before", log_mv_1y_ago:"Value 1 year ago", age:"Age", pooled_90s:"Minutes (pooled 90s)", contract_years_left:"Contract years left", experience_score:"Experience (mins × caps)", min_cur:"Minutes this season", log_mv_peak_1y_ago:"Peak value", age_sq:"Age²", club_loo_log_mv:"Club squad value", years_since_extension:"Years since extension", log_wage:"Wage", mv_trend_prev_year:"Value trend (prior yr)", min_prev:"Minutes last season", ga_per90:"G+A per 90", npga_per90:"Non-pen G+A per 90", years_at_club:"Years at club", team_gd_per90:"Team goal diff. on pitch", international_caps:"Caps", caps_per_age:"Caps per year", sh_per90:"Shots per 90", gls_per90:"Goals per 90", ast_per90:"Assists per 90", age_from_peak:"Distance from age 26", ga_prev:"G+A last season", ga_cur:"G+A this season", height_cm:"Height", ppg_cur:"Team points per game", fouled_per90:"Fouled per 90", starts_prev:"Starts last season", starts_cur:"Starts this season", minutes_share_cur:"Share of minutes", sot_per90:"Shots on target per 90", g_per_sh:"Goals per shot", pos_MF:"Is midfielder", pos_DF:"Is defender", pos_GK:"Is goalkeeper", n_valuations:"No. of valuations", intl_goals:"International goals"};
@@ -716,6 +810,7 @@ if (M.by_league) {
   $("#bylg thead").innerHTML = "<tr><th class='l'>By league</th><th>Players</th><th>Next model: typical miss</th><th>Average miss</th><th>Within 25%</th><th>Repeating last value</th></tr>";
   $("#bylg tbody").innerHTML = M.by_league.map(r => `<tr style="cursor:default"><td class="l">${LG_NAME[r.league]}</td><td>${r.n}</td><td>${r.median_ape.toFixed(1)}%</td><td>${r.mean_ape.toFixed(1)}%</td><td>${r.within_25pct.toFixed(1)}%</td><td>${r.naive_median_ape.toFixed(1)}%</td></tr>`).join("");
 }
+route(false);
 </script>
 </body>
 </html>
