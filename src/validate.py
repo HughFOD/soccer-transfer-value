@@ -31,8 +31,8 @@ if (P.range_lo > P.pred_full * 1.0001).any() or (P.range_hi < P.pred_full * 0.99
 gap = np.log(P.pred_full / P.market_value_eur)
 if np.median(np.abs(gap)) > 0.25:
     bad.append(f"median gap to Transfermarkt is {np.median(np.abs(gap)):.2f} log (expected under 0.25)")
-# v24 shadow-forecast logs have their own format and are not the site's estimates
-logs = sorted(f for f in glob.glob(str(ROOT / "tracking/estimates_*.csv")) if "_v24shadow" not in f)
+# shadow-forecast logs (v24, v25) have their own format and are not the site's estimates
+logs = sorted(f for f in glob.glob(str(ROOT / "tracking/estimates_*.csv")) if "shadow" not in f)
 if logs:
     L = pd.read_csv(logs[-1]); L["id"] = L["id"].astype(str)
     j = P.assign(id=P["id"].astype(str)).merge(L[["id", "estimate_next_tm"]], on="id")

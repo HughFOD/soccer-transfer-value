@@ -10,4 +10,5 @@ data/v24_cache/
 out/site_data*.json
 out/*.txt
 dashboard/scouting_report.html
-out/estimates_*_v24shadow.csv
+out/estimates_*shadow.csv
+data/v25/

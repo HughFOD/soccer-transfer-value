@@ -65,3 +65,9 @@ Known limits, accepted for a shadow log: the `lo80`/`hi80` bands are not recalib
 player's current value, e.g. Raya), and a few small cells of the site's v24 ranges (n < 30) still cover under 78%.
 `src/build_page.py` (v23) still picks the open league tables by the season key "2026/2027"; update it when the
 2027/28 season starts.
+
+## v25 shadow forecast (`estimates_2026-12-25_v25shadow.csv`)
+
+A second challenger, frozen on 26 December 2026 from the 25 December data. Not shown on the site and not part of the 8 January comparison of
+v23 and v24. Columns: `id`, `name`, `tm_value`, `forecast`; no ranges. For each player take the first value dated after 16 November 2026, and
+count it only if it is dated after 26 December 2026. Scoring and switch rule: `src/v25/README.md`.
