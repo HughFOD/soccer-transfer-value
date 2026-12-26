@@ -53,11 +53,7 @@ body{background:var(--paper);color:var(--ink);font:17px/1.65 var(--serif);-webki
 a{color:var(--green)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
 nav.site{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 0 4px;border-bottom:1px solid var(--rule);font:500 14px var(--sans)}
-nav.site .mark{text-decoration:none;color:var(--ink);font-weight:600}
-nav.site .tabs{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-nav.site .tabs a,nav.site .mark{padding:12px 0}
-nav.site .tabs a{text-decoration:none;color:var(--soft)}
-nav.site .tabs a:hover,nav.site .tabs a.on{color:var(--green)}
+nav.site .mark{padding:12px 0;text-decoration:none;color:var(--ink);font-weight:600}
 h1,h2{font-family:var(--display);font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0;color:var(--ink)}
 h1{font-size:clamp(33px,5.6vw,60px);line-height:1.04}
 h1 span{color:inherit}
@@ -229,7 +225,7 @@ main{display:block}main:focus{outline:none}
 #disagree .sim>span:last-child{text-align:right}@media (min-width:380px){#disagree .sim>span:last-child{flex:none}}
 @media (max-width:360px){.sc-nums .lead .v{font-size:27px}}
 @media (max-width:760px){.sc-nums .word .v{font-size:25px}}
-@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}nav.site{gap:0 14px}nav.site .tabs{gap:14px}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .v{min-height:36px}.onward{grid-template-columns:1fr;gap:8px}.hero-search input{flex:1 1 100%}}
+@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .v{min-height:36px}.onward{grid-template-columns:1fr;gap:8px}.hero-search input{flex:1 1 100%}}
 </style>
 <script>
 (function(){
@@ -254,7 +250,7 @@ main{display:block}main:focus{outline:none}
 <body>
 <div class="wrap">
 <a class="skip" href="#main">Skip to content</a>
-<nav class="site" aria-label="hughod.com"><a class="mark" href="https://hughod.com/">hughod.com</a><span class="tabs"><a href="https://hughod.com/">home</a><a href="https://hughod.com/projects.html" class="on">projects</a><a href="https://hughod.com/about.html">about</a><a href="https://hughod.com/contact.html">contact</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></span></nav>
+<nav class="site" aria-label="hughod.com"><a class="mark" href="https://hughod.com/">hughod.com</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></nav>
 
 <nav class="secnav" id="secnav" aria-label="Sections">
   <a href="#player" data-v="player">Player</a><a href="#prices" data-v="prices">Prices</a><a href="#gaps" data-v="gaps">Big gaps</a><a href="#how" data-v="how">How it works</a>
