@@ -12,3 +12,4 @@ out/*.txt
 dashboard/scouting_report.html
 out/estimates_*shadow.csv
 data/v25/
+data/v26/
