@@ -325,7 +325,11 @@ if os.environ.get("DEEP") == "1" and UND.exists():
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]
     pcols = sorted({"p_" + k for ks in U.ROLE_KEYS.values() for k in ks} | {"p_npxg", "p_xa", "p_chances", "p_dribbles", "p_passes", "p_tackles", "p_recoveries", "p_press_wins"})
     pcols = [c for c in pcols if c in f]
-    players["pct"] = [[None if pd.isna(v) else round(float(v), 3) for v in row] for row in f[pcols].to_numpy()]
+    page_score, defending = U.page_role_score(f, ROLE_OF)   # display only: the models use f["role_score"]
+    players["role_score"] = [None if pd.isna(v) else round(float(v), 4) for v in page_score]
+    pct = f[pcols].assign(p_defending=defending)
+    pcols = list(pct.columns)
+    players["pct"] = [[None if pd.isna(v) else round(float(v), 3) for v in row] for row in pct.to_numpy()]
     ser = json.load(open(INTERIM / "underlying_series.json"))
     players["series"] = [ser.get(str(i), []) for i in f["id"]]
     # similar players: same role, closest role-percentile profile + age (display only; not a model input)
@@ -348,7 +352,7 @@ if os.environ.get("DEEP") == "1" and UND.exists():
             near = [j for j in cand if _v[a] / 3 <= _v[j] <= _v[a] * 3]
             sim[a] = (near + [j for j in cand if j not in near])[:5]
     players["similar"] = sim
-    DEEP_META = {"pct_cols": pcols, "role_keys": U.ROLE_KEYS}
+    DEEP_META = {"pct_cols": pcols, "role_keys": {r: ks + ["defending"] * (r in U.DEF_SHARE) for r, ks in U.ROLE_KEYS.items()}}
 else:
     DEEP_META = None
 players["fee_lo"] = _base * np.exp(_lr + _q[:, 0])

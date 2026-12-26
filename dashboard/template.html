@@ -297,7 +297,7 @@ main{display:block}main:focus{outline:none}
       <dt>Model vs TM</dt><dd>How far the model sits above or below Transfermarkt. Goalkeepers stay grey: we don't flag them.</dd>
       <dt>Stats view</dt><dd>A price from his performances, age, club level and past transfer fees, ignoring his past Transfermarkt values. Rough: typically <span data-v24="stats_median_ape">28.2</span>% off, worse for keepers. Check €100m+ values by hand.</dd>
       <dt>xG+xA/90</dt><dd>Goals and assists you'd expect per 90 minutes from the chances he gets and makes. No penalties, several seasons, in Premier League terms.</dd>
-      <dt>Role score</dt><dd>His average percentile on the stats that matter for his role.</dd>
+      <dt>Role score</dt><dd>His average percentile on the stats that matter for his role. Defending counts for everyone but goalkeepers: 10% for strikers, 15% for wingers, 20% for attacking midfielders, more further back.</dd>
       <dt>Likely fee</dt><dd>What a Premier League club would typically pay, based on 2,211 real transfers.</dd>
       <dt>Prev. value</dt><dd>His Transfermarkt value before the current one.</dd>
     </dl></details>
@@ -538,7 +538,7 @@ const FULL = DATA.models.full, STATS = DATA.models.stats_only;
 
 // ---------- scouting card
 const ROLE_NAME = {GK:"goalkeepers", CB:"centre-backs", FB:"full-backs", DM:"defensive midfielders", CM:"central midfielders", AM:"attacking midfielders", W:"wingers", CF:"centre-forwards"};
-const MET = {npxg:["Expected goals (xG), no penalties", "u_npxg", 2], xa:["Expected assists (xA)", "u_xa", 2], xgot_minus_xg:["Shot placement (xG on target − xG)", "u_xgot_minus_xg", 2],
+const MET = {defending:["Defending", null], npxg:["Expected goals (xG), no penalties", "u_npxg", 2], xa:["Expected assists (xA)", "u_xa", 2], xgot_minus_xg:["Shot placement (xG on target − xG)", "u_xgot_minus_xg", 2],
   npg:["Non-penalty goals", "u_npg", 2], shots:["Shots", "u_shots", 1], sot:["Shots on target", "u_sot", 1], xg_per_shot:["xG per shot (chance quality)", "u_xg_per_shot", 2, ""],
   chances:["Chances created", "u_chances", 1], bcc:["Big chances created", "u_bcc", 2], dribbles:["Dribbles completed", "u_dribbles", 1],
   passes:["Accurate passes", "u_passes", 0], long_balls:["Accurate long balls", "u_long_balls", 1], tackles:["Tackles", "u_tackles", 1],

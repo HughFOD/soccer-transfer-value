@@ -73,8 +73,20 @@ ROLE_W = {"CF": {"npxg": 2, "npg": 0.5, "shots": 0.5}, "W": {"rating": 2},
 # Attacking midfielders: core (xA, big chances, npxG, dribbles) plus the better of a playmaker part (line-breaking,
 # final third, chances) or a box part (touches in box, shots on target), weight 4 : 2 (AM expert, +0.055 value tracking)
 AM_CORE, AM_PLAY, AM_BOX = ["xa", "bcc", "npxg", "dribbles"], ["m_line_breaking", "m_final_third", "chances"], ["m_touches_box", "sot"]
+# Defending in the page's role score. CM, DM, FB and CB keys already hold it (25% to about 60%); these three had none.
+# Display only (page_role_score, used by export.py): role_score itself is a model input and stays as it was.
+DEF_KEYS = ["tackles", "interceptions", "recoveries", "m_duel_share", "press_wins"]
+DEF_SHARE = {"CF": 0.10, "W": 0.15, "AM": 0.20}
 LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors", "m_disp_per100"}
 OUTPUT = "xgxa90"   # the composite used for trends, ageing curves and the projection (npxG + xA per 90)
+
+
+def page_role_score(f, roles):
+    """(role score shown on the page, defending percentile), one per row of f; defending is NaN outside DEF_SHARE."""
+    roles = pd.Series(np.asarray(roles), index=f.index)
+    share = roles.map(DEF_SHARE)
+    defending = f[["p_" + k for k in DEF_KEYS]].mean(axis=1).where(share.notna())
+    return ((1 - share) * f["role_score"] + share * defending).fillna(f["role_score"]), defending
 
 
 def num(x):
