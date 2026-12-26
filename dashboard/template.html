@@ -416,7 +416,7 @@ $("#tiles").innerHTML = [
 // how far to trust his stats view, in a few words (shown wherever the number is)
 const svNote = p => p.sv_big ? "€100m+ values: check by hand" : p.sv_lowconf ? "Low confidence: first Transfermarkt value" : p.pos_group === "GK" ? "Low confidence for keepers" : `Typical miss ${Math.round(SV_ERR[p.pos_group] || 30)}%`;
 // the player the page opens on; if he leaves the data, the highest-valued player we price
-const FEATURED = "Harry Kane";
+const FEATURED = "Jude Bellingham";
 const START = (h => h >= 0 ? h : P.reduce((b, p, i) => !p.priceless && (b < 0 || p.market_value_eur > P[b].market_value_eur) ? i : b, -1))(P.findIndex(p => p.name === FEATURED));
 
 // ---------- scatter
