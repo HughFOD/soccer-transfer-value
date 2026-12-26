@@ -19,6 +19,8 @@ class PressRule:
     closing: float = 2.0      # m/s towards the man on the ball
     min_time: float = 0.3     # s it has to last
     join_gap: float = 1.0     # s; shorter pauses are the same press
+    lead: float = 0.3         # s before the opponent's first touch that also count, for a man already closing
+    tight: float = 1.0        # m/s; the closing speed needed once he is within `touch`
     clear: float = 0.35       # pressure (0-1) that makes it a clear press; about 4 m away, goal side
     faint: float = 0.10       # below this he never got there; about 6.5 m away, goal side
     touch: float = 2.75       # m; this close is a clear press from any side (coaches say 2 to 3 yards)
@@ -134,8 +136,13 @@ def presses(m, rule=PressRule()):
 
     grade: 2 a clear press, 1 borderline, 0 he set off but never got near."""
     found, chances = [], []
-    for team, a, b, end in spells(m):
-        tgt = targets(m, a, b)
+    dead = np.isnan(m.ball[:, 0]) | np.r_[False, np.diff(m.period) != 0]
+    for team, first, b, end in spells(m):
+        a = first
+        while a > 0 and first - a < round(rule.lead * FPS) and not dead[a] and not dead[a - 1]:
+            a -= 1
+        tgt = targets(m, first, b)
+        tgt = np.r_[np.full(first - a, tgt[0]), tgt]
         T = np.arange(a, b)
         tpos, tvel = m.xy[T, tgt], np.nan_to_num(m.vel[T, tgt])
         for p in np.where((m.team != team) & (m.group != 'Goalkeeper'))[0]:
@@ -147,7 +154,7 @@ def presses(m, rule=PressRule()):
             closing = (dvel * gap).sum(1) / (dist + 1e-6)
             with np.errstate(invalid='ignore'):
                 prob = reach_probability(dpos, dvel, tpos, tvel)
-                on = (prob >= rule.prob) & (closing >= rule.closing)
+                on = (prob >= rule.prob) & (closing >= rule.closing) | (dist <= rule.touch) & (closing >= rule.tight)
                 near = dist <= rule.near
             mine = runs(on, round(rule.min_time * FPS), round(rule.join_gap * FPS))
             goal = np.stack([-m.sign(m.team[p])[a:b] * m.pitch[0] / 2, np.zeros(b - a)], axis=1)
@@ -160,7 +167,7 @@ def presses(m, rule=PressRule()):
                 peak, got = force[s:stop][same].max(), np.nanmin(dist[s:stop][same])
                 g = 2 if peak >= rule.clear or got <= rule.touch else 1 if peak >= rule.faint else 0
                 grade.append(min(g, 1) if m.seen[k:a + e, p].mean() < rule.seen else g)
-                found.append(dict(player=p, start=k, end=a + e, target=int(tgt[s]), spell_start=a, spell_end=b,
+                found.append(dict(player=p, start=k, end=a + e, target=int(tgt[s]), spell_start=first, spell_end=b,
                                   spell_end_type=end, min_dist=float(got),
                                   grade=grade[-1], pressure=float(peak),
                                   peak_closing=float(np.nanmax(closing[s:e])),

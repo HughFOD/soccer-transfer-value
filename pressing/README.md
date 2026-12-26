@@ -1,12 +1,14 @@
 # Pressing and tracking back (practice version)
 
 Two measures of off-the-ball defending, built on [SkillCorner's open data](https://github.com/SkillCorner/opendata):
-20 A-League matches from 2024-25 (their README says 10). Nothing here feeds the site or the value model.
+20 A-League matches from 2024-25 (their README says 10), and tested again on the 2022 World Cup (see below). Nothing here
+feeds the site or the value model.
 
 ## Definitions
 
 **Press.** An outfield defender closes on the man on the ball at 2 m/s or more, for at least 0.3 s, with at least a
-10% chance of reaching him within 1.5 s. The chance comes from
+10% chance of reaching him within 1.5 s. Within 2.75 m, closing at 1 m/s is enough. The 0.3 s before the opponent's first
+touch counts too, so a man already charging in when the ball changes hands isn't missed. The chance comes from
 [Bekkers' Pressing Intensity](https://arxiv.org/html/2501.04712v2). While a pass travels, the man about to receive it
 counts as the man on the ball. Pauses under a second are the same press.
 *Press rate* is presses per chance to press; a chance is being within 15 m of the ball for half a second.
@@ -46,20 +48,20 @@ always predicted from other matches.
 | Check | Pressing | Tracking back |
 |---|---|---|
 | Made-up plays (`test_measures.py`) | pass | pass |
-| Agreement with SkillCorner's labels, 10 held-out matches (F1) | 0.79; 0.71 for "within five yards" | no labels exist |
+| Agreement with SkillCorner's labels, 10 held-out matches (F1) | 0.77 (0.79 before the World Cup fix); 0.71 for "within five yards" | no labels exist |
 | Watched by Hugh | "most looked like real presses", but it isn't clear which group he watched; called one borderline, which is now graded borderline | led to the rule for strikers |
 | Chances per player per match | 65 | 3 to 4 |
-| Same players, different matches, position removed (r) | 0.46 (90% range 0.32 to 0.59), 87 players; -0.08 when shuffled | 0.43 (0.15 to 0.65), 22 players with 5+ chances in each half; 0.06 (-0.36 to 0.41) when shuffled: promising, not proven |
-| Same, against teammates in the same match | 0.45 (0.31 to 0.59) | 0.28 (-0.01 to 0.52) |
+| Same players, different matches, position removed (r) | 0.39 (90% range 0.24 to 0.53), 87 players; 0.12 on average over 100 shuffles, none as high | 0.43 (0.15 to 0.65), 22 players with 5+ chances in each half; -0.09 over 100 shuffles, 2 as high: promising, not proven |
+| Same, against teammates in the same match | 0.37 (0.22 to 0.51) | 0.28 (-0.01 to 0.52) |
 | Matches per player for a 0.7 score (optimistic) | about 4 | about 7 |
 | Player-moments on camera | 97% | 66% |
 
 - Press settings were tuned on the other 10 matches. SkillCorner's labels come from their software, not from people
   watching, and share our tracking data and possession list, so agreement isn't proof that either is right.
-- The man on the ball loses it 30% of the time when clearly pressed, 18% when the press is borderline, 21% when the
-  presser never got near and 19% with no press. SkillCorner's own 1-to-5 pressure rating averages 3.5, 2.6, 2.7 and 2.0. That is
+- The man on the ball loses it 31% of the time when clearly pressed, 18% when the press is borderline, 22% when the
+  presser never got near and 16% with no press. SkillCorner's own 1-to-5 pressure rating averages 3.6, 2.6, 2.6 and 1.8. That is
   an association, not proof that the press caused it: longer spells on the ball give pressers more time to arrive.
-- 61% of presses are clear, 19% borderline and 20% never got near. For tracking back, 19% clearly ran back, 30%
+- 63% of presses are clear, 18% borderline and 19% never got near. For tracking back, 19% clearly ran back, 30%
   ran but didn't get there, 24% jogged and 27% didn't go.
 - We compared six ways to score a run back: yes or no, three grades, share of the ground to the ball made up, average speed,
   best one-second speed, and a mix. None was reliably steadier than the rest. Best one-second speed was among the
@@ -84,6 +86,37 @@ always predicted from other matches.
   (checked before the rule for strikers).
 - A low score isn't laziness. A coach may tell any player to stay up.
 
+- The stand-in, position-error and cut-off checks above were run before the World Cup fix and not repeated.
+
+## The 2022 World Cup (26 December 2026)
+
+Gradient Sports (was PFF FC) shares tracking and events for all 64 matches, with pressure logged by people. **Private
+practice only**: the files carry no usage terms and are marked "proprietary information", so neither they nor anything
+rebuilt from them belongs in this repo or on the site.
+
+*Who is who.* In 12 matches the tracking and event files put named players in different places, so those are left out. In
+others the man on the ball is often far from it. Neither check looks at pressing. 52 matches pass the first, and 30 also
+have the man on the ball within 5 m in at least 85% of touches. Those 30 are used for single moments, the 52 for players.
+
+*What it caught.* Our first rules agreed with people less than "within five yards" did, in every match. We were missing
+defenders already closing in when the ball changed hands (9 in 10 of them), and tight marking at walking pace. Both were
+fixed using 15 matches and half the A-League, then checked on the rest:
+
+| Held-out matches | Before | After | Within five yards |
+|---|---|---|---|
+| Was he pressed? Against people, 15 World Cup matches (F1) | 0.67 | 0.71 | 0.72 |
+| Same defender named as the person did | 52% | 66% | 67% |
+| SkillCorner's software labels, 10 A-League matches (F1) | 0.79 | 0.77 | 0.71 |
+
+- So on single moments we match the simple rule against people, and don't beat it. Their own guide starts from five
+  yards, which favours it. Of our clear presses, people logged some kind of pressure on 82%.
+- Presses per minute rank players much as people do: r 0.76 with position removed (214 players). Five yards does as well (0.77).
+- Pressing is steady across matches: 0.34 (0.24 to 0.44) on 140 players, 0.07 when shuffled.
+- Tracking back gives nearly the same mix as the A-League (21% clearly ran back, 30% ran but didn't get there, 22% jogged,
+  27% didn't). Steadiness is 0.23 (-0.04 to 0.50) on 63 players with 5+ chances a half and 0.44 (0.17 to 0.67) on 27 with
+  8+. 1 and 2 of 100 shuffles did as well. It is a real but weak signal, and people logged nothing to check it against.
+- 63% of tracking-back moments were on camera.
+
 ## Trap
 
 The tracking file's own possession field names the player in under a fifth of frames. Using it hid about half the
@@ -99,5 +132,6 @@ and check it against the sha256 in the clone's pointer file. The results used co
 ```bash
 python -m pytest pressing
 python pressing/evaluate.py OPEN_DATA TRACKING_DIR OUT_DIR   # tests and players.csv
+python pressing/evaluate_worldcup.py DATA CACHE [OUT_DIR] [AWAY]   # also needs orjson; keep DATA and CACHE out of the repo
 python pressing/viewer.py OPEN_DATA TRACKING_DIR viewer.html # watch random plays
 ```

@@ -188,3 +188,14 @@ def test_carrier_comes_from_events_and_stoppages_are_marked(tmp_path):
     who, dead = carriers(f, np.arange(10, 20), {7: 0, 8: 1, 9: 2})
     assert who.tolist() == [-1, -1, 0, 0, 0, -1, 1, 1, -1, -1]
     assert np.where(dead)[0].tolist() == [8]
+
+
+def test_already_charging_in_when_the_ball_changes_hands_is_a_press():
+    # the new man has it for a tenth of a second, too short on its own to see the defender closing
+    paths = {CARRIER: lambda s: (0, 0), DEF: lambda s: (max(6 - 4 * s, .5), 0), ('mate', 1, 'Midfielder'): lambda s: (20, 0)}
+    m = play(paths, lambda s: 2 if s < 1 else 0 if s < 1.05 else -1)
+    assert [f['player'] for f in presses(m)[0]] == [1]
+
+
+def test_standing_still_beside_the_man_on_the_ball_is_not_a_press():
+    assert n_presses(lambda s: (2, 0)) == 0
