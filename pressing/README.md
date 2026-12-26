@@ -71,6 +71,12 @@ always predicted from other matches.
   which shows that figure is far too hopeful when chances bunch within a match. Read ours as a minimum.
 - People labelling World Cup passes called pressure half the time at [2.8 m](https://github.com/ChunghyeonNa/SSAC2027_soccer_pressure),
   close to our 2.75 m line for a clear press.
+- Simple counts as a stand-in for pressing (position removed; correlation with clear presses in other matches, 30 players):
+  ball won in the attacking third 0.42, tackles 0.00, interceptions -0.08, all ball-winning 0.02. FotMob's
+  `poss_won_att_3rd` is the big-five version. It exists for 2026-27 only and about a third of its spread looks real, so it is a
+  weak clue and not a stand-in.
+- With made-up position errors of about 1.4 m, 52% of clear presses stay clear, but players' average scores still match the
+  originals at r 0.76. The 2022 World Cup data may be about that rough.
 - Players who are mostly off camera appear to run back less than their situation predicts (35% v 39%), and players
   mostly on camera more (60% v 56%). SkillCorner's guesses may be hiding some runs.
 - The order of players depends on what counts as a run: moving the cut-off from 4 m/s to 3 or 5 gives a rank
