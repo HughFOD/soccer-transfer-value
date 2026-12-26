@@ -69,5 +69,5 @@ player's current value, e.g. Raya), and a few small cells of the site's v24 rang
 ## v25 shadow forecast (`estimates_2026-12-25_v25shadow.csv`)
 
 A second challenger, frozen on 26 December 2026 from the 25 December data. Not shown on the site and not part of the 8 January comparison of
-v23 and v24. Columns: `id`, `name`, `tm_value`, `forecast`; no ranges. Count only values dated after 26 December 2026. Scoring and switch
-rule: `src/v25/README.md`.
+v23 and v24. Columns: `id`, `name`, `tm_value`, `forecast`; no ranges. For each player take the first value dated after 16 November 2026, and
+count it only if it is dated after 26 December 2026. Scoring and switch rule: `src/v25/README.md`.
