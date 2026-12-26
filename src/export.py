@@ -325,9 +325,16 @@ if os.environ.get("DEEP") == "1" and UND.exists():
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]
     pcols = sorted({"p_" + k for ks in U.ROLE_KEYS.values() for k in ks} | {"p_npxg", "p_xa", "p_chances", "p_dribbles", "p_passes", "p_tackles", "p_recoveries", "p_press_wins"})
     pcols = [c for c in pcols if c in f]
-    page_score, defending = U.page_role_score(f, ROLE_OF)   # display only: the models use f["role_score"]
+    # attackers' ball-winning numbers for the page (gaps left out, not zero); the models use f's own columns
+    _d = pd.read_csv(INTERIM / "page_defending.csv", dtype={"id": str}).set_index("id").reindex(f["id"].astype(str))
+    _d = _d.set_index(f.index).where(f["role_score"].notna())
+    page_score = U.page_role_score(f["role_score"], pd.Series(ROLE_OF, index=f.index), _d["p_defending"])
     players["role_score"] = [None if pd.isna(v) else round(float(v), 4) for v in page_score]
-    pct = f[pcols].assign(p_defending=defending)
+    pct = f[pcols].assign(p_defending=_d["p_defending"])
+    _att = np.isin(ROLE_OF, list(U.DEF_SHARE))
+    for k in U.DEF_KEYS:
+        pct["p_" + k] = pct["p_" + k].where(~_att, _d["p_" + k])
+        players["u_" + k] = [None if pd.isna(v) else round(float(v), 4) for v in f["u_" + k].where(~_att, _d["u_" + k])]
     pcols = list(pct.columns)
     players["pct"] = [[None if pd.isna(v) else round(float(v), 3) for v in row] for row in pct.to_numpy()]
     ser = json.load(open(INTERIM / "underlying_series.json"))

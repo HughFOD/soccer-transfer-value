@@ -73,20 +73,36 @@ ROLE_W = {"CF": {"npxg": 2, "npg": 0.5, "shots": 0.5}, "W": {"rating": 2},
 # Attacking midfielders: core (xA, big chances, npxG, dribbles) plus the better of a playmaker part (line-breaking,
 # final third, chances) or a box part (touches in box, shots on target), weight 4 : 2 (AM expert, +0.055 value tracking)
 AM_CORE, AM_PLAY, AM_BOX = ["xa", "bcc", "npxg", "dribbles"], ["m_line_breaking", "m_final_third", "chances"], ["m_touches_box", "sot"]
-# Defending in the page's role score. CM, DM, FB and CB keys already hold it (25% to about 60%); these three had none.
-# Display only (page_role_score, used by export.py): role_score itself is a model input and stays as it was.
-DEF_KEYS = ["tackles", "interceptions", "recoveries", "m_duel_share", "press_wins"]
+# Winning the ball back in the page's role score. CM, DM, FB and CB keys already hold defending (25% to about 60%);
+# these three roles had none. Display only: kept out of underlying_b5.csv, because every column there is a model input.
+# Left out: press_wins (published for 2026-27 only) and m_duel_share (for attackers, mostly dribbles and fouls won).
+DEF_KEYS = ["tackles", "interceptions", "recoveries"]
 DEF_SHARE = {"CF": 0.10, "W": 0.15, "AM": 0.20}
 LOWER_IS_BETTER = {"m_dribbled_past", "m_dispossessed", "m_errors", "m_disp_per100"}
 OUTPUT = "xgxa90"   # the composite used for trends, ageing curves and the projection (npxG + xA per 90)
 
 
-def page_role_score(f, roles):
-    """(role score shown on the page, defending percentile), one per row of f; defending is NaN outside DEF_SHARE."""
-    roles = pd.Series(np.asarray(roles), index=f.index)
+def page_role_score(role_score, roles, defending):
+    """Role score shown on the page: DEF_SHARE of the defending percentile, the rest the usual score."""
     share = roles.map(DEF_SHARE)
-    defending = f[["p_" + k for k in DEF_KEYS]].mean(axis=1).where(share.notna())
-    return ((1 - share) * f["role_score"] + share * defending).fillna(f["role_score"]), defending
+    return ((1 - share) * role_score + share * defending).fillna(role_score)
+
+
+def page_defending(long, role_of, k_m):
+    """For DEF_SHARE roles: per-90 rates (u_) and role percentiles (p_) of DEF_KEYS, and p_defending, their mean. FotMob leaves these stats out for players with
+    few minutes in a season; those minutes are left out here instead of counting as zero tackles."""
+    n = long.w * long.n90 * long["def_cov"].fillna(0)
+    total_n = n.groupby(long.id).sum()
+    roles = pd.Series(role_of).reindex(total_n.index)
+    out = {}
+    for m in DEF_KEYS:
+        tot = (long.w * long[m].fillna(0)).groupby(long.id).sum()
+        prior = roles.map((tot / total_n.replace(0, np.nan)).groupby(roles).median())
+        rate = ((tot + k_m[m] * prior) / (total_n + k_m[m])).where(total_n >= 5)
+        out["u_" + m], out["p_" + m] = rate, rate.groupby(roles).rank(pct=True)
+    out = pd.DataFrame(out)
+    out["p_defending"] = out[["p_" + m for m in DEF_KEYS]].mean(axis=1, skipna=False)
+    return out[roles.isin(list(DEF_SHARE))]
 
 
 def num(x):
@@ -151,6 +167,7 @@ def fm_tables():
             for k, m in FM_BASE.items():
                 v = p.get(k, 0) or 0
                 r[m] = v * mn / 90 if k in PER90 else v
+            r["def_min"] = mn if p.get("ball_recovery") is not None else 0   # minutes that carry defensive stats
             for m in FM_DEEP:
                 r[m] = dstat[m].get(str(pid), 0.0) or 0.0
             rows.append(r)
@@ -231,11 +248,12 @@ def build():
         F[c + "_x"] = F[c] * F["fm_min"]
     for c in ("team_xg_pm", "team_xga_pm", "team_poss"):   # minutes that carry team context (no silent zeros)
         F[c + "_m"] = F["fm_min"].where(F[c].notna(), 0)
-    agg = {c: "sum" for c in list(FM_METRICS) + ["fm_min"] + [c + "_x" for c in ("fm_rating_s", "team_xg_pm", "team_xga_pm", "team_poss")]
+    agg = {c: "sum" for c in list(FM_METRICS) + ["fm_min", "def_min"] + [c + "_x" for c in ("fm_rating_s", "team_xg_pm", "team_xga_pm", "team_poss")]
            + [c + "_m" for c in ("team_xg_pm", "team_xga_pm", "team_poss")]}
     agg.update({"fm_team": "first", "fm_league": "first", "fm_id": "first"})
     F["rated_min"] = F["fm_min"].where(F["fm_rating_s"].notna(), 0); agg["rated_min"] = "sum"
     F = F.groupby(["id", "season"]).agg(agg).reset_index()
+    F["def_cov"] = F.pop("def_min") / F["fm_min"].replace(0, np.nan)
     F["fm_rating_s"] = F.pop("fm_rating_s_x") / F["rated_min"].replace(0, np.nan)
     for c in ("team_xg_pm", "team_xga_pm", "team_poss"):
         F[c] = F.pop(c + "_x") / F.pop(c + "_m").replace(0, np.nan)
@@ -268,6 +286,7 @@ def build():
         for k in MK:
             if k in long:
                 long.loc[is27 & long["id"].isin(agg.index), k] = ids27[have].map(agg[k]).to_numpy()
+        long.loc[is27 & long["id"].isin(agg.index), "def_cov"] = 1.0   # match data has every stat
         _mm = ids27[have].map(agg["_min"]).to_numpy()
         long.loc[is27 & long["id"].isin(agg.index), "fm_min"] = _mm
         # match rating from the same matches (it was the season-list rating: a full-season figure)
@@ -342,6 +361,8 @@ def build():
         na = (g.w * g[a].fillna(0)).groupby(g.id).sum(); nb = (g.w * g[b].fillna(0)).groupby(g.id).sum()
         feats["u_" + r] = ((na + pr0 * k0) / (nb + k0)).where(nb > 0)
     feats["u_xgxa"] = feats["u_npxg"] + feats["u_xa"]
+    if not PIT:
+        page_defending(g, role_of, K_M).rename_axis("id").to_csv(INTERIM / "page_defending.csv")
     fmr = g.dropna(subset=["fm_rating_s"])
     feats["u_rating"] = ((fmr.fm_rating_s * fmr.w * fmr.n90).groupby(fmr.id).sum() + 6.7 * K) / ((fmr.w * fmr.n90).groupby(fmr.id).sum() + K)
     # keepers' standing (GK expert): seasons with 2,000+ league minutes

@@ -297,7 +297,7 @@ main{display:block}main:focus{outline:none}
       <dt>Model vs TM</dt><dd>How far the model sits above or below Transfermarkt. Goalkeepers stay grey: we don't flag them.</dd>
       <dt>Stats view</dt><dd>A price from his performances, age, club level and past transfer fees, ignoring his past Transfermarkt values. Rough: typically <span data-v24="stats_median_ape">28.2</span>% off, worse for keepers. Check €100m+ values by hand.</dd>
       <dt>xG+xA/90</dt><dd>Goals and assists you'd expect per 90 minutes from the chances he gets and makes. No penalties, several seasons, in Premier League terms.</dd>
-      <dt>Role score</dt><dd>His average percentile on the stats that matter for his role. Defending counts for everyone but goalkeepers: 10% for strikers, 15% for wingers, 20% for attacking midfielders, more further back.</dd>
+      <dt>Role score</dt><dd>His average percentile on the stats that matter for his role. Winning the ball back is 10% of it for strikers, 15% for wingers and 20% for attacking midfielders. Pressing runs and tracking back aren't measured.</dd>
       <dt>Likely fee</dt><dd>What a Premier League club would typically pay, based on 2,211 real transfers.</dd>
       <dt>Prev. value</dt><dd>His Transfermarkt value before the current one.</dd>
     </dl></details>
@@ -538,7 +538,7 @@ const FULL = DATA.models.full, STATS = DATA.models.stats_only;
 
 // ---------- scouting card
 const ROLE_NAME = {GK:"goalkeepers", CB:"centre-backs", FB:"full-backs", DM:"defensive midfielders", CM:"central midfielders", AM:"attacking midfielders", W:"wingers", CF:"centre-forwards"};
-const MET = {defending:["Defending", null], npxg:["Expected goals (xG), no penalties", "u_npxg", 2], xa:["Expected assists (xA)", "u_xa", 2], xgot_minus_xg:["Shot placement (xG on target − xG)", "u_xgot_minus_xg", 2],
+const MET = {defending:["Winning the ball back", null, 0, "def"], npxg:["Expected goals (xG), no penalties", "u_npxg", 2], xa:["Expected assists (xA)", "u_xa", 2], xgot_minus_xg:["Shot placement (xG on target − xG)", "u_xgot_minus_xg", 2],
   npg:["Non-penalty goals", "u_npg", 2], shots:["Shots", "u_shots", 1], sot:["Shots on target", "u_sot", 1], xg_per_shot:["xG per shot (chance quality)", "u_xg_per_shot", 2, ""],
   chances:["Chances created", "u_chances", 1], bcc:["Big chances created", "u_bcc", 2], dribbles:["Dribbles completed", "u_dribbles", 1],
   passes:["Accurate passes", "u_passes", 0], long_balls:["Accurate long balls", "u_long_balls", 1], tackles:["Tackles", "u_tackles", 1],
@@ -553,7 +553,7 @@ const PCOL = DATA.deep ? Object.fromEntries(DATA.deep.pct_cols.map((c, j) => [c.
 function pctRow(p, k){
   const j = PCOL[k], v = j == null ? null : p.pct[j]; if (v == null) return "";
   const m = MET[k] || [k], raw = m[1] ? p[m[1]] : null;
-  const rv = raw == null ? "" : m[3] === "x100" ? (raw * 100).toFixed(1) : m[3] === "pts" ? (raw >= 0 ? "+" : "") + (raw * 100).toFixed(1) + " points" : m[3] === "%" ? Math.round(raw * 100) + "%" : m[3] === "" ? raw.toFixed(m[2]) : m[3] === "per90low" ? "dribbled past " + raw.toFixed(m[2]) + " times per 90" : raw.toFixed(m[2]) + " per 90";
+  const rv = m[3] === "def" ? "tackles, interceptions, recoveries" : raw == null ? "" : m[3] === "x100" ? (raw * 100).toFixed(1) : m[3] === "pts" ? (raw >= 0 ? "+" : "") + (raw * 100).toFixed(1) + " points" : m[3] === "%" ? Math.round(raw * 100) + "%" : m[3] === "" ? raw.toFixed(m[2]) : m[3] === "per90low" ? "dribbled past " + raw.toFixed(m[2]) + " times per 90" : raw.toFixed(m[2]) + " per 90";
   const col = v >= .8 ? "var(--green)" : v <= .25 ? "var(--red)" : "var(--mid)";
   return `<div class="pct"><span>${m[0]}<small>${rv}</small></span><span class="t"><i style="width:${Math.max(3, v * 100)}%;background:${col}"></i></span><span class="n">${Math.round(v * 100)}</span></div>`;
 }
