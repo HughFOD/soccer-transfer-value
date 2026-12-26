@@ -53,7 +53,7 @@ body{background:var(--paper);color:var(--ink);font:17px/1.65 var(--serif);-webki
 a{color:var(--green)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 24px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
 nav.site{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 0 4px;border-bottom:1px solid var(--rule);font:500 14px var(--sans)}
-nav.site .mark{padding:12px 0;text-decoration:none;color:var(--ink);font-weight:600}
+nav.site a{display:inline-block;padding:12px 0;text-decoration:none}nav.site .mark{color:var(--ink);font:700 19px/1.2 var(--display);margin-right:6px}nav.site .by{color:var(--soft)}nav.site a:hover{color:var(--green);text-decoration:underline}
 h1,h2{font-family:var(--display);font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0;color:var(--ink)}
 h1{font-size:clamp(33px,5.6vw,60px);line-height:1.04}
 h1 span{color:inherit}
@@ -250,7 +250,7 @@ main{display:block}main:focus{outline:none}
 <body>
 <div class="wrap">
 <a class="skip" href="#main">Skip to content</a>
-<nav class="site" aria-label="hughod.com"><a class="mark" href="https://hughod.com/">hughod.com</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></nav>
+<nav class="site" aria-label="Site"><span><a class="mark" href="#player" data-home>Scouting Report</a> <a class="by" href="https://hughod.com/">by Hugh</a></span><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></nav>
 
 <nav class="secnav" id="secnav" aria-label="Sections">
   <a href="#player" data-v="player">Player</a><a href="#prices" data-v="prices">Prices</a><a href="#gaps" data-v="gaps">Big gaps</a><a href="#how" data-v="how">How it works</a>
@@ -722,6 +722,7 @@ addEventListener("scroll", () => { clearTimeout(saveTimer); saveTimer = setTimeo
 $("#tblbox").addEventListener("scroll", () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveScroll, 120); }, {passive: true});
 addEventListener("popstate", () => route(true));
 document.addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  if (e.target.closest("[data-home]")) { e.preventDefault(); if (location.hash === "#player") scrollTo({top: 0, behavior: "instant"}); else go("#player"); return; }
   const a = e.target.closest("#secnav a, [data-go]"); if (a) { e.preventDefault(); const v = a.dataset.v || a.dataset.go; if (v !== VIEW) go(hashFor(v)); else scrollTo({top: 0, behavior: "instant"}); return; }
   const k = e.target.closest(".skip"); if (k) { e.preventDefault(); $(k.getAttribute("href")).focus(); } });
 
