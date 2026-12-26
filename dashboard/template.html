@@ -61,7 +61,7 @@ nav.site .tabs a:hover,nav.site .tabs a.on{color:var(--green)}
 h1,h2{font-family:var(--display);font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0;color:var(--ink)}
 h1{font-size:clamp(33px,5.6vw,60px);line-height:1.04}
 h1 span{color:inherit}
-h2{font-size:clamp(28px,3.4vw,36px);line-height:1.12}
+h2,h1[tabindex]{font-size:clamp(28px,3.4vw,36px);line-height:1.12}
 h3{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0}
 p{margin:0;max-width:64ch}
 .muted{color:var(--soft)}
@@ -218,11 +218,11 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
 .secnav a:focus-visible,.skip:focus-visible,.linkbtn:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 main{display:block}main:focus{outline:none}
 .view{display:grid;grid-template-columns:minmax(0,1fr);gap:52px}.view[hidden]{display:none}
-#v-player{gap:22px}h2:focus{outline:none}
+#v-player{gap:22px}h1:focus,h2:focus{outline:none}
 .skip{position:absolute;left:-9999px}.skip:focus{position:static;display:inline-block;width:fit-content;padding:10px 14px;font:600 14px var(--sans)}
 .linkbtn{border:0;background:none;color:var(--green);padding:0 4px 0 0;text-decoration:underline;text-underline-offset:3px;font:500 14px var(--sans)}
 .sc-act{display:flex;gap:4px 16px;flex-wrap:wrap}
-.onward{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+.onward{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:14px}#eg[hidden],.onward[hidden]{display:none}
 .onward a{display:grid;align-content:start;gap:3px;border-top:2px solid var(--ink);padding:14px 0;text-decoration:none;color:var(--soft);font:14px/1.45 var(--sans)}
 .onward b{font:700 20px/1.2 var(--display);color:var(--ink)}.onward a:hover b{color:var(--green)}
 #gapfilter{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#gapfilter[hidden]{display:none}#gapfilter span{overflow-wrap:anywhere}
@@ -255,11 +255,6 @@ main{display:block}main:focus{outline:none}
 <div class="wrap">
 <a class="skip" href="#main">Skip to content</a>
 <nav class="site" aria-label="hughod.com"><a class="mark" href="https://hughod.com/">hughod.com</a><span class="tabs"><a href="https://hughod.com/">home</a><a href="https://hughod.com/projects.html" class="on">projects</a><a href="https://hughod.com/about.html">about</a><a href="https://hughod.com/contact.html">contact</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></span></nav>
-<header>
-  <div class="label">Stats to __STATS_DATE__ · Transfermarkt <span class="wide">values from </span><span id="snap"></span></div>
-  <h1>What is a footballer worth?</h1>
-  <p class="lede">A model prices <span class="nplayers"></span> players in Europe's big five leagues and forecasts where Transfermarkt will value each one next.</p>
-</header>
 
 <nav class="secnav" id="secnav" aria-label="Sections">
   <a href="#player" data-v="player">Player</a><a href="#prices" data-v="prices">Prices</a><a href="#gaps" data-v="gaps">Big gaps</a><a href="#how" data-v="how">How it works</a>
@@ -267,20 +262,26 @@ main{display:block}main:focus{outline:none}
 
 <main id="main" tabindex="-1">
 <div class="view" id="v-player">
+<header>
+  <div class="label">Stats to __STATS_DATE__ · Transfermarkt <span class="wide">values from </span><span id="snap"></span></div>
+  <h1>What is a footballer worth?</h1>
+  <p class="lede">Transfermarkt puts a value on footballers, but those values are opinions. This site gives <span class="nplayers"></span> players in Europe's big five leagues a second one, built from their stats, age, contract and past prices, and predicts where Transfermarkt will go next.</p>
+</header>
 <div class="hero-search"><label for="heroq" class="sr">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Look up a player, e.g. Saka" autocomplete="off"><span class="note" id="heromsg" role="status"></span></div>
+  <div class="onward"><a href="#prices" data-go="prices"><b>All <span class="nplayers"></span> prices</b>Filter by league, club or position.</a>
+    <a href="#gaps" data-go="gaps"><b>Biggest gaps</b><span id="teaser"></span></a></div>
 <section id="scout" aria-label="Scouting card">
+  <h3 id="eg">For example</h3>
   <div class="card" id="sc"></div>
   <div class="controls" style="margin-top:18px" id="cmpbox"><label for="cmpq" class="muted">Compare with</label>
     <input id="cmpq" list="cmplist" placeholder="Type a player's name" autocomplete="off"><datalist id="cmplist"></datalist>
     <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button><span class="note" id="cmpmsg" role="status"></span></div>
   <div id="cmp2"></div>
-  <div class="onward"><a href="#prices" data-go="prices"><b>All <span class="nplayers"></span> prices</b>Filter by league, club or position.</a>
-    <a href="#gaps" data-go="gaps"><b>Biggest gaps</b><span id="teaser"></span></a></div>
 </section>
 </div>
 <div class="view" id="v-prices" hidden>
 <section>
-  <h2 tabindex="-1">Prices</h2>
+  <h1 tabindex="-1">Prices</h1>
   <p class="muted">Green: the model is 25%+ above Transfermarkt. Red: 25%+ below.</p>
   <div class="controls">
     <label for="q" class="muted">Search</label><input id="q" type="search" aria-label="Search" placeholder="Player or club">
@@ -325,7 +326,7 @@ main{display:block}main:focus{outline:none}
 </div>
 <div class="view" id="v-gaps" hidden>
 <section id="disagree">
-  <h2 tabindex="-1">Where the numbers disagree with Transfermarkt</h2>
+  <h1 tabindex="-1">Where the numbers disagree with Transfermarkt</h1>
   <p class="muted">The biggest gaps between the stats view and Transfermarkt. Worth watching, not proven bargains. The % is adjusted, so it won't match the two prices exactly.</p>
   <p class="note" id="gapfilter" hidden><span></span><button class="linkbtn" type="button">Clear filters</button></p>
   <div class="sc-grid"><div><h3 style="margin-bottom:8px">The numbers say worth more</h3><div id="dis_up"></div></div>
@@ -340,7 +341,7 @@ main{display:block}main:focus{outline:none}
 </div>
 <div class="view" id="v-how" hidden>
 <section class="how">
-  <h2 tabindex="-1">How it works</h2>
+  <h1 tabindex="-1">How it works</h1>
   <p class="muted">The dots show what goes into each price.</p>
   <div class="how-grid">
     <table>
@@ -527,7 +528,7 @@ function filterText(){ const t = id => { const e = $(id); return e.value ? e.opt
   return [$("#q").value.trim() && `“${$("#q").value.trim()}”`, t("#lgf"), t("#clubf"), t("#rolef")].filter(Boolean).join(", "); }
 function clearFilters(){ $("#q").value = $("#lgf").value = $("#rolef").value = ""; fillClubs(); SHOWN = 150; renderTable(); }
 $("#clearf").addEventListener("click", () => { clearFilters(); $("#q").focus(); });
-$("#gapfilter button").addEventListener("click", () => { clearFilters(); $("#v-gaps h2").focus({preventScroll: true}); });
+$("#gapfilter button").addEventListener("click", () => { clearFilters(); $("#v-gaps h1").focus({preventScroll: true}); });
 $("#tbl thead").addEventListener("click", e => { const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : (["name", "club"].includes(k) ? 1 : -1); sortKey = k; document.querySelectorAll("#tbl th").forEach(t => t.removeAttribute("aria-sort")); th.setAttribute("aria-sort", sortDir > 0 ? "ascending" : "descending"); renderTable(); });
 $("#tbl thead").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
 $("#more").addEventListener("click", () => { SHOWN += 150; renderTable(); });
@@ -679,7 +680,7 @@ const VIEWS = ["player", "prices", "gaps", "how"], OLD = {scout: "player", cmpbo
 let VIEW = "player", saveTimer = 0;
 const listQuery = () => { const u = new URLSearchParams(); [["q", "#q"], ["lg", "#lgf"], ["club", "#clubf"], ["pos", "#rolef"]].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) u.set(k, v); });
   if (sortKey !== "market_value_eur" || sortDir !== -1) u.set("sort", (sortDir > 0 ? "" : "-") + sortKey); const t = u.toString(); return t ? "?" + t : ""; };
-const hashFor = v => v === "player" ? "#player/" + SLUG[CUR] + (CMP != null && CMP !== CUR ? "?vs=" + SLUG[CMP] : "") : v === "how" ? "#how" : "#" + v + listQuery();
+const hashFor = v => v === "player" ? (CUR === START && (CMP == null || CMP === CUR) ? "#player" : "#player/" + SLUG[CUR]) + (CMP != null && CMP !== CUR ? "?vs=" + SLUG[CMP] : "") : v === "how" ? "#how" : "#" + v + listQuery();
 var READY = false;
 function syncUrl(){   // after a filter, sort or comparison changes: same history entry, new address
   if (!READY) return; setState(history.state, hashFor(VIEW)); syncLinks(); }
@@ -706,17 +707,18 @@ function route(moved){   // show what the address says; moved: the visitor went 
     const i = slug ? SLUG.indexOf(slug) : START, c = SLUG.indexOf(u.get("vs"));
     if (c >= 0 && c !== CMP) $("#cmpq").value = `${P[c].name} (${P[c].club})`; else if (c < 0) $("#cmpq").value = "";
     CMP = c >= 0 ? c : null; $("#cmpmsg").textContent = ""; showCard(i >= 0 ? i : START); $("#heroq").value = ""; $("#heromsg").textContent = i < 0 ? "That player isn't in the data" : "";
+    $("#eg").hidden = $("#v-player .onward").hidden = !!slug;   // the intro's links and example label, not on a player someone asked for
     if (st.from) $("#sc .sc-act").insertAdjacentHTML("afterbegin", `<button class="linkbtn" type="button" data-act="back">← Back to ${st.from === "gaps" ? "big gaps" : "prices"}</button>`);
   } else if (VIEW !== "how") applyList(u);
   if (VIEW === "prices") { if (st.n > SHOWN) { SHOWN = st.n; renderTable(); } drawScatter(); if (st.ty != null) $("#tblbox").scrollTop = st.ty; }
   document.title = (VIEW === "player" ? P[CUR].name + " | " : {prices: "Prices | ", gaps: "Big gaps | ", how: "How it works | "}[VIEW]) + "Soccer transfer value model";
   READY = true; syncLinks();
-  if (moved) { const h = (st.open != null && $(VIEW === "prices" ? `#tbl tr[data-i="${st.open}"] a` : `#v-gaps .sim[data-i="${st.open}"]`)) || $(`#v-${VIEW} h2`); if (h) h.focus({preventScroll: true}); }
-  // back or reload: where they were. A new view: its top, unless the header is still on screen above it
-  const top = $("#secnav").offsetParent ? $("#main").getBoundingClientRect().top + scrollY - $("#secnav").offsetHeight - 18 : 0;
-  scrollTo({top: st.y != null ? st.y : Math.min(scrollY, top), behavior: "instant"});
+  if (moved) { const h = (st.open != null && $(VIEW === "prices" ? `#tbl tr[data-i="${st.open}"] a` : `#v-gaps .sim[data-i="${st.open}"]`)) || $(VIEW === "player" ? "#sc .sc-name" : `#v-${VIEW} h1`); if (h) h.focus({preventScroll: true}); }
+  // back or reload: where they were. A named player: his card, past the intro. Anything else: the top
+  const top = VIEW === "player" && slug ? $("#v-player .hero-search").getBoundingClientRect().top + scrollY - $("#secnav").offsetHeight - 18 : 0;
+  scrollTo({top: st.y != null ? st.y : top, behavior: "instant"});
 }
-function share(b){ const url = location.href.split("#")[0] + hashFor("player"), done = t => { b.textContent = t; setTimeout(() => b.textContent = "Share", 2000); };
+function share(b){ const url = location.href.split("#")[0] + hashFor("player").replace(/^#player$/, "#player/" + SLUG[CUR]), done = t => { b.textContent = t; setTimeout(() => b.textContent = "Share", 2000); };
   if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({title: P[CUR].name, url}).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => done("Link copied"), () => done("Copy the address bar")); else done("Copy the address bar"); }
 history.scrollRestoration = "manual";
