@@ -1,18 +1,22 @@
 """Ten years of big-five transfers (2016-17 to 2025-26) from saved Transfermarkt pages.
 
-Input: data/raw/tm_history_pages.json, {page path: [tables]}, each table {head, club, cols, rows} with every cell as
-[text, [[link, title], ...]]. `load()` returns three tables: moves (one row per player and move), squads (one row per
+`python3 src/tm_history.py PAGES.json` parses the saved pages once into data/v24_cache/tm_history.pkl (small enough to
+travel in the data bundle); everything else reads that file with `load()`.
+
+Pages:  {page path: [tables]}, each table {head, club, cols, rows} with every cell as
+[text, [[link, title], ...]]. Result: three tables: moves (one row per player and move), squads (one row per
 player, club and season) and clubs (which league each club was in, by season). Unlike data/v24_cache/tm.pkl these
 include players who have since left the five leagues, so failed signings are not missing."""
 import json
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ROOT / "data/raw/tm_history_pages.json"
+CACHE = ROOT / "data/v24_cache/tm_history.pkl"
 
 
 def money(s):
@@ -28,7 +32,7 @@ def _id(cell, kind):
     return None, None
 
 
-def load(path=PAGES):
+def parse(path):
     pages = json.load(open(path))
     moves, squads, clubs = [], [], []
     for p, tables in pages.items():
@@ -68,14 +72,20 @@ def load(path=PAGES):
                     pid, name = _id(r[1], "spieler") if len(r) > 5 else (None, None)
                     if pid:
                         squads.append(dict(season=y, club=cid, id=pid, name=name, label=r[1][0].replace(name, "").strip(),
+                                           dob=pd.to_datetime(r[2][0][:10], format="%d/%m/%Y", errors="coerce"),
                                            joined=r[7][0], v=money(r[-1][0])))
     clubs = pd.DataFrame(clubs).drop_duplicates(["season", "club"])
     return pd.DataFrame(moves).dropna(subset=["id"]).drop_duplicates(["season", "way", "club", "id", "other", "fee_text"]), \
         pd.DataFrame(squads).drop_duplicates(["season", "club", "id"]), clubs
 
 
+def load():
+    return pd.read_pickle(CACHE)
+
+
 if __name__ == "__main__":
-    m, s, c = load()
+    m, s, c = parse(sys.argv[1])
+    pd.to_pickle((m, s, c), CACHE)
     print(f"{len(m)} move rows, {m.id.nunique()} players; {len(s)} squad rows, {s.id.nunique()} players; "
           f"{c.groupby(['season', 'league']).size().unstack()}")
     a = m[(m.way == "in") & ~m.back]

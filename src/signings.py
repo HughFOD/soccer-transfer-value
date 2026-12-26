@@ -1,13 +1,14 @@
 """Signing suggestions: each Premier League club's positions of need and up to three players who would fix each one.
 
-Runs after src/swap_estimates.py. Reads data/v24_cache/tm.pkl (Transfermarkt values and transfers) and
+Runs after src/swap_estimates.py. Reads data/v24_cache/tm.pkl (Transfermarkt values and transfers), tm_history.pkl
+(ten years of big-five transfers and squads, src/tm_history.py) and
 out/site_data.json; writes out/signings.json, which src/build_page.py puts on the page.
 
 1. Positions of need. The Transfermarkt value of the club's last starter in each position (its second-best centre-back,
    its best right-back...) against the club's own level, compared with what is normal for that position in the league.
    Up to N_NEEDS positions at least NEED_MIN times weaker than normal; the weakest one is always listed.
 2. Realistic targets. A LightGBM classifier learns from every permanent move into the Premier League from a big-five
-   club since summer 2022 which players clubs actually buy (value and age against the club's level and its starter,
+   club since summer 2017 which players clubs actually buy (value and age against the club's level and its starter,
    the size of the step up, time at his club, how important he is there...). Only the SHORTLIST most likely players per
    club and position go on. Key players at a club of the buyer's level or bigger are then dropped: such moves almost
    never happen (the page gives the numbers). Key means first choice in his position by value, one of its KEY_RANK most
@@ -35,9 +36,11 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+import tm_history as H
+
 ROOT = Path(__file__).resolve().parents[1]
 LEAGUE = "GB1"
-FIRST, SHORTLIST, N_SHOW, STRETCH = 2022, 25, 3, 1.25
+FIRST, TEST_FROM, SHORTLIST, N_SHOW, STRETCH = 2017, 2020, 25, 3, 1.25
 N_NEEDS, NEED_MIN = 3, 1.1
 FAIR, TOP, STRETCHED, AGE_COST = 0.15, 60e6, 0.30, 0.03
 MIN_VALUE, MAX_AGE = 2e6, 33
@@ -49,7 +52,7 @@ SLOT = {"Centre-Back": "CB", "Left-Back": "LB", "Right-Back": "RB", "Defensive M
 CORE = {"Arsenal FC", "Aston Villa", "AFC Bournemouth", "Brentford FC", "Brighton & Hove Albion", "Chelsea FC",
         "Crystal Palace", "Everton FC", "Fulham FC", "Liverpool FC", "Manchester City", "Manchester United",
         "Newcastle United", "Nottingham Forest", "Tottenham Hotspur"}
-# Premier League clubs by season start; the current season comes from the data
+# Premier League clubs by season start; earlier seasons come from tm_history, the current one from the data
 SEASONS = {2022: CORE | {"West Ham United", "Wolverhampton Wanderers", "Leeds United", "Leicester City", "Southampton FC"},
            2023: CORE | {"West Ham United", "Wolverhampton Wanderers", "Burnley FC", "Luton Town", "Sheffield United"},
            2024: CORE | {"West Ham United", "Wolverhampton Wanderers", "Leicester City", "Ipswich Town", "Southampton FC"},
@@ -93,7 +96,26 @@ def load_tm():
     full = full[(g.agg(lambda s: s.value_counts(normalize=True).iloc[0]) >= 0.6) & (g.size() >= 3)]
     moves = trf[~trf.loan & ~trf.eol].assign(buyer=lambda x: x.to.map(full))
     moves = pd.concat([moves, inferred_moves(tm, mvh)], ignore_index=True).sort_values("date")
-    return tm, mvh, moves
+    return with_history(tm, mvh, moves, set(trf.id))
+
+
+def with_history(tm, mvh, moves, listed):
+    """Add players and moves the current lists lack, from ten years of transfer and squad pages. Transfer lists stay the
+    source for players who have one; the pages replace the inferred moves up to summer 2025, their last season."""
+    m, s, _ = H.load()
+    g = m.groupby("club")
+    full, league = (g[c].agg(lambda x: x.value_counts().index[0]) for c in ("club_name", "league"))
+    for y in range(FIRST, min(SEASONS)):
+        SEASONS[y] = set(full[m[(m.season == y) & (m.league == LEAGUE)].club.unique()])
+    tm = {**tm, "club_league": {**dict(zip(full, league)), **tm["club_league"]}}
+    new = s[~s.id.isin(mvh.id) & s.v.notna() & s.club.isin(full.index)]   # a squad page gives the value at the season's end
+    v = pd.DataFrame(dict(id=new.id, date=pd.to_datetime((new.season + 1).astype(str) + "-06-15"), v=new.v, club=new.club.map(full)))
+    who = new.drop_duplicates("id", keep="last").assign(pos=lambda x: x.label)[["id", "name", "dob", "pos"]]
+    tm["players"] = pd.concat([tm["players"], who], ignore_index=True).drop_duplicates("id")
+    b = m[(m.way == "in") & ~m.loan & ~m.back & ~m.id.isin(listed)]
+    b = pd.DataFrame(dict(id=b.id, date=pd.to_datetime(b.season.astype(str) + "-08-01"), buyer=b.club.map(full), mv_at=b.v, fee=b.fee))
+    later = moves.id.isin(listed) | (moves.date >= pd.Timestamp(m.season.max() + 1, 6, 1))
+    return tm, pd.concat([mvh, v]).sort_values("date"), pd.concat([moves[later], b], ignore_index=True).sort_values("date")
 
 
 def season_output():
@@ -233,7 +255,7 @@ def history(tm, mvh, moves, last):
 def backtest(X, S, last):
     """Where did real signings rank on the list the model would have made before that summer?"""
     out = []
-    for y in range(FIRST + 2, last + 1):
+    for y in range(TEST_FROM, last + 1):
         te = X[X.y == y].copy()
         te["model"] = fit(X[X.y < y]).predict_proba(te[FEATS])[:, 1]
         te["naive"] = -te.rel.abs()   # simply the players closest to the club's own level
@@ -244,7 +266,7 @@ def backtest(X, S, last):
         out.append(te[te.hit == 1])
     h = pd.concat(out)
     need = needs(S, ["y", "buyer"])
-    rep = dict(first=FIRST + 2, last=last, n=len(h), pool=int(h["pool"].median()), shortlist=SHORTLIST,
+    rep = dict(first=TEST_FROM, last=last, n=len(h), pool=int(h["pool"].median()), shortlist=SHORTLIST,
                model=round(100 * float((h.rank_model <= SHORTLIST).mean()), 1),
                naive=round(100 * float((h.rank_naive <= SHORTLIST).mean()), 1),
                random=round(100 * float((SHORTLIST / h["pool"]).clip(upper=1).mean()), 1),
