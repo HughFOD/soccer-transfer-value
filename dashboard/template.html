@@ -169,6 +169,16 @@ ul b{color:var(--ink);font-weight:600}
 @media (max-width:600px){#tbl th:nth-child(2),#tbl td:nth-child(2){display:none}.cellsub.clubsub{display:block}}
 .cellsub{display:block;font-size:12px;color:var(--faint);font-weight:400;white-space:nowrap}
 .minibar{display:inline-block;vertical-align:middle;width:40px;height:6px;background:var(--wash);border-radius:3px;margin-left:6px;overflow:hidden}.minibar i{display:block;height:100%;background:var(--green)}
+.sg{border-top:2px solid var(--ink);font:14px/1.4 var(--sans)}
+.sg-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,3fr);gap:20px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.sg-club b{display:block;font-size:16px}.sg-club span{color:var(--soft)}
+.sg-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sg-picks button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 11px;border-color:var(--rule);font-weight:400;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.sg-picks button b{display:block;font-weight:600}.sg-picks button span:not(.pill){color:var(--soft);font-size:13px}
+.sg-picks .pill{margin-top:6px}.sg-picks button:hover{border-color:var(--green)}.sg-none{color:var(--soft);align-self:center;grid-column:1/-1}
+@media (max-width:760px){.sg-row{grid-template-columns:minmax(0,1fr);gap:10px}.sg-picks{grid-template-columns:minmax(0,1fr);gap:8px}}
+.secnav .sm{display:none}
+@media (max-width:600px){.secnav.five .sm{display:inline}.secnav.five .lg{display:none}}
 .hero-search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 420px;font-size:17px}
 @media (max-width:760px){
   .sc-nums>div:nth-child(3){border-left:0;padding-left:0}.sc-nums>div:nth-child(n+3){border-top:1px solid var(--rule)}}
@@ -214,7 +224,7 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
 /* Sections of the page. Only one shows at a time; each has its own address (#prices, #player/bukayo-saka). */
 .secnav{position:sticky;top:0;z-index:6;display:flex;gap:clamp(16px,4.6vw,34px);background:var(--paper);border-bottom:1px solid var(--rule);font:600 16px var(--sans)}
 .secnav a{display:flex;align-items:center;min-height:48px;color:var(--soft);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}
-.secnav a:hover{color:var(--ink)}.secnav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+.secnav a[hidden]{display:none}.secnav a:hover{color:var(--ink)}.secnav a[aria-current]{color:var(--ink);border-color:var(--ink)}
 .secnav a:focus-visible,.skip:focus-visible,.linkbtn:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 main{display:block}main:focus{outline:none}
 .view{display:grid;grid-template-columns:minmax(0,1fr);gap:52px}.view[hidden]{display:none}
@@ -257,7 +267,7 @@ main{display:block}main:focus{outline:none}
 <nav class="site" aria-label="hughod.com"><a class="mark" href="https://hughod.com/">hughod.com</a><span class="tabs"><a href="https://hughod.com/">home</a><a href="https://hughod.com/projects.html" class="on">projects</a><a href="https://hughod.com/about.html">about</a><a href="https://hughod.com/contact.html">contact</a><button class="themebtn" id="themebtn" type="button" aria-label="Switch light or dark theme">Dark</button></span></nav>
 
 <nav class="secnav" id="secnav" aria-label="Sections">
-  <a href="#player" data-v="player">Player</a><a href="#prices" data-v="prices">Prices</a><a href="#gaps" data-v="gaps">Big gaps</a><a href="#how" data-v="how">How it works</a>
+  <a href="#player" data-v="player">Player</a><a href="#prices" data-v="prices">Prices</a><a href="#gaps" data-v="gaps"><span class="lg">Big gaps</span><span class="sm">Gaps</span></a><a href="#signings" data-v="signings" hidden><span class="lg">Who should sign who</span><span class="sm">Signings</span></a><a href="#how" data-v="how"><span class="lg">How it works</span><span class="sm">Method</span></a>
 </nav>
 
 <main id="main" tabindex="-1">
@@ -337,6 +347,15 @@ main{display:block}main:focus{outline:none}
     <li><b>Listed:</b> players worth €3m or more whose adjusted gap is at least 50% up or a third down, aged 35 or under, with 900+ league minutes in the last 12 months.</li>
     <li><b>Left out:</b> goalkeepers, players at €100m+ and players on their first Transfermarkt value. The stats view is too unreliable for them.</li>
     <li><b>Filters:</b> the lists follow the search and filters on Prices.</li></ul></details>
+</section>
+</div>
+<div class="view" id="v-signings" hidden>
+<section id="signings">
+  <h1 tabindex="-1">Who should sign who</h1>
+  <p class="muted">Each Premier League club's weakest positions, and realistic upgrades for each. A rough guide, not a prediction. Pick a club to see why each one suits.</p>
+  <div class="controls"><label for="sgclub" class="muted">Club</label><select id="sgclub"></select></div>
+  <div class="sg" id="sglist"></div>
+  <div class="note" id="sgnote" style="display:grid;gap:8px"></div>
 </section>
 </div>
 <div class="view" id="v-how" hidden>
@@ -673,14 +692,48 @@ $("#scatter").addEventListener("click", e => { const c = e.target.closest("circl
 { const best = P.filter(p => p.sv_ok === 1 && !p.priceless && p.market_value_eur >= 3e6 && p.pos_group !== "GK" && p.sv_gap != null).sort((a, b) => b.sv_gap - a.sv_gap)[0];
   $("#teaser").textContent = (best ? `Our stats view rates ${best.name} far above Transfermarkt. ` : "") + "Worth watching, not proven bargains."; }
 
+// ---------- who should sign who (src/signings.py)
+if (DATA.signings) {
+  const SG = DATA.signings, T = SG.test, clubs = Object.keys(SG.clubs).sort();
+  const SLOT_NAME = {CB: "Centre-back", LB: "Left-back", RB: "Right-back", CM: "Central midfield", AM: "Attacking midfield", LW: "Left wing", RW: "Right wing", CF: "Centre-forward"};
+  $("#sgclub").innerHTML = `<option value="">All ${clubs.length} clubs</option>` + clubs.map(c => `<option>${c}</option>`).join("");
+  const r = Math.round;
+  const PRICE = {good: ["under", "Good value"], fair: ["fair", "Fair price"], stretch: ["fair", "Worth the stretch"], pricey: ["over", "Pricey"]};
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const WHY = {adds: "Adds", more: "More", less: "Less"};
+  const why = w => w && (w.map(([kind, k, his, club]) => `<br>${WHY[kind]} ${SG.traits[k][0]}: ${his} ${SG.traits[k][1]} vs ${club}`).join("") || "<br>No clear change in style");
+  const pick = full => ([i, k, type, w]) => { const p = P[i];
+    return `<button type="button" data-i="${i}"><b>${p.name}</b><span>${p.club}, ${Math.floor(p.age)}${type ? `<br>${type}` : ""}<br>Likely fee ${eur(p.fee_mid)}${full && w ? why(w) : ""}</span><span class="pill ${PRICE[k][0]}">${PRICE[k][1]}</span></button>`; };
+  const row = (title, n, more, full) => { const now = P[n.starter];
+    return `<div class="sg-row"><div class="sg-club"><b>${title}</b><span>${more}Now: ${now.name}, ${eur(now.market_value_eur)}${full && n.short.length ? `<br>Short of: ${n.short.map(k => SG.traits[k][0]).join(", ")}` : ""}</span></div>
+      <div class="sg-picks">${n.cover ? `<span class="sg-none">${n.picks.length ? `No realistic upgrade on ${now.name}. Best alternatives:` : "No realistic target in reach right now."}</span>` : ""}${n.picks.map(pick(full)).join("")}</div></div>`; };
+  const renderSignings = () => {
+    const only = $("#sgclub").value, usual = SG.usual_age || {};
+    $("#sglist").innerHTML = only ? (usual[only] ? `<p class="muted" style="padding:12px 0 0">Average age of its signings in the last three years: about ${r(usual[only])}.</p>` : "") + SG.clubs[only].map((n, i) => row(`${i + 1}. ${SLOT_NAME[n.slot]}`, n, "", true)).join("")
+      : clubs.map(c => { const [n, ...rest] = SG.clubs[c];
+        return row(c, n, `Most needed: ${SLOT_NAME[n.slot].toLowerCase()}<br>${rest.length ? "Then: " + rest.map(m => SLOT_NAME[m.slot].toLowerCase()).join(", ") + "<br>" : ""}`); }).join("");
+  };
+  $("#sgclub").addEventListener("change", () => { renderSignings(); syncUrl(); });
+  var openSignings = club => { const s = $("#sgclub"); if (s.value !== club) { s.value = club; if (s.selectedIndex < 0) s.value = ""; renderSignings(); } };
+  $("#sglist").addEventListener("click", e => { const b = e.target.closest("button"); if (b) openPlayer(+b.dataset.i); });
+  const fold = (t, b) => `<details class="more"><summary>${t}</summary><p>${b}</p></details>`;
+  $("#sgnote").innerHTML = `<p>Tested on ${T.n} real signings since ${T.first}: our ${T.shortlist}-player shortlist included the one the club bought ${r(T.model)}% of the time. Simply picking players near the club's level gets ${r(T.naive)}%.</p>`
+    + fold("How far to trust it", `Clubs bought in the positions we list ${r(T.need_top)}% of the time, against ${r(T.need_rest)}% for their other positions. The price label compares the stats view with the likely fee, so treat it as a hint; for top players we let a higher price count less, which is our judgement. We can't test whether the final picks turn out to be good signings.`)
+    + fold("Player types", `A type is what a player does most compared with others in his position over the last 12 months: how he plays, not how well. "Short of" means the bottom seven in the league at that position this season. "Less" means he does little of something the club gets a lot of there. Numbers are his per 90 minutes against what the club gets there now, and are not adjusted for the league he plays in. We tested whether this finds real signings better and it didn't, so it doesn't change the picks.`)
+    + fold("Would his club sell?", `Clubs rarely sell key players to a club their own size or smaller, so those are left out. So are €60m+ players aged 27 or over, who seldom move to the Premier League. Players older than a club usually signs drop down its list.`)
+    + fold("What it leaves out", `Goalkeepers, loan players, anyone who moved since last summer, and fees or wages out of the club's reach. It doesn't know about injuries, tactics or whether the player wants to go. "Now" is the lowest-valued starter in that position.`);
+  $("#secnav").classList.add("five"); $("#secnav [data-v=signings]").hidden = false;
+  renderSignings();
+}
+
 // ---------- sections and web addresses
 // #player/harry-kane?vs=bukayo-saka · #prices?lg=GB1&pos=r:CB&sort=age · #gaps?lg=GB1 · #how
 // Each entry in the browser's history keeps its scroll position (y), the table's (ty), and, for a player opened from a list, that list (from) and how many steps back it is (d).
-const VIEWS = ["player", "prices", "gaps", "how"], OLD = {scout: "player", cmpbox: "player", disagree: "gaps"};
+const VIEWS = ["player", "prices", "gaps", ...(DATA.signings ? ["signings"] : []), "how"], OLD = {scout: "player", cmpbox: "player", disagree: "gaps"};
 let VIEW = "player", saveTimer = 0;
 const listQuery = () => { const u = new URLSearchParams(); [["q", "#q"], ["lg", "#lgf"], ["club", "#clubf"], ["pos", "#rolef"]].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) u.set(k, v); });
   if (sortKey !== "market_value_eur" || sortDir !== -1) u.set("sort", (sortDir > 0 ? "" : "-") + sortKey); const t = u.toString(); return t ? "?" + t : ""; };
-const hashFor = v => v === "player" ? (CUR === START && (CMP == null || CMP === CUR) ? "#player" : "#player/" + SLUG[CUR]) + (CMP != null && CMP !== CUR ? "?vs=" + SLUG[CMP] : "") : v === "how" ? "#how" : "#" + v + listQuery();
+const hashFor = v => v === "player" ? (CUR === START && (CMP == null || CMP === CUR) ? "#player" : "#player/" + SLUG[CUR]) + (CMP != null && CMP !== CUR ? "?vs=" + SLUG[CMP] : "") : v === "how" ? "#how" : v === "signings" ? "#signings" + ($("#sgclub").value ? "?" + new URLSearchParams({club: $("#sgclub").value}) : "") : "#" + v + listQuery();
 var READY = false;
 function syncUrl(){   // after a filter, sort or comparison changes: same history entry, new address
   if (!READY) return; setState(history.state, hashFor(VIEW)); syncLinks(); }
@@ -688,7 +741,7 @@ function setState(st, hash){ try { history.replaceState(st, "", hash); } catch (
 function syncLinks(){ document.querySelectorAll("#secnav a").forEach(a => { a.href = hashFor(a.dataset.v); a.dataset.v === VIEW ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); }
 function saveScroll(){ clearTimeout(saveTimer); const p = VIEW === "prices"; setState({...history.state, y: scrollY, ...(p ? {ty: $("#tblbox").scrollTop, n: SHOWN} : {})}); }
 function go(hash, state){ saveScroll(); try { history.pushState(state || {}, "", hash); } catch (e) { location.hash = hash; return; } route(true); }
-function openPlayer(i){ const st = history.state || {}, list = VIEW === "prices" || VIEW === "gaps";
+function openPlayer(i){ const st = history.state || {}, list = ["prices", "gaps", "signings"].includes(VIEW);
   if (list) setState({...st, open: i});   // so Back returns the keyboard to him
   go("#player/" + SLUG[i] + (CMP != null && CMP !== i ? "?vs=" + SLUG[CMP] : ""), list ? {from: VIEW, d: 1} : st.from ? {from: st.from, d: st.d + 1} : {}); }
 function applyList(u){   // filters and sort from an address; left alone when they already match, so the table keeps its place
@@ -708,12 +761,13 @@ function route(moved){   // show what the address says; moved: the visitor went 
     if (c >= 0 && c !== CMP) $("#cmpq").value = `${P[c].name} (${P[c].club})`; else if (c < 0) $("#cmpq").value = "";
     CMP = c >= 0 ? c : null; $("#cmpmsg").textContent = ""; showCard(i >= 0 ? i : START); $("#heroq").value = ""; $("#heromsg").textContent = i < 0 ? "That player isn't in the data" : "";
     $("#eg").hidden = $("#v-player .onward").hidden = !!slug;   // the intro's links and example label, not on a player someone asked for
-    if (st.from) $("#sc .sc-act").insertAdjacentHTML("afterbegin", `<button class="linkbtn" type="button" data-act="back">← Back to ${st.from === "gaps" ? "big gaps" : "prices"}</button>`);
-  } else if (VIEW !== "how") applyList(u);
+    if (st.from) $("#sc .sc-act").insertAdjacentHTML("afterbegin", `<button class="linkbtn" type="button" data-act="back">← Back to ${{gaps: "big gaps", signings: "signings"}[st.from] || "prices"}</button>`);
+  } else if (VIEW === "signings") openSignings(u.get("club") || "");
+  else if (VIEW !== "how") applyList(u);
   if (VIEW === "prices") { if (st.n > SHOWN) { SHOWN = st.n; renderTable(); } drawScatter(); if (st.ty != null) $("#tblbox").scrollTop = st.ty; }
-  document.title = (VIEW === "player" ? P[CUR].name + " | " : {prices: "Prices | ", gaps: "Big gaps | ", how: "How it works | "}[VIEW]) + "Soccer transfer value model";
+  document.title = (VIEW === "player" ? P[CUR].name + " | " : {prices: "Prices | ", gaps: "Big gaps | ", signings: "Who should sign who | ", how: "How it works | "}[VIEW]) + "Soccer transfer value model";
   READY = true; syncLinks();
-  if (moved) { const h = (st.open != null && $(VIEW === "prices" ? `#tbl tr[data-i="${st.open}"] a` : `#v-gaps .sim[data-i="${st.open}"]`)) || $(VIEW === "player" ? "#sc .sc-name" : `#v-${VIEW} h1`); if (h) h.focus({preventScroll: true}); }
+  if (moved) { const h = (st.open != null && $(VIEW === "prices" ? `#tbl tr[data-i="${st.open}"] a` : VIEW === "signings" ? `#sglist button[data-i="${st.open}"]` : `#v-gaps .sim[data-i="${st.open}"]`)) || $(VIEW === "player" ? "#sc .sc-name" : `#v-${VIEW} h1`); if (h) h.focus({preventScroll: true}); }
   // back or reload: where they were. A named player: his card, past the intro. Anything else: the top
   const top = VIEW === "player" && slug ? $("#v-player .hero-search").getBoundingClientRect().top + scrollY - $("#secnav").offsetHeight - 18 : 0;
   scrollTo({top: st.y != null ? st.y : top, behavior: "instant"});

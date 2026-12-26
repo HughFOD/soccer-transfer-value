@@ -54,6 +54,10 @@ The short version; every detail is in [METHOD.md](METHOD.md).
 4. **Likely fee:** what clubs actually paid, from 2,211 permanent transfers since 2021, with a contract-length
    factor; stars at elite clubs also get an asking price (a ceiling from deals between rich clubs).
 
+5. **Who should sign who:** for each Premier League club, its positions of need and up to three players who
+   would fix each one (`src/signings.py`): realistic targets learned from past moves into the league, then those the
+   stats view rates above the current starter, with a label for whether the likely fee looks good value.
+
 ## Run it
 
 ```bash
