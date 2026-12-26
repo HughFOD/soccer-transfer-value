@@ -16,6 +16,7 @@ from labels import engagements, score, within  # noqa: E402
 from load import load_id, match_ids  # noqa: E402
 from measures import presses, spells, tracking_back  # noqa: E402
 
+SITUATION = ['ahead', 'x0', 'side', 'v0', 'secs', 'higher']  # how a player was placed when the ball was lost
 RNG = np.random.default_rng(0)
 
 
@@ -78,6 +79,8 @@ def steadiness(d, value, half, least, reps=1000):
     """Correlation between two halves of each player's chances, with a 90% range from resampling players."""
     g = d.assign(half=half).groupby(['id', 'half'])[value].agg(['mean', 'size']).unstack()
     g = g[(g['size'] >= least).all(axis=1)]['mean'].to_numpy()
+    if len(g) < 10:
+        return f'only {len(g)} players with enough chances, too few to say'
     r = np.corrcoef(g.T)[0, 1]
     boot = [np.corrcoef(g[RNG.integers(0, len(g), len(g))].T)[0, 1] for _ in range(reps)]
     return dict(players=len(g), r=round(r, 2), low=round(np.quantile(boot, .05), 2), high=round(np.quantile(boot, .95), 2))
@@ -128,18 +131,20 @@ def main(open_data, tracking, out=None):
     group = pd.concat([P, C, B])[['match', 'id', 'group']].drop_duplicates()
     opp = opp.merge(group)
     t = opp.groupby('group')[['presses', 'mins']].sum()
-    N = B[B.needed].copy()
+    N = B[B.needed & B.job].copy()  # a striker left up as the outlet isn't marked down
+    out_ball = B[B.needed & ~B.job]
     N['responded'] = N.ran | N.pressed
     print(pd.DataFrame({'presses_per_30': t.presses / t.mins * 30, 'press_rate': C.groupby('group').pressed.mean(),
                         'needed': N.groupby('group').size(), 'ran_back': N.groupby('group').ran.mean(),
                         'responded': N.groupby('group').responded.mean()}).round(3).to_string())
-    print('presses', len(P), 'chances', len(C), 'caught upfield', len(B), 'needed', len(N))
+    print('presses', len(P), 'chances', len(C), 'caught upfield', len(B), 'needed and his job', len(N))
+    print('strikers staying up as the outlet, not counted:', len(out_ball), 'of whom ran back anyway', round(out_ball.ran.mean(), 3))
 
     print('\n== 4. Off-camera guessing')
     print('share of player-moments on camera: presses', round(P.seen.mean(), 2), 'tracking back', round(N.seen.mean(), 2))
     j = np.concatenate([r['jump'] for r in R])
     print('metres moved in the frame a player comes back into shot (50/90/99%):', np.round(np.quantile(j, [.5, .9, .99]), 2))
-    N['e_ran'] = expected(N, 'ran', ['ahead', 'x0', 'side', 'v0', 'secs'])
+    N['e_ran'] = expected(N, 'ran', SITUATION)
     N['view'] = pd.cut(N.seen, [-1, .2, .8, 1], labels=['mostly guessed', 'mixed', 'mostly seen'])
     print(N.groupby('view', observed=True).agg(n=('ran', 'size'), ran=('ran', 'mean'), expected=('e_ran', 'mean'),
                                                ahead=('ahead', 'mean')).round(3).to_string())
@@ -147,7 +152,7 @@ def main(open_data, tracking, out=None):
     print('\n== 5. Steady across matches? (halves never share a match; r=1 perfect, 0 noise)')
     C['above'] = C.pressed - expected(C, 'pressed', [])
     N['above'] = N.ran - N.e_ran
-    N['above_resp'] = N.responded - expected(N, 'responded', ['ahead', 'x0', 'side', 'v0', 'secs'])
+    N['above_resp'] = N.responded - expected(N, 'responded', SITUATION)
     for d, cols, least in ((C, ['pressed', 'above'], 60), (N, ['ran', 'above', 'responded', 'above_resp'], 10)):
         for c in cols:
             print(f'{c:11}', steadiness(d, c, halves(d), least))

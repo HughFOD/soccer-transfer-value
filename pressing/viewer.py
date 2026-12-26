@@ -48,7 +48,8 @@ def one(args):
         'Only we say press': [f for f in found if not hit(f, labels)],
         'Only SkillCorner says press': [k for k in real if not hit(k, found)],
         'Ran back': [r for r in back if r['ran']],
-        'Did not run back': [r for r in back if not r['ran'] and not r['pressed']],
+        'Did not run back': [r for r in back if r['job'] and not r['ran'] and not r['pressed']],
+        'Stayed up, not his job': [r for r in back if not r['job'] and not r['ran'] and not r['pressed']],
     }
     out = []
     for kind, rows in sets.items():
@@ -98,7 +99,7 @@ function draw(){const d=cur(),i=Math.floor(t),[L,W]=d.pitch,w=c.clientWidth,s=w/
  d.x.forEach((p,n)=>{if(p[i]===null)return;g.globalAlpha=d.seen[n][i]?1:.35;g.fillStyle=css(n===d.hero?'--hero':d.mate[n]?'--mate':'--opp');
   g.beginPath();g.arc(X(p[i]),Y(d.y[n][i]),R,0,7);g.fill();g.globalAlpha=1;if(n===d.hero){g.strokeStyle=css('--on');g.lineWidth=on?3:1.5;g.beginPath();g.arc(X(p[i]),Y(d.y[n][i]),R+4,0,7);g.stroke()}});
  if(d.ball[0][i]!==null){g.fillStyle=css('--on');g.beginPath();g.arc(X(d.ball[0][i]),Y(d.ball[1][i]),Math.max(2.5,R*.5),0,7);g.fill()}
- $('t').value=i;$('now').textContent=on?(/ack/.test(d.kind)&&!/Skill/.test(d.kind)?'His team has just lost the ball':'The moment in question'):''}
+ $('t').value=i;$('now').textContent=on?(d.note?'His team has just lost the ball':'The moment in question'):''}
 function loop(n){if(playing){t+=Math.min(n-last,100)/100*rate;if(t>=cur().ball[0].length)t=0;draw()}last=n;requestAnimationFrame(loop)}
 $('kind').onchange=e=>{kind=e.target.value;k=0;show()};$('next').onclick=()=>{k=(k+1)%list().length;show()};$('prev').onclick=()=>{k=(k-1+list().length)%list().length;show()};
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};$('slow').onclick=()=>{rate=rate===1?.5:1;$('slow').textContent=rate===1?'Half speed':'Full speed'};
@@ -110,7 +111,8 @@ def main(open_data, tracking, out):
     ids = match_ids(open_data)[1::2]  # matches the settings were not tuned on
     with Pool(4) as pool:
         clips = [c for r in pool.map(one, [(open_data, tracking, i, i) for i in ids], chunksize=1) for c in r]
-    kinds = ['Both of us say press', 'Only we say press', 'Only SkillCorner says press', 'Ran back', 'Did not run back']
+    kinds = ['Both of us say press', 'Only we say press', 'Only SkillCorner says press', 'Ran back', 'Did not run back',
+             'Stayed up, not his job']
     clips.sort(key=lambda c: kinds.index(c['kind']))
     with open(out, 'w') as f:
         f.write(PAGE.replace('__DATA__', json.dumps(clips, separators=(',', ':')).replace('</', '<\\/')))

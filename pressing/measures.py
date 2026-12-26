@@ -31,6 +31,7 @@ class BackRule:
     advance: float = 10.0    # m the opponent moves the ball towards his goal: he was needed
     run_speed: float = 4.0   # m/s towards his own goal (14 km/h)
     run_time: float = 1.0    # s it has to last
+    outlet: int = 1          # a striker with this many teammates or fewer ahead of him may stay up
 
 
 def reach_probability(dpos, dvel, tpos, tvel):
@@ -159,8 +160,12 @@ def tracking_back(m, found, rule=BackRule()):
             if np.isnan(x).any() or np.isnan(v).any() or x[0] - ball[0] < rule.ahead:
                 continue
             back = -v
+            mates = (m.team == team) & (m.group != 'Goalkeeper')
+            with np.errstate(invalid='ignore'):
+                higher = int((m.xy[a, mates, 0] * sg > x[0]).sum())
             rows.append(dict(
                 player=p, loss=n, start=a, end=stop, needed=bool(advance >= rule.advance), advance=float(advance),
+                higher=higher, job=bool(m.group[p] != 'Striker' or higher > rule.outlet),
                 ahead=float(x[0] - ball[0]), x0=float(x[0]), ball0=float(ball[0]),
                 side=float(abs(m.xy[a, p, 1] - m.ball[a, 1])), v0=float(back[0]), secs=(stop - a) / FPS,
                 metres=float(x[0] - x[-1]), peak=float(back.max()),

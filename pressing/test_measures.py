@@ -118,6 +118,24 @@ def test_man_already_behind_the_ball_is_left_out():
     assert [r for r in tracking_back(m, []) if r['player'] == 2] == []
 
 
+def striker_with(mates_ahead, group='Striker'):
+    m = lost_ball(lambda s: (20, 25))
+    n = len(m.frames)
+    spots = np.array([[25 + k, -10] for k in range(mates_ahead)], float).reshape(-1, 2)
+    m.xy = np.concatenate([m.xy, np.broadcast_to(spots, (n, mates_ahead, 2))], axis=1)
+    m.vel = np.concatenate([m.vel, np.zeros((n, mates_ahead, 2))], axis=1)
+    m.seen = np.ones(m.xy.shape[:2], bool)
+    m.team = np.r_[m.team, np.zeros(mates_ahead, int)]
+    m.group = np.array([*m.group[:2], group] + ['Winger'] * mates_ahead)
+    return runner_row(m)['job']
+
+
+def test_highest_strikers_may_stay_up_but_others_must_run_back():
+    assert not striker_with(0) and not striker_with(1)
+    assert striker_with(2)
+    assert striker_with(0, 'Winger')
+
+
 def test_ball_out_of_play_is_not_an_open_play_loss():
     m = lost_ball(lambda s: (20, 25))
     m.ball[19] = np.nan

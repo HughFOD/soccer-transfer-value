@@ -15,7 +15,12 @@ counts as the man on the ball. Pauses under a second are the same press.
 player who was 2 m or more upfield of the ball for up to 6 s. He was *needed* if the opponent moved the ball 10 m towards
 his goal. He *ran back* if he moved towards his own goal at 4 m/s or more for a full second.
 
-Both are also compared with what is normal for the player's position (and, for tracking back, where he started),
+*Whose job it was.* A striker with at most one outfield teammate ahead of him when the ball is lost may stay up as the
+outlet, so he isn't marked down for it (Hugh, 26 December 2026). In these matches such strikers ran back 10% of the
+time, against 25% for strikers with two or more teammates ahead. How many defenders were covering made little difference.
+The rule was chosen on all 20 matches. It can't know a coach's instructions.
+
+Both are also compared with what is normal for the player's position (and, for tracking back, where he started and how many teammates were ahead of him),
 always predicted from other matches.
 
 ## Results (26 December 2026)
@@ -24,20 +29,22 @@ always predicted from other matches.
 |---|---|---|
 | Made-up plays (`test_measures.py`) | pass | pass |
 | Agreement with SkillCorner's labels, 10 held-out matches (F1) | 0.79; 0.71 for "within five yards" | no labels exist |
-| Chances per player per match | 65 | 5 when needed |
-| Same players, different matches, position removed (r) | 0.50 (90% range 0.36 to 0.64), 87 players; 0.19 when shuffled | 0.58, but only 11 players, and 0.50 when shuffled: not shown |
-| Matches per player for a 0.7 score (optimistic) | about 3 | about 10 |
-| Player-moments on camera | 97% | 61% |
+| Watched by Hugh | "most looked like real presses" on plays only we call a press; he didn't say how many he watched | led to the rule for strikers |
+| Chances per player per match | 65 | 3 to 4 |
+| Same players, different matches, position removed (r) | 0.50 (90% range 0.36 to 0.64), 87 players; 0.19 when shuffled | can't tell: only 3 players have enough chances |
+| Matches per player for a 0.7 score (optimistic) | about 3 | about 15 |
+| Player-moments on camera | 97% | 66% |
 
 - Press settings were tuned on the other 10 matches. SkillCorner's labels come from their software, not from people
   watching, and share our tracking data and possession list, so agreement isn't proof that either is right.
 - Pressed players lose the ball more often in the defensive third (26% v 20%) and middle third (23% v 15%), but not in
   the attacking third (32% v 33%). That is an association, not proof that the press caused it.
-- Players who are mostly off camera appear to run back less than their situation predicts (23% v 27%), and players
-  mostly on camera more (49% v 45%). SkillCorner's guesses may be hiding some runs.
+- Players who are mostly off camera appear to run back less than their situation predicts (35% v 39%), and players
+  mostly on camera more (60% v 56%). SkillCorner's guesses may be hiding some runs.
 - The order of players depends on what counts as a run: moving the cut-off from 4 m/s to 3 or 5 gives a rank
-  correlation of only 0.64 to 0.69 with the original.
-- A low score isn't laziness. A coach may tell a striker to stay up.
+  correlation of only 0.64 to 0.69 with the original
+  (checked before the rule for strikers).
+- A low score isn't laziness. A coach may tell any player to stay up.
 
 ## Trap
 
