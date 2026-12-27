@@ -117,6 +117,36 @@ fixed using 15 matches and half the A-League, then checked on the rest:
   8+. 1 and 2 of 100 shuffles did as well. It is a real but weak signal, and people logged nothing to check it against.
 - 63% of tracking-back moments were on camera.
 
+## Typical player, reasons and press cover (27 December 2026)
+
+Hugh judged 20 World Cup runs back without seeing our grades. All 5 we called clear he called yes, but he was unsure about
+half of the 20, and said why: a player can be right to stay if he was meant to be up, the team is already in shape, or he is
+marking his man. The 20 are a rough guide, not a truth to tune on.
+
+*Typical player (`typical.py`).* For each second without the ball, how far did he go in the direction a typical player in
+the same picture would? Trained on 52 World Cup and 20 A-League matches, always predicting matches it hadn't seen. It is
+reported beside the run-back grade and doesn't replace it. Steadiness across different matches, with position removed:
+
+| Seconds used | World Cup | A-League |
+|---|---|---|
+| First 9 s after losing it, caught upfield | 0.41 (0.30 to 0.51), 148 players | 0.49 (0.31 to 0.63), 55 |
+| Same, against his own team-mates | 0.56 (0.47 to 0.65), 148 | 0.55 (0.38 to 0.70), 55 |
+
+- None of 100 shuffles came close (highest 0.23 World Cup, 0.36 A-League).
+- For the same players it beat the old score in all six comparisons, but every range includes no difference. The clear gain
+  is that it scores far more players. Against Hugh's 18 definite calls it does no better (0.49, old score 0.57).
+- Players published sources praise for defensive work averaged the 62nd percentile for their position, and four known for
+  staying up the 19th. The list is short, two praised names had no source, and two praised players came out low.
+
+*Reasons.* `reasons()` names Hugh's three cases beside a grade. It never changes the grade: "didn't go and had no reason"
+was not steady from match to match, so it can't be a player score. The 7-behind-the-ball line was picked after seeing data.
+
+*Did the press help?* When a new man gets the ball 4 to 15 m from the nearest defender, we compare going with not going in
+like situations. Going cuts how often opponents play through him by 4.7 points when a team-mate covers within 12 m, and
+0.8 when nobody does. The gap is 3.9 points (1.2 to 6.6) in both leagues together, and on its own not certain in the
+A-League. `cover()` counts the cover. Situations are matched only on what we measure, so this isn't proof of cause.
+A player's own press results are not steady (-0.31 to 0.16 at the World Cup), so there is no good-presser score.
+
 ## Trap
 
 The tracking file's own possession field names the player in under a fifth of frames. Using it hid about half the
@@ -134,4 +164,5 @@ python -m pytest pressing
 python pressing/evaluate.py OPEN_DATA TRACKING_DIR OUT_DIR   # tests and players.csv
 python pressing/evaluate_worldcup.py DATA CACHE [OUT_DIR] [AWAY]   # also needs orjson; keep DATA and CACHE out of the repo
 python pressing/viewer.py OPEN_DATA TRACKING_DIR viewer.html # watch random plays
+python pressing/typical.py OPEN_DATA TRACKING_DIR OUT.pkl    # typical-player comparison, A-League only; needs lightgbm
 ```
