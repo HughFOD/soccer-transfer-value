@@ -338,12 +338,14 @@ if os.environ.get("DEEP") == "1" and UND.exists():
         players["plays_as"] = [None if r == t else r for r, t in zip(ROLE_OF, f["position"].map(U.ROLE).fillna("CM"))]
     ROLE_OF = ROLE_OF.to_numpy()
     players["role"] = ROLE_OF
+    _po = pd.read_csv(INTERIM / "page_role.csv", dtype={"id": str}).set_index("id")["u_m_duels_other"]
+    f["u_m_duels_other"] = f["id"].astype(str).map(_po)
     show_u = ["u_npxg", "u_xa", "u_xgot_minus_xg", "u_npg", "u_shots", "u_sot", "u_xg_per_shot", "u_chances", "u_bcc", "u_dribbles",
               "u_passes", "u_long_balls", "u_tackles", "u_interceptions", "u_clearances", "u_blocks", "u_recoveries", "u_def_contrib",
               "u_press_wins", "u_goals_prevented90", "u_rating",
               "u_m_touches_box", "u_m_final_third", "u_m_line_breaking", "u_m_crosses", "u_m_aerials_won", "u_m_aerial_pct",
               "u_m_ground_duel_pct", "u_m_dribbled_past", "u_m_pass_pct", "u_m_long_ball_pct", "u_m_gk_prevented90",
-              "u_m_gk_prevent_rate", "u_m_gk_save_pct", "u_m_gk_claims90", "u_m_gk_sweeps90", "u_m_pass_rel", "u_m_pass_share", "u_m_lb_per100", "u_m_duel_share", "u_m_disp_per100", "gk_no1_seasons",
+              "u_m_gk_prevent_rate", "u_m_gk_save_pct", "u_m_gk_claims90", "u_m_gk_sweeps90", "u_m_pass_rel", "u_m_pass_share", "u_m_lb_per100", "u_m_duel_share", "u_m_duels_other", "u_m_disp_per100", "gk_no1_seasons",
               "m_form5", "m_start_share", "eu_minutes", "eu_xgxa90", "wc_minutes", "wc_ga", "wiki_langs"]
     for c in show_u + ["role_score", "proj_xgxa90", "trend_xgxa90", "team_xg_pm", "team_xga_pm", "involvement", "u_pooled_90s"]:
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]

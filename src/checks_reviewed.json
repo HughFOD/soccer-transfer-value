@@ -5,8 +5,7 @@
     {"role": "CF", "event": "expected_goals_non_penalty", "stats": ["npxg", "xg_per_shot"], "why": "How many chances he gets, and how good each one is."},
     {"role": "CF", "event": "total_shots", "stats": ["xg_per_shot", "shots"], "why": "Shots only divide xg_per_shot, and shot volume has half weight."},
     {"role": "DM", "event": "accurate_passes", "stats": ["m_pass_rel", "m_pass_share"], "why": "Accuracy against his teammates, and share of the team's passes."},
-    {"role": "DM", "event": "line_breaking_passes", "stats": ["m_line_breaking", "m_lb_per100"], "why": "How many, and how often when he passes. Kept by the Dec 2026 review."},
-    {"role": "DM", "event": "matchstats.headers.tackles", "stats": ["tackles", "m_duel_share"], "why": "Found by this check on 27 Dec 2026: a tackle is also a duel won. Small, and waiting for Hugh's decision."}
+    {"role": "DM", "event": "line_breaking_passes", "stats": ["m_line_breaking", "m_lb_per100"], "why": "How many, and how often when he passes. Kept by the Dec 2026 review."}
   ],
   "leagues": {"u_m_def_actions": "Read only by the old v23 stats view, which swap_estimates.py replaces before the page is built."},
   "links": {},

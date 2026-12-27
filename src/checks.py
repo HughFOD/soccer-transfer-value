@@ -56,6 +56,7 @@ PARTS = {
     "m_final_third": ["passes_into_final_third"], "m_line_breaking": ["line_breaking_passes"],
     "m_lb_per100": ["line_breaking_passes"], "m_pass_pct": ["accurate_passes"], "m_pass_rel": ["accurate_passes"],
     "m_pass_share": ["accurate_passes"], "m_disp_per100": ["dispossessed"], "m_duel_share": [DUELS],
+    "m_duels_other": ["aerials_won", "dribbles_succeeded", "was_fouled"],
     "m_aerial_pct": ["aerials_won"], "m_aerials_won": ["aerials_won"], "m_ground_duel_pct": ["ground_duels_won"],
     "m_gk_prevent_rate": ["goals_prevented"], "m_gk_claims90": ["keeper_high_claim"], "m_gk_sweeps90": ["keeper_sweeper"],
     "m_long_ball_pct": ["long_balls_accurate"],
