@@ -167,6 +167,7 @@ the A-League passed 0.09 (32 players).
 |---|---|---|
 | How soon he reacts | Fits Hugh's calls best (0.80, current score 0.57, 18 plays). Half reaction and half score is steadier at the World Cup (0.36 against 0.23) but not in the A-League (0.40 against 0.43) | Shown as `react`, not in the grade |
 | Closes the gap to the ball | Doesn't fit his calls (0.10) or repeat (0.05 and 0.07). The gap grows in 54% of good runs, because the ball is faster | Dropped |
+| Compared with team-mates near him in the same play (within 25 m, allowing for position) | Players' scores repeat no better: 0.51 against 0.51 at the World Cup (50 players), 0.09 against 0.30 in the A-League (18). Usually only two team-mates to compare with | Useful for explaining one play, not in the grade |
 | Goal side at any point | Happens without finishing goal side in 4 to 6% of chances and would change 1.7% of scores | Left alone |
 
 These are the pick of about a dozen variants, so read the reaction result as a lead rather than a finding.
