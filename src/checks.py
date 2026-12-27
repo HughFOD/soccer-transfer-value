@@ -35,6 +35,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from unidecode import unidecode
 
 HERE = Path(__file__).resolve().parent
 ROOT = Path(sys.argv[sys.argv.index("--root") + 1]).resolve() if "--root" in sys.argv else HERE.parent
@@ -272,6 +273,32 @@ def check_blanks_and_leagues(m, keys, P, uneven, whole):
 
 
 
+def second_ids(P):
+    """FBref ids nobody is linked to that carry a linked player's exact name (either site's spelling), one of his clubs and no different birth year."""
+    from fbref_ids import SAME
+    rows = []
+    for f in ("fbref_2026.json", "fbref_big5_2026.json", "fbref_deep.json", "fbref_other_2026.json"):
+        if not (RAW / f).exists():
+            continue
+        for t in json.load(open(RAW / f)).values():
+            if isinstance(t, dict) and "rows" in t and "player" in t.get("cols", []):
+                d = pd.DataFrame([r[:len(t["cols"])] for r in t["rows"]], columns=t["cols"][:len(t["rows"][0])])
+                rows.append(pd.DataFrame({"p": d.player, "team": d.team, "born": d.birth_year if "birth_year" in d else None}))
+    A = pd.concat(rows).drop_duplicates()
+    A[["fb_name", "fbref_id"]] = A.p.str.split("|", n=1, expand=True)
+    A["key"] = A.fb_name.map(lambda s: unidecode(str(s)).lower().strip())
+    A["born"] = pd.to_numeric(A.born, errors="coerce")
+    A = A[A.fbref_id.fillna("") != ""]
+    A["fbref_id"] = A.fbref_id.replace(SAME)
+    mine = A.merge(P[["name", "fbref_id"]].dropna(), on="fbref_id")
+    mine = pd.concat([mine, mine.assign(key=mine.name.map(lambda s: unidecode(s).lower().strip()))])   # and Transfermarkt's spelling
+    other = A[~A.fbref_id.isin(P.fbref_id)].rename(columns={"fbref_id": "other", "born": "born2"})[["key", "team", "other", "born2"]]
+    J = mine.merge(other, on=["key", "team"])
+    clash = J.groupby(["fbref_id", "other"]).apply(lambda g: g.born.notna().any() and g.born2.notna().any() and g.born.max() != g.born2.max())
+    J = J.drop_duplicates(["fbref_id", "other"]).set_index(["fbref_id", "other"])
+    return J[~clash.reindex(J.index).astype(bool)].reset_index() if len(J) else J.reset_index()
+
+
 def check_links(m, P):
     import underlying as U
     fb = U.fb_tables()
@@ -301,6 +328,9 @@ def check_links(m, P):
     for c, site in (("fm", "FotMob"), ("fbref_id", "FBref")):
         d = P[P[c].notna() & P[c].duplicated(keep=False)]
         limit("links", len(d), 6, f"{len(d)} players share a {site} record with someone else" + (": " + names(d.name) if len(d) else ""))
+    twins = second_ids(P)
+    limit("links", len(twins), 6, f"{len(twins)} players have a second FBref id that src/fbref_ids.json doesn't join, so part of their record is missing"
+          + (": " + names(f"{r.name} ({r.fbref_id}, also {r.other})" for r in twins.itertuples()) if len(twins) else ""))
     # regulars at these clubs nobody is linked to, where the club also has a player without a record
     last = lg.sort_values("date").groupby("fm").team_id.last()
     team_of = P.fm.map(last).groupby(P.club).agg(lambda s: s.mode().iloc[0] if s.notna().any() else np.nan)
