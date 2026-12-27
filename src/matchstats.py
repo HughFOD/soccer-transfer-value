@@ -8,8 +8,8 @@ features(cur) -> DataFrame indexed by Transfermarkt id:
   u_m_<ratio>    success rates (aerial duels, ground duels, crosses, long balls, passes), shrunk to the role average
   m_opp_xgxa90   npxG + xA per 90 adjusted for opponents: output / what those opponents usually concede
   m_rating_sd, m_big_games  consistency: spread of match ratings, share of matches rated 7.5+
-  m_start_share  share of his team's league matches he started (60+ minutes)
-  m_form5        mean rating of his last five league matches
+  m_start_share  share of his teams' league matches he started, last 12 months
+  m_form5        mean rating of his last five league matches, if all five are from the last 120 days
   eu_*           European club competitions: minutes, npxG + xA per 90, rating, Champions League flag
   wc_*           2026 World Cup: minutes, goals + assists, npxG + xA per 90, rating
 """
@@ -93,6 +93,10 @@ def features(cur):
     m["gk_prevented"] = m["goals_prevented"].map(first).astype(float)
     m["gk_xgot_faced"] = m["expected_goals_on_target_faced"].map(first).astype(float)
 
+    # team passes from every player who was on the pitch, before players missing from today's list are dropped
+    m["_pw"] = m["accurate_passes"].map(first).astype(float); m["_pa"] = m["accurate_passes"].map(second).astype(float)
+    m[["_team_pw", "_team_pa"]] = m.groupby(["match_id", "team_id"])[["_pw", "_pa"]].transform("sum")
+
     # ---- link FotMob ids to Transfermarkt ids
     link = cur[["id", "fm_id"]].dropna().copy()
     link["fm_id"] = link["fm_id"].astype(str).str.replace(r"\.0$", "", regex=True)
@@ -138,19 +142,18 @@ def features(cur):
         kr = KR.get(k, 10)
         out["u_m_" + k] = ((won + kr * p0) / (att + kr)).where(att > 0)
     # v23 panel (DM / CB experts): context-free passing and duel measures
-    dom["_pw"] = dom["accurate_passes"].map(first).astype(float); dom["_pa"] = dom["accurate_passes"].map(second).astype(float)
     dom["_dw"] = pd.to_numeric(dom["duel_won"].map(first), errors="coerce"); dom["_dl"] = pd.to_numeric(dom["duel_lost"].map(first), errors="coerce")
     dom["_touch"] = pd.to_numeric(dom["touches"].map(first), errors="coerce")
-    tm = dom.groupby(["match_id", "team_id"])[["_pw", "_pa"]].transform("sum")
-    team_rate = (tm["_pw"] - dom["_pw"].fillna(0)) / (tm["_pa"] - dom["_pa"].fillna(0)).replace(0, np.nan)   # teammates
+    team_rate = (dom["_team_pw"] - dom["_pw"].fillna(0)) / (dom["_team_pa"] - dom["_pa"].fillna(0)).replace(0, np.nan)   # teammates
     dom["_exp_w"] = dom["_pa"] * team_rate
     ok = dom["_pa"].notna() & dom["_exp_w"].notna()
     pw, pe, pa = [(dom.w * dom[c]).where(ok).groupby(dom.id).sum() for c in ("_pw", "_exp_w", "_pa")]
     out["u_m_pass_rel"] = ((pw - pe) / (pa + 60)).where(pa > 0)                 # completion above teammates, shrunk to 0
-    team_pa = (tm["_pa"] * dom.n90).where(ok)                                    # team passes in the minutes he played
+    team_pa = (dom["_team_pa"] * dom.n90).where(ok)                                    # team passes in the minutes he played
     out["u_m_pass_share"] = (dom.w * dom["_pa"]).where(ok).groupby(dom.id).sum() / ((dom.w * team_pa).groupby(dom.id).sum() + 50)
     lb = (dom.w * dom["line_breaking"]).groupby(dom.id).sum()
-    out["u_m_lb_per100"] = 100 * (lb + 0.12 * 100) / (pa + 100)
+    pa_lb = (dom.w * dom["_pa"]).where(ok & dom["line_breaking"].notna()).groupby(dom.id).sum()   # only matches that record them
+    out["u_m_lb_per100"] = (100 * (lb + 0.12 * 100) / (pa_lb + 100)).where(pa_lb > 0)
     dw, dl = (dom.w * dom["_dw"]).groupby(dom.id).sum(), (dom.w * dom["_dl"]).groupby(dom.id).sum()
     dprior = (dw / (dw + dl).replace(0, np.nan)).groupby(pd.Series(role)).median()
     d0 = pd.Series(role).map(dprior).reindex(dw.index)
@@ -193,13 +196,21 @@ def features(cur):
     tml = teams[teams.comp_id.isin(DOMESTIC)]
     tml = pd.concat([tml[["date", "home"]].rename(columns={"home": "team"}), tml[["date", "away"]].rename(columns={"away": "team"})])
     tml["team"] = tml["team"].astype(str); tml["date"] = tml["date"].astype(str)
-    main_team = win.groupby("id").team_id.agg(lambda s: str(s.value_counts().index[0]))
-    starts = (win.mins >= 60).groupby(win.id).sum()
+    starts = win["position_id"].notna().groupby(win.id).sum()                 # FotMob gives a position to starters only
     lo = win.groupby("id")["_from"].first(); hi = win.groupby("id")["_ref"].first().astype(str)
-    avail = pd.Series({i: int(((tml.team == main_team[i]) & (tml.date >= lo[i]) & (tml.date < hi[i])).sum()) for i in starts.index})
+    # each club's matches count from his first appearance there (the window's start for the first) to his next club's
+    dates = {k: np.sort(v.to_numpy(str)) for k, v in tml.groupby("team").date}
+    stints = win.assign(team=win.team_id.astype(str), date=win["date"].astype(str)).groupby(["id", "team"]).date.min().reset_index().sort_values("date")
+    avail = {}
+    for i, g in stints.groupby("id"):
+        edges = [lo[i]] + list(g.date[1:]) + [hi[i]]
+        avail[i] = sum(int(((dates[t] >= a) & (dates[t] < b)).sum()) for t, a, b in zip(g.team, edges, edges[1:]) if t in dates)
+    avail = pd.Series(avail)
     out["m_start_share"] = (starts / avail.replace(0, np.nan)).clip(upper=1)
-    last5 = full.sort_values("date").groupby("id").tail(5)
-    out["m_form5"] = last5.groupby("id").rating.mean()
+    full = full.assign(_ref=dom["_ref"].reindex(full.index))
+    recent = full[full["date"].astype(str) >= (pd.to_datetime(full["_ref"]) - pd.Timedelta(days=120)).dt.strftime("%Y-%m-%d")]
+    last5 = recent.sort_values("date").groupby("id").tail(5)
+    out["m_form5"] = last5.groupby("id").rating.agg(lambda s: s.mean() if len(s) == 5 else np.nan)
 
     # ---- Europe (both seasons, competition-weighted) and the 2026 World Cup
     eu = m[m.comp_id.isin(EURO)].copy()

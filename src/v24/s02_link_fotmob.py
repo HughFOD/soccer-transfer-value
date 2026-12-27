@@ -5,7 +5,7 @@ Output: cache/link.csv (tm_id, fm_id, score)."""
 import json, unicodedata, re, pickle, collections
 import pandas as pd, numpy as np
 from rapidfuzz import fuzz
-from common import R, C
+from common import R, C, ROOT
 SP = {'ø': 'o', 'Ø': 'O', 'ß': 'ss', 'ł': 'l', 'Ł': 'L', 'đ': 'd', 'Đ': 'D', 'æ': 'ae', 'Æ': 'AE', 'ı': 'i', 'œ': 'oe'}
 def norm(s):
     s = ''.join(SP.get(c, c) for c in str(s))
@@ -68,6 +68,16 @@ L = pd.DataFrame(out, columns=['tm_id', 'fm_id', 's1', 's2'])
 L = L.sort_values('s1', ascending=False)
 dup = L.duplicated('fm_id', keep=False) & (L.groupby('fm_id').s1.transform('max') == L.s1) & (L.groupby('fm_id').s1.transform(lambda s: (s == s.max()).sum()) > 1)
 L = L[~dup].drop_duplicates('fm_id')
+# players this step misses but the page's own matching (src/fotmob.py: names, clubs and src/player_links.json) finds.
+# Links set by hand win over the fuzzy match above. Without a link the stats view is made with no match stats at all.
+hand = {k: v[0] for k, v in json.load(open(ROOT / 'src/player_links.json')).items()}
+L = L[~L.tm_id.isin(hand) & ~L.fm_id.isin(hand.values())]
+page = pd.read_csv(ROOT / 'data/interim/players_b5.csv', usecols=['id', 'fm_id'], dtype={'id': str}, low_memory=False).dropna()
+page = {i: str(int(float(f))) for i, f in zip(page.id, page.fm_id)}
+page.update(hand)
+add = [(i, f, 100, 0) for i, f in page.items() if i in set(pl.index) - set(L.tm_id) and f not in set(L.fm_id)]
+L = pd.concat([L, pd.DataFrame(add, columns=L.columns)], ignore_index=True).drop_duplicates('fm_id')
+print('links added from the page matching', len(add))
 L.to_csv(C + 'link.csv', index=False)
 T = tm['current'].merge(tm['players'][['id', 'pg']], on='id', how='left')
 lk = T.id.isin(L.tm_id)

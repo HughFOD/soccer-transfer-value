@@ -232,6 +232,16 @@ if FORECAST:   # the models use minutes per team match over 12 months; the table
     _mc = _live["min_cur"].fillna(0).to_numpy()
     _fmc = _live["fm_min_cur"].to_numpy() if "fm_min_cur" in _live else np.zeros(len(_mc))
     players["min_cur"] = np.where((_mc == 0) & (np.nan_to_num(_fmc) > 0), _fmc, _mc)   # FotMob minutes if FBref has no link
+    # the same players' goals and assists this season (blank without an FBref link, so the page showed 0)
+    _g27 = {}
+    for _k, _e in json.load(open(ROOT / "data/raw/fotmob_2026.json")).items():
+        if _k.endswith("|2026/2027"):
+            for _i, _p in _e["players"].items():
+                _a = _g27.setdefault(str(_i), [0, 0]); _a[0] += _p.get("goals") or 0; _a[1] += _p.get("goal_assist") or 0
+    _fid = _live["fm_id"].astype(str).str.replace(r"\.0$", "", regex=True).to_numpy()
+    for _j, _c in enumerate(("c_goals", "c_assists")):
+        _blank = (_live["c_minutes"].isna() & _live["fm_id"].notna()).to_numpy()
+        players[_c] = [_g27.get(i, [0, 0])[_j] if b else v for i, b, v in zip(_fid, _blank, players[_c])]
 # v23 panel (red team): the stats view is meaningless on a handful of matches (Tuterov EUR 7.8m on 1.7 matches)
 if "u_pooled_90s" in f:
     players.loc[(f["u_pooled_90s"].fillna(0) < 5).to_numpy(), "pred_stats"] = None
@@ -348,7 +358,7 @@ if os.environ.get("DEEP") == "1" and UND.exists():
     sim = [None] * len(f)
     for r in np.unique(ROLE_OF):
         ix = np.where(ROLE_OF == r)[0]
-        cols = ["u_" + k for k in U.ROLE_KEYS[r] if "u_" + k in f]
+        cols = ["u_" + k for k in page_role.ROLE_KEYS[r] if "u_" + k in f]
         Z = f.iloc[ix][cols].astype(float)
         _have = Z.notna().mean(axis=1).to_numpy() >= 0.5
         Z = ((Z - Z.mean()) / Z.std().replace(0, 1)).fillna(0.0).to_numpy()

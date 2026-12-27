@@ -319,8 +319,23 @@ def build():
             long[c] = np.nan
     long["league"] = long["league"].fillna(long["fm_league"])
     long["npxg"] = (long["xg"] - 0.79 * long["pens_att"].fillna(0)).clip(lower=0)
+    # no FBref row, so no penalty count: use the non-penalty share of his xG in the match records
+    try:
+        import matchstats as _ms
+        _q, _ = _ms.load()
+        _q = _q[_q.comp_id.isin(_ms.DOMESTIC)].assign(fm_id=lambda d: d.player_id.astype(str), season=lambda d: d.season.str[-2:])
+        for k, c in (("_x", "expected_goals"), ("_n", "expected_goals_non_penalty")):
+            _q[k] = pd.to_numeric(_q[c].map(_ms.first), errors="coerce").fillna(0)
+        _q = _q.groupby(["fm_id", "season"])[["_x", "_n"]].sum()
+        _s = pd.Series([_q["_n"].get(k, np.nan) / max(_q["_x"].get(k, np.nan), 1e-9) for k in zip(long["fm_id"], long["season"].astype(str))], index=long.index)
+        long["npxg"] = long["npxg"].where(long["pens_att"].notna() | _s.isna(), long["xg"] * _s.clip(0, 1))
+    except FileNotFoundError:
+        pass
     long["np_shots"] = (long["shots"] - long["pens_att"].fillna(0)).clip(lower=0)
     long["xgot_minus_xg"] = long["xgot"] - long["xg"]
+    # FotMob's own "defensive actions" adds recoveries for midfielders and forwards in the Premier League only, so it
+    # can't be compared across leagues and counts recoveries twice next to them: add up the four parts instead
+    long["def_contrib"] = long[["tackles", "interceptions", "clearances", "blocks"]].sum(axis=1, min_count=4)
     # possession-adjusted defending: a defender on a team that has the ball 65% of the time faces 35% opposition
     # possession, so his raw tackles/interceptions/clearances undercount; scale to a 50/50 game (PAdj)
     padj = (50 / (100 - long["team_poss"])).clip(0.7, 1.5).fillna(1.0)
@@ -449,7 +464,9 @@ def build():
     feats["team_xg_pm"] = (tm.team_xg_pm * tw).groupby(tm.id).sum() / tw.groupby(tm.id).sum()
     feats["team_xga_pm"] = (tm.team_xga_pm * tw).groupby(tm.id).sum() / tw.groupby(tm.id).sum()
     feats["team_poss"] = (tm.team_poss * tw).groupby(tm.id).sum() / tw.groupby(tm.id).sum()
-    feats["involvement"] = feats["u_xgxa"] / feats["team_xg_pm"]
+    # his share of team xG: same seasons and same league terms on both sides (u_xgxa is in Premier League terms)
+    _own = ((tm.npxg.fillna(0) + tm.xa.fillna(0)) * tm.w).groupby(tm.id).sum() / tw.groupby(tm.id).sum()
+    feats["involvement"] = (_own / feats["team_xg_pm"]).where(tw.groupby(tm.id).sum() >= 5)
 
     # season-by-season numbers for the site's scouting card (actual, not league-converted)
     ser = {}
