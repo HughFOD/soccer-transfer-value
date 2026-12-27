@@ -176,7 +176,22 @@ the A-League passed 0.09 (32 players).
 | His own usual speed | Best second in the 6 s after a loss, median over his chances. It repeats between matches (0.57 World Cup, 0.69 A-League), but only 4 in 10 players have the 8 chances needed. A player who never runs back has a low "usual", so it would excuse him | Shown for single plays, never as an excuse |
 | Goal side at any point | Happens without finishing goal side in 4 to 6% of chances and would change 1.7% of scores | Left alone |
 
-These are the pick of about a dozen variants, so read the reaction result as a lead rather than a finding.
+*Speed is more than top speed.* Hugh's caution: some players are quicker over a few metres or when turning. We tried each,
+using a player's best five in a match, and asked whether it repeats between matches with position removed:
+
+| Measure | World Cup | A-League |
+|---|---|---|
+| Top speed held for a second | 0.31 (190 players) | 0.24 (84) |
+| Distance in 1.5 s from under 2 m/s (about 7 m) | 0.21 (226) | 0.26 (97) |
+| Distance in 2.5 s from under 2 m/s (about 13 m) | 0.24 (226) | 0.36 (97) |
+| Speed a second after turning 90 degrees or more | 0.23 (226) | 0.30 (97) |
+
+All are real (the 90% ranges exclude 0) but too weak to rate a player on 1 to 7 matches. They are different skills: bursts and
+turning match top speed at only 0.04 to 0.32. Single-frame peaks are useless, since half the World Cup players "reach" 10.8 m/s.
+Usual speed's 0.57 and 0.69 above don't have position removed, so part of that is position. "Could the runner be caught?"
+uses straight-line speed only and doesn't know about turning, so treat it as weak evidence.
+
+The reaction result is the pick of about a dozen variants, so read it as a lead rather than a finding.
 
 ## Trap
 
