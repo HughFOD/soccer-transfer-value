@@ -330,6 +330,7 @@ if os.environ.get("DEEP") == "1" and UND.exists():
     _ids = f["id"].astype(str)
     _p = pd.read_csv(INTERIM / "page_role.csv", dtype={"id": str}).set_index("id").reindex(_ids).set_index(f.index)
     players["role_score"] = [None if pd.isna(v) else round(float(v), 4) for v in _p["role_score"]]
+    pcols = sorted(set(pcols) | {"p_" + k for ks in page_role.ROLE_KEYS.values() for k in ks})
     pct = _p[pcols + ["p_defending"]]
     # attackers' ball-winning rates leave out seasons with no defensive stats instead of counting them as zero
     _d = pd.read_csv(INTERIM / "page_defending.csv", dtype={"id": str}).set_index("id").reindex(_ids).set_index(f.index)

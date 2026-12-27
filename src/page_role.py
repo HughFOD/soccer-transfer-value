@@ -5,16 +5,18 @@ Two differences from the role_score the models read (both from the Dec 2026 fair
      LEAGUE_SHIFT is how much, measured on the same players before and after changing league. Goals, shots, chances
      and assists are already converted in underlying.py. Goalkeepers are left alone: they were not tested.
   2. Centre-backs. Clearances and recoveries mostly show how much defending a team has to do, so they are dropped,
-     and the match rating is added at double weight, as for wingers.
+     and the match rating is added at double weight, as for wingers. FotMob's duels won is headers plus ground
+     duels, so using it next to two header stats counted headers three times: ground duels are used instead, and
+     the two header stats share one weight.
 """
 import numpy as np
 import pandas as pd
 
 import underlying as U
 
-ROLE_KEYS = {**U.ROLE_KEYS, "CB": ["m_aerial_pct", "m_aerials_won", "m_duel_share", "m_pass_pct", "m_pass_share",
+ROLE_KEYS = {**U.ROLE_KEYS, "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_pass_pct", "m_pass_share",
                                    "m_line_breaking", "rating"]}
-ROLE_W = {**U.ROLE_W, "CB": {"rating": 2}}
+ROLE_W = {**U.ROLE_W, "CB": {"rating": 2, "m_aerial_pct": 0.5, "m_aerials_won": 0.5}}
 # difference from the Premier League, pulled toward zero where few players moved. Counts: log scale. Ratios: share.
 # Rating: points. Counts from season lists rest on 164 movers, rating on 151, the match-only stats (m_) on 42.
 LEAGUE_SHIFT = {
