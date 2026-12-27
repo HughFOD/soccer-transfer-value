@@ -372,7 +372,8 @@ def check_peek():
         mvh = tm["mvh"].sort_values(["id", "date"]).copy()
         last = mvh.groupby("id").tail(1).index
         last = last[mvh.loc[last, "id"].isin(tm["current"].id)]
-        shake = pd.Series(np.random.default_rng(0).choice([-1.0, 1.0], len(last)) * np.log(1.5), index=mvh.loc[last, "id"].to_numpy())
+        # its own seed: s10 splits players with seeds 0-2, and the same seed would tie the shake to the split
+        shake = pd.Series(np.random.default_rng(20261227).choice([-1.0, 1.0], len(last)) * np.log(1.5), index=mvh.loc[last, "id"].to_numpy())
         mvh["v"] = mvh.v.astype(float)
         mvh.loc[last, "v"] *= np.exp(shake.to_numpy())
         tm["mvh"] = mvh
