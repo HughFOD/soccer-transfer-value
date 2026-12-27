@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from returns import next_match
+
 RAW = Path(__file__).resolve().parents[1] / "data/raw"
 _EXTRA = None
 
@@ -41,10 +43,10 @@ def _overlap(a0, a1, b0, b1):
     return max(0, (hi - lo).days + 1) if hi >= lo else 0
 
 
-def injury_youth_features(ids, dobs, senior_caps, as_of, season_start):
+def injury_youth_features(ids, dobs, senior_caps, as_of, season_start, fm_ids=None):
     P = extra()["players"]
     rows = []
-    for pid, dob, caps in zip(ids, dobs, senior_caps):
+    for pid, dob, caps, fid in zip(ids, dobs, senior_caps, fm_ids if fm_ids is not None else [None] * len(ids)):
         o = P.get(str(pid), {})
         r = dict(injured_now=0, days_out_365=0, days_out_season=0, n_injuries_2y=0, longest_injury_2y=0,
                  youth_caps=np.nan, youth_levels=np.nan, nat_debut_age=np.nan, recent_national=0, has_tm_extra=int(bool(o)))
@@ -56,6 +58,9 @@ def injury_youth_features(ids, dobs, senior_caps, as_of, season_start):
                 continue
             if u is None:                       # open-ended injury ("-" / "?")
                 u = as_of
+            back = next_match(str(fid).removesuffix(".0"), f) if fid is not None and fid == fid else None
+            if back and back <= u and back < as_of:   # he has played since, so he is over it
+                u = back
             r["injured_now"] |= int(f <= as_of <= u)
             u_c = min(u, as_of)
             r["days_out_365"] += _overlap(f, u_c, as_of.replace(year=as_of.year - 1), as_of)
