@@ -372,7 +372,8 @@ def build():
         feats["u_" + r] = ((na + pr0 * k0) / (nb + k0)).where(nb > 0)
     feats["u_xgxa"] = feats["u_npxg"] + feats["u_xa"]
     if not PIT:
-        page_defending(g, role_of, K_M).rename_axis("id").to_csv(INTERIM / "page_defending.csv")
+        _page_def = page_defending(g, role_of, K_M).rename_axis("id")
+        _page_def.to_csv(INTERIM / "page_defending.csv")
     fmr = g.dropna(subset=["fm_rating_s"])
     feats["u_rating"] = ((fmr.fm_rating_s * fmr.w * fmr.n90).groupby(fmr.id).sum() + 6.7 * K) / ((fmr.w * fmr.n90).groupby(fmr.id).sum() + K)
     # keepers' standing (GK expert): seasons with 2,000+ league minutes
@@ -412,6 +413,9 @@ def build():
         v = [(x, w) for x, w in v if x == x]
         return sum(x * w for x, w in v) / sum(w for _, w in v) if v else np.nan
     feats["role_score"] = [_rs(i, r) if enough[i] else np.nan for i, r in zip(feats.index, feats.role)]
+    if not PIT:   # the page's own version (league strength, centre-backs); never a model input
+        import page_role
+        page_role.page_scores(feats, g, _page_def).to_csv(INTERIM / "page_role.csv")
 
     # ---------- trends and ageing curve (composite: PL-equivalent npxG + xA per 90; role score proxy for defenders)
     long["o90"] = (long["npxg_pl"].fillna(0) + long["xa_pl"].fillna(0)) / long.n90.clip(lower=1e-9)

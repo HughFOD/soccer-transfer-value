@@ -325,15 +325,17 @@ if os.environ.get("DEEP") == "1" and UND.exists():
         players[c] = [None if pd.isna(v) else round(float(v), 4) for v in f[c]]
     pcols = sorted({"p_" + k for ks in U.ROLE_KEYS.values() for k in ks} | {"p_npxg", "p_xa", "p_chances", "p_dribbles", "p_passes", "p_tackles", "p_recoveries", "p_press_wins"})
     pcols = [c for c in pcols if c in f]
-    # attackers' ball-winning numbers for the page (gaps left out, not zero); the models use f's own columns
-    _d = pd.read_csv(INTERIM / "page_defending.csv", dtype={"id": str}).set_index("id").reindex(f["id"].astype(str))
-    _d = _d.set_index(f.index).where(f["role_score"].notna())
-    page_score = U.page_role_score(f["role_score"], pd.Series(ROLE_OF, index=f.index), _d["p_defending"])
-    players["role_score"] = [None if pd.isna(v) else round(float(v), 4) for v in page_score]
-    pct = f[pcols].assign(p_defending=_d["p_defending"])
+    # the page's own role scores and percentiles (src/page_role.py); the models use f's own columns
+    import page_role
+    _ids = f["id"].astype(str)
+    _p = pd.read_csv(INTERIM / "page_role.csv", dtype={"id": str}).set_index("id").reindex(_ids).set_index(f.index)
+    players["role_score"] = [None if pd.isna(v) else round(float(v), 4) for v in _p["role_score"]]
+    pct = _p[pcols + ["p_defending"]]
+    # attackers' ball-winning rates leave out seasons with no defensive stats instead of counting them as zero
+    _d = pd.read_csv(INTERIM / "page_defending.csv", dtype={"id": str}).set_index("id").reindex(_ids).set_index(f.index)
+    _d = _d.where(f["role_score"].notna())
     _att = np.isin(ROLE_OF, list(U.DEF_SHARE))
     for k in U.DEF_KEYS:
-        pct["p_" + k] = pct["p_" + k].where(~_att, _d["p_" + k])
         players["u_" + k] = [None if pd.isna(v) else round(float(v), 4) for v in f["u_" + k].where(~_att, _d["u_" + k])]
     pcols = list(pct.columns)
     players["pct"] = [[None if pd.isna(v) else round(float(v), 3) for v in row] for row in pct.to_numpy()]
@@ -359,7 +361,7 @@ if os.environ.get("DEEP") == "1" and UND.exists():
             near = [j for j in cand if _v[a] / 3 <= _v[j] <= _v[a] * 3]
             sim[a] = (near + [j for j in cand if j not in near])[:5]
     players["similar"] = sim
-    DEEP_META = {"pct_cols": pcols, "role_keys": {r: ks + ["defending"] * (r in U.DEF_SHARE) for r, ks in U.ROLE_KEYS.items()}}
+    DEEP_META = {"pct_cols": pcols, "role_keys": {r: ks + ["defending"] * (r in U.DEF_SHARE) for r, ks in page_role.ROLE_KEYS.items()}}
 else:
     DEEP_META = None
 players["fee_lo"] = _base * np.exp(_lr + _q[:, 0])
