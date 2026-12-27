@@ -13,6 +13,8 @@ import pandas as pd
 from rapidfuzz import fuzz
 from unidecode import unidecode
 
+from fbref_ids import one_id
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW, INTERIM = ROOT / "data/raw", ROOT / "data/interim"
 INTERIM.mkdir(parents=True, exist_ok=True)
@@ -69,6 +71,7 @@ def fb_frame(key):
     t = fb[key]
     df = pd.DataFrame(t["rows"], columns=t["cols"][: len(t["rows"][0])])
     df[["player", "fbref_id"]] = df["player"].str.split("|", n=1, expand=True)
+    df["fbref_id"] = one_id(df["fbref_id"])
     return df
 
 

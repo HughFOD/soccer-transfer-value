@@ -26,6 +26,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from fbref_ids import one_id
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW, INTERIM = ROOT / "data/raw", ROOT / "data/interim"
 SEASONS = ["24", "25", "26", "27"]                       # FBref season keys (2023-24 .. 2026-27)
@@ -128,7 +130,7 @@ def fb_tables():
             if t is None:
                 continue
             df = pd.DataFrame([r[:len(t["cols"])] for r in t["rows"]], columns=t["cols"][:len(t["rows"][0])])
-            df["fbref_id"] = df["player"].str.split("|").str[1]
+            df["fbref_id"] = one_id(df["player"].str.split("|").str[1])
             cols = {m: c for m, (tk, c) in FB_METRICS.items() if tk == kind and c in df}
             keep = df[["fbref_id"] + list(cols.values())].copy()
             for c in cols.values():
