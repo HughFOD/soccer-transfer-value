@@ -158,6 +158,11 @@ def features(cur):
     dprior = (dw / (dw + dl).replace(0, np.nan)).groupby(pd.Series(role)).median()
     d0 = pd.Series(role).map(dprior).reindex(dw.index)
     out["u_m_duel_share"] = ((dw + 20 * d0) / (dw + dl + 20)).where((dw + dl) > 0)
+    # the same without tackles (each tackle won is also a ground duel won): for the page only, underlying.py drops it
+    tk = (dom.w * pd.to_numeric(dom["matchstats.headers.tackles"].map(first), errors="coerce").fillna(0)).groupby(dom.id).sum()
+    ow, oa = dw - tk, dw + dl - tk
+    o0 = pd.Series(role).map((ow / oa.replace(0, np.nan)).groupby(pd.Series(role)).median()).reindex(ow.index)
+    out["page_m_duels_other"] = ((ow + 20 * o0) / (oa + 20)).where(oa > 0)
     tch = (dom.w * dom["_touch"]).groupby(dom.id).sum()
     out["u_m_disp_per100"] = 100 * ((dom.w * dom["dispossessed"]).groupby(dom.id).sum() + 1.5) / (tch + 100)
     # opponent-adjusted output: output per unit of the opponent's usual generosity

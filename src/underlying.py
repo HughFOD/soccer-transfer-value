@@ -480,7 +480,7 @@ def build():
     # ---------- two-step: project next season's npxG+xA per 90 (trained on 23-24->24-25 and 24-25->25-26 pairs)
     proj = projection(long, dob_age, role_of)
     feats["proj_xgxa90"] = proj
-    feats = feats.drop(columns=[c for c in ("role", "age", "pos_group") if c in feats])
+    feats = feats.drop(columns=[c for c in ("role", "age", "pos_group") if c in feats] + [c for c in feats if c.startswith("page_")])   # page_: not a model input
     feats = feats.replace([np.inf, -np.inf], np.nan)
     feats.reset_index().to_csv(INTERIM / ("underlying_b5_pit.csv" if PIT else "underlying_b5.csv"), index=False)
     print("players", len(feats), "with pooled minutes", int(feats.u_pooled_90s.notna().sum()),

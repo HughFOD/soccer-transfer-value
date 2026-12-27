@@ -1,6 +1,6 @@
 """Role scores shown on the page. Display only: nothing here reaches underlying_b5.csv, whose columns are model inputs.
 
-Two differences from the role_score the models read (both from the Dec 2026 fairness check):
+Three differences from the role_score the models read (both from the Dec 2026 fairness check):
   1. League strength. Match ratings, dribbles, passing accuracy and similar come easier outside the Premier League.
      LEAGUE_SHIFT is how much, measured on the same players before and after changing league. Goals, shots, chances
      and assists are already converted in underlying.py. Goalkeepers are left alone: they were not tested.
@@ -8,6 +8,8 @@ Two differences from the role_score the models read (both from the Dec 2026 fair
      and the match rating is added at double weight, as for wingers. FotMob's duels won is headers plus ground
      duels, so using it next to two header stats counted headers three times: ground duels are used instead, and
      the two header stats share one weight.
+  3. Defensive midfielders. Duels won also counts every tackle, which is scored on its own, so tackles are taken out of
+     the duels (m_duels_other: headers, dribbles and fouls won).
 """
 import numpy as np
 import pandas as pd
@@ -15,7 +17,8 @@ import pandas as pd
 import underlying as U
 
 ROLE_KEYS = {**U.ROLE_KEYS, "CB": ["m_aerial_pct", "m_aerials_won", "m_ground_duel_pct", "m_pass_pct", "m_pass_share",
-                                   "m_line_breaking", "rating"]}
+                                   "m_line_breaking", "rating"],
+             "DM": ["m_duels_other" if k == "m_duel_share" else k for k in U.ROLE_KEYS["DM"]]}
 ROLE_W = {**U.ROLE_W, "CB": {"rating": 2, "m_aerial_pct": 0.5, "m_aerials_won": 0.5}}
 # difference from the Premier League, pulled toward zero where few players moved. Counts: log scale. Ratios: share.
 # Rating: points. Counts from season lists rest on 164 movers, rating on 151, the match-only stats (m_) on 42.
@@ -33,7 +36,8 @@ LEAGUE_SHIFT = {
     "m_duel_share": {"ES1": 0.0392, "L1": 0.0041, "IT1": 0.0015, "FR1": 0.0108},
     "m_pass_pct": {"ES1": 0.0283, "L1": 0.0079, "IT1": 0.0268, "FR1": 0.0514},
 }
-RATIO = {"rating", "m_aerial_pct", "m_duel_share", "m_pass_pct"}
+LEAGUE_SHIFT["m_duels_other"] = LEAGUE_SHIFT["m_duel_share"]     # not measured on its own: nearly the same stat
+RATIO = {"rating", "m_duels_other", "m_aerial_pct", "m_duel_share", "m_pass_pct"}
 
 
 def league_mix(long):
@@ -57,6 +61,7 @@ def _fair(values, metric, mix):
 def page_scores(feats, long, defending):
     """feats: underlying.py's table indexed by id. Returns role_score and the p_ percentiles the page shows."""
     mix = league_mix(long).reindex(feats.index).fillna(0)
+    feats = feats.assign(u_m_duels_other=feats["page_m_duels_other"], p_m_duels_other=np.nan)
     role, keeper = feats["role"], feats["role"] == "GK"
     enough = feats["u_pooled_90s"] >= 5
     out = feats[[c for c in feats if c.startswith("p_")]].copy()
@@ -81,5 +86,6 @@ def page_scores(feats, long, defending):
         return (p[have] * w[have]).sum() / w[have].sum() if have.any() else np.nan
 
     base = pd.Series([score(out.loc[i], r) if ok else np.nan for i, r, ok in zip(out.index, role, enough)], index=out.index)
+    out["u_m_duels_other"] = feats["u_m_duels_other"]
     out.insert(0, "role_score", U.page_role_score(base, role, out["p_defending"]))
     return out
