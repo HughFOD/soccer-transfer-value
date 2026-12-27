@@ -5,7 +5,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 from test_measures import play  # noqa: E402
-from typical import cover, reasons, rows, score  # noqa: E402
+from typical import cover, lanes, reasons, rows, score  # noqa: E402
 
 BALL = ('carrier', 0, 'Midfielder')
 
@@ -53,3 +53,29 @@ def test_rows_are_one_a_second_and_know_who_is_upfield():
     X, Y, who = rows(scene({**mates(8, 20), **men}))
     assert len(X) == len(Y) == len(who) and np.allclose(Y, 0, atol=1e-6)
     assert set(who[who.upfield].name) == {'me'} and (who[who.name == 'me'].t.diff().dropna() == 10).all()
+
+
+def test_standing_on_the_line_of_a_forward_pass_blocks_it():
+    man = {('man', 0, 'Striker'): lambda s: (20, 0), ('back', 0, 'Centre-back'): lambda s: (-20, 0)}
+    assert lanes(scene(man, at=(5, 0)), 10, 0, 1) == (1, 1)
+    assert lanes(scene(man, at=(5, 4)), 10, 0, 1) == (1, 0)    # beside it
+    assert lanes(scene(man, at=(-5, 0)), 10, 0, 1) == (1, 0)   # only a back pass is blocked
+
+
+def test_react_is_when_he_sets_off():
+    from test_measures import play as p
+    from measures import tracking_back
+    ball = lambda s: (min(5 * s, 45), 0)
+    def react(go):
+        # his own team has it first, then loses it
+        m = p({BALL: ball, ('me', 1, 'Winger'): lambda s: (-20 + (0 if s < go else 6 * (s - go)), 5)}, lambda s: 0, ball=ball)
+        m.team[:] = [0, 1]
+        return m
+    import measures
+    old, measures.losses = measures.losses, lambda m, rule: [(1, 0, 60)]
+    try:
+        late, soon = (tracking_back(react(g), [])[0]['react'] for g in (2.5, .5))
+        never = tracking_back(react(99), [])[0]['react']
+    finally:
+        measures.losses = old
+    assert abs(late - 2.5) < .5 and abs(soon - .5) < .5 and np.isnan(never)

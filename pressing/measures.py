@@ -197,7 +197,8 @@ def tracking_back(m, found, rule=BackRule()):
     """One row for each player caught upfield of the ball when his team lost it.
 
     grade: 3 clearly ran back, 2 ran but didn't get there, 1 jogged, 0 didn't.
-    score: 0 at walking pace up to 1 at a sprint, or 1 if he ran and got goal side."""
+    score: 0 at walking pace up to 1 at a sprint, or 1 if he ran and got goal side.
+    react: seconds until he sets off for his own goal, NaN if he never does. Shown beside the grade, not part of it."""
     rows = []
     pressed = {}
     for f in found:
@@ -217,6 +218,8 @@ def tracking_back(m, found, rule=BackRule()):
             with np.errstate(invalid='ignore'):
                 higher = int((m.xy[a, mates, 0] * sg > x[0]).sum())
             pace = held(back, round(rule.run_time * FPS)).max()
+            to_goal = np.array([-m.pitch[0] / 2, 0]) - m.xy[a:stop, p] * sg
+            off = held((m.vel[a:stop, p] * sg * to_goal).sum(1) / (np.linalg.norm(to_goal, axis=1) + 1e-6), 3) >= rule.jog_speed
             behind = x[-1] < ball[-1]
             clear = pace >= rule.sprint_speed or (pace >= rule.run_speed and behind)
             grade = 3 if clear else 2 if pace >= rule.run_speed else 1 if pace >= rule.jog_speed or behind else 0
@@ -232,7 +235,7 @@ def tracking_back(m, found, rule=BackRule()):
                 metres=float(x[0] - x[-1]), peak=float(back.max()),
                 ran=bool(longest(back >= rule.run_speed) >= rule.run_time * FPS),
                 pace=float(pace), grade=grade, score=float(score),
-                goalside=bool(behind),
+                goalside=bool(behind), react=float(np.argmax(off) / FPS) if off.any() else np.nan,
                 pressed=any(s < stop and e > a for s, e in pressed.get(p, [])),
                 seen=seen))
     return rows

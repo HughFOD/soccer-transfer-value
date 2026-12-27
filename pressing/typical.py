@@ -123,6 +123,24 @@ def cover(m, p, t, reach=12.0):
     return int(np.sum(near & (m.xy[t, mates, 0] * sg < m.ball[t, 0] * sg)))
 
 
+def lanes(m, t, carrier, p):
+    """Forward passes on for the man on the ball, and how many `p` is in the way of: (options, blocked).
+
+    An option is a team-mate 5 to 30 m away and at least 3 m nearer goal. A pass is blocked if `p` stands
+    between them within 0.8 m of its line, widening by 10 cm a metre up to 2 m."""
+    sg = m.sign(m.team[carrier])[t]
+    men = np.where((m.team == m.team[carrier]) & (m.group != 'Goalkeeper'))[0]
+    v = m.xy[t, men[men != carrier]] - m.xy[t, carrier]
+    far = np.linalg.norm(v, axis=1)
+    v = v[(v[:, 0] * sg > 3) & (far > 5) & (far < 30)]
+    if not len(v):
+        return 0, 0
+    far = np.linalg.norm(v, axis=1)
+    u, d = v / far[:, None], m.xy[t, p] - m.xy[t, carrier]
+    along, off = u @ d, np.abs(d[0] * u[:, 1] - d[1] * u[:, 0])
+    return len(v), int(np.sum((along > .5) & (along < far) & (off < np.minimum(.8 + .1 * along, 2))))
+
+
 def _one(a):
     return rows(load_id(*a))
 

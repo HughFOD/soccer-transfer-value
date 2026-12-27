@@ -147,6 +147,30 @@ like situations. Going cuts how often opponents play through him by 4.7 points w
 A-League. `cover()` counts the cover. Situations are matched only on what we measure, so this isn't proof of cause.
 A player's own press results are not steady (-0.31 to 0.16 at the World Cup), so there is no good-presser score.
 
+## Forcing play back, blocking passes, reaction time (27 December 2026)
+
+*Forced backwards.* When a new man gets the ball, going to him rather than staying makes the next pass or carry end 2 m or
+more behind where he got it 5.4 points more often at the World Cup (4.0 to 6.8) and 4.2 in the A-League (0.9 to 7.5). Like
+the cover test, it matches only on what we measure. SkillCorner's "forced backwards" label agrees with ours: 89% of those
+plays go back in our data, against 31% of the rest.
+
+*Blocked a pass (`lanes()`).* Close in (within 3 m), the man people named as blocking a lane is on a forward pass 71% of
+the time, others 45%. For SkillCorner's "affected a line break" it is 79%, against 51% for its other engagements. Presses
+that block a forward pass send play back more often than expected (by 2.7 points World Cup, 5.4 A-League, ranges exclude 0).
+
+Neither is ready as a player score. The best of eight checks at the World Cup was 0.26 (101 players) and none of the four in
+the A-League passed 0.09 (32 players).
+
+*Run-back ideas from Hugh's calls*, tested on all 3,147 World Cup and 1,289 A-League chances:
+
+| Idea | Result | Decision |
+|---|---|---|
+| How soon he reacts | Fits Hugh's calls best (0.80, current score 0.57, 18 plays). Half reaction and half score is steadier at the World Cup (0.36 against 0.23) but not in the A-League (0.40 against 0.43) | Shown as `react`, not in the grade |
+| Closes the gap to the ball | Doesn't fit his calls (0.10) or repeat (0.05 and 0.07). The gap grows in 54% of good runs, because the ball is faster | Dropped |
+| Goal side at any point | Happens without finishing goal side in 4 to 6% of chances and would change 1.7% of scores | Left alone |
+
+These are the pick of about a dozen variants, so read the reaction result as a lead rather than a finding.
+
 ## Trap
 
 The tracking file's own possession field names the player in under a fifth of frames. Using it hid about half the
