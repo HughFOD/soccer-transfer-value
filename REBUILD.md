@@ -22,7 +22,8 @@ python3 src/underlying.py           # v20/v21: deep FotMob metrics + match featu
 (cd src && INPUT=players_b5.csv DEEP=1 POP=1 FS=full_pop TARGET=change ET=1 REPEATS=2 TAG=b5pop BIGGRID=1 AGEMAX=23 python3 allpos.py)
 # export: V19=1 DEEP=1 POP=1 INPUT=players_b5.csv FULL_FS=full_pop FULL_TAG=_b5pop STATS_FS=stats_deep TAG=b5 BIGGRID=1
 #   SF_OOF=oof_sf_stats_deep.pkl YOUNG_OOF=oof_allpos_full_pop_change_et_u23_b5pop.pkl python3 src/export.py, then:
-python3 src/build_page.py           # -> dashboard/scouting_report.html + docs/index.html (publishes on push)
+python3 src/checks.py outputs       # needed first: without a pass, build_page.py writes only the preview
+python3 src/build_page.py           # -> dashboard/scouting_report.html (preview) + docs/index.html (publishes on push)
 ```
 
 
