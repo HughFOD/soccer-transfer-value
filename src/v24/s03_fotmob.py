@@ -41,6 +41,12 @@ for k, c in {'pass': 'accurate_passes', 'cross': 'accurate_crosses', 'lb': 'long
              'gduel': 'ground_duels_won', 'aerial': 'aerials_won'}.items():
     out[k + '_w'] = pair(c, 0).fillna(0); out[k + '_a'] = pair(c, 1).fillna(0)
 
+# FotMob doesn't record line-breaking passes in every match: blank where nobody on his team has one, not zero
+seen = pd.to_numeric(df['line_breaking_passes'], errors='coerce').notna().groupby([df.match_id, df.team_id]).transform('any')
+out['lbp_min'] = np.where(seen, out['min'], 0.0)
+# FotMob's own 'defensive actions' adds recoveries for Premier League midfielders and forwards only: add up the parts
+out['defact'] = out.tkl + out.intc + out.clr + out.blk
+
 # team match table (both sides), points and xG
 a = tm.assign(team=tm.home, opp=tm.away, gf=tm.hg, ga=tm.ag, xgf=tm.hxg, xga=tm.axg)
 b = tm.assign(team=tm.away, opp=tm.home, gf=tm.ag, ga=tm.hg, xgf=tm.axg, xga=tm.hxg)
@@ -70,10 +76,11 @@ for tag, cut in [('xr_' + v.strftime('%Y%m%d'), v) for v in VINT]:
     for g in out.pg.unique():
         feats = EV + (GKX if g == 'GK' else [])
         X = out[feats].div(out['min'].clip(lower=20) / 90, axis=0)
+        X['lbp'] = X.lbp.where(out.lbp_min > 0)     # not recorded: use the average, not zero
         mg = out.pg == g
         tr = fit & mg
         mu, sd = X[tr].mean(), X[tr].std() + 1e-9
-        Z = lambda M: ((M - mu) / sd).clip(-5, 5)
+        Z = lambda M: ((M - mu) / sd).clip(-5, 5).fillna(0)
         r = Ridge(alpha=10).fit(Z(X[tr]), out.rating[tr], sample_weight=out['min'][tr])
         out.loc[mg, tag] = r.predict(Z(X[mg]))
         print(tag, g, 'n_fit', int(tr.sum()), 'R2 %.2f' % r.score(Z(X[tr]), out.rating[tr], sample_weight=out['min'][tr]))

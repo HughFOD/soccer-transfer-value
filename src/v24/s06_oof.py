@@ -18,9 +18,12 @@ if '--if-needed' in sys.argv and os.path.exists(C + 'oof_detail.pkl'):
     O0 = pd.read_pickle(C + 'oof_detail.pkl')
     age = (time.time() - os.path.getmtime(C + 'oof_detail.pkl')) / 86400
     same = len(O0) == len(Tg) and (O0.id.values == Tg.id.values).all() and (pd.to_datetime(O0.t).values == Tg.t.values).all()
+    # a change in the model's inputs also makes the stored run out of date
+    fp = C + 'oof_feats.json'
+    same = same and os.path.exists(fp) and json.load(open(fp)) == [feats(Tg, 'main'), feats(Tg, 'stats')]
     if same and age < 28:
         print('strict OOF up to date (%.0f days old, same %d latest points): skipped' % (age, len(Tg))); sys.exit(0)
-    print('strict OOF stale (%.0f days old, same points: %s): rerunning' % (age, same))
+    print('strict OOF stale (%.0f days old, same points and inputs: %s): rerunning' % (age, same))
 E = E[E.t >= cfg['since']]
 cm, cs = feats(Tg, 'main'), feats(Tg, 'stats')
 p = params(cfg['leaves'], cfg['mcs'])
@@ -52,4 +55,5 @@ rs = restate(out.t)
 pd.DataFrame({'id': out.id, 'pred': out.main_lv + rs}).to_csv(C + 'oof.csv', index=False)
 pd.DataFrame({'id': out.id, 'pred': out.stats_lv + rs}).to_csv(C + 'stats_oof.csv', index=False)
 out.to_pickle(C + 'oof_detail.pkl')
+json.dump([cm, cs], open(C + 'oof_feats.json', 'w'))
 print('STRICT OOF median APE: main %.2f  stats %.2f  (n=%d)' % (mdape(out.main_lv, out.y), mdape(out.stats_lv, out.y), len(out)))

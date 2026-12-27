@@ -205,10 +205,10 @@ P.loc[mover, "league_gap"] = pd.Series(prev_tm, index=P.index)[mover].map(
 # injuries / youth as of the valuation date (season start: 1 Aug before it)
 iy = []
 dob = D(P["dob"])
-for pid, b, caps, d0 in zip(P["id"], dob, P["international_caps"], mv_date):
+for pid, b, caps, d0, fid in zip(P["id"], dob, P["international_caps"], mv_date, fm_of):
     d0 = d0.date()
     ss = date(d0.year if d0.month >= 8 else d0.year - 1, 8, 1)
-    iy.append(injury_youth_features([pid], [b.date() if pd.notna(b) else None], [caps], d0, ss).iloc[0])
+    iy.append(injury_youth_features([pid], [b.date() if pd.notna(b) else None], [caps], d0, ss, [fid]).iloc[0])
 iy = pd.DataFrame(iy, index=P.index)
 for c in iy.columns:
     P[c] = iy[c]
@@ -247,9 +247,9 @@ F["contract_years_left"] = F["contract_years_left"] - _dt
 F["years_at_club"] = F["years_at_club"] + _dt
 F["years_since_extension"] = F["years_since_extension"] + _dt
 _iyf = []
-for pid, b, caps in zip(F["id"], D(F["dob"]), F["international_caps"]):
+for pid, b, caps, fid in zip(F["id"], D(F["dob"]), F["international_caps"], fm_of):
     _iyf.append(injury_youth_features([pid], [b.date() if pd.notna(b) else None], [caps], live.date(),
-                                      date(live.year if live.month >= 8 else live.year - 1, 8, 1)).iloc[0])
+                                      date(live.year if live.month >= 8 else live.year - 1, 8, 1), [fid]).iloc[0])
 _iyf = pd.DataFrame(_iyf, index=F.index)
 for c in _iyf.columns:
     F[c] = _iyf[c]

@@ -273,9 +273,23 @@ def fee_ratio(val, age, tenure, seller_pl):
     x = np.c_[np.log(np.minimum(val, FEE["cap"])), age, (age - 25) ** 2, np.clip(tenure, 0, 8),
               np.ones(len(val)), seller_pl, np.full(len(val), 2026.9)]   # PL buyer, seller's league, today
     return (x - FEE["mu"]) / FEE["sd"] @ FEE["coef"] + FEE["b"]
-_ten = f["years_at_club"].fillna(2.5).to_numpy()
+_ten = f["years_at_club"].fillna(2.5).to_numpy(copy=True)
+_seller_pl = (f.league == "GB1").astype(float).to_numpy(copy=True)
+# On loan, the club that would sell him is the one that owns him: use his time there and its league, as the fee model
+# was trained, not the months since the loan began and the league he is borrowed in.
+import fee as _feemod
+_own = json.load(open(ROOT / "data/raw/transfermarkt_transfers_2026.json"))
+_own.update(json.load(open(ROOT / "data/raw/transfermarkt_big5_transfers_2026.json")))
+_pls, _asof = _feemod.pl_clubs(_own), pd.Timestamp(_live["live_date"].iloc[0])
+for _j, _i in enumerate(f["id"].astype(str)):
+    _h = sorted((r for r in _own.get(_i, []) if not r[5] and str(r[0]) <= str(_asof.date())), key=lambda r: r[0])
+    if not _h or "loan" not in str(_h[-1][3]).lower() or "end of loan" in str(_h[-1][3]).lower():
+        continue
+    _arr = [r[0] for r in _h[:-1] if r[2] == _h[-1][1] and "loan" not in str(r[3]).lower()]
+    _ten[_j] = (_asof - pd.Timestamp(_arr[-1])).days / 365.25 if _arr else 2.5
+    _seller_pl[_j] = float(_h[-1][1] in _pls)
 _base = f.market_value_eur.to_numpy()
-_lr = fee_ratio(np.maximum(_base, 2e6), f.age.to_numpy(), _ten, (f.league == "GB1").astype(float).to_numpy())   # v23 panel: no extrapolation below EUR 2m
+_lr = fee_ratio(np.maximum(_base, 2e6), f.age.to_numpy(), _ten, _seller_pl)   # v23 panel: no extrapolation below EUR 2m
 _lr = np.minimum(_lr, np.log(2.0))
 _b = np.where(_base >= 20e6, 1, 0)
 _q = np.array([FEE["bands"]["small"][:2], FEE["bands"]["big"][:2]])[_b]

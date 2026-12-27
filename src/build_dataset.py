@@ -172,6 +172,8 @@ def club_match(tm_club, fb_teams):
 
 
 def match_player(row):
+    if str(row.id) in FB_BY_HAND:
+        return FB_BY_HAND[str(row.id)], row["name"], 200
     cands = ident_by_id
     if not np.isnan(row.birth_year):
         cands = cands[(cands.birth_year - row.birth_year).abs() <= 1]
@@ -185,6 +187,10 @@ def match_player(row):
         if s > best_s:
             best, best_s = c, s
     return (best.fbref_id, best.fb_name, best_s) if best is not None and best_s >= 82 else (None, None, best_s)
+
+
+# links set by hand (Transfermarkt id -> [FBref id, FBref name]) where the names differ too much to match
+FB_BY_HAND = {k: v[0] for k, v in json.load(open(Path(__file__).with_name("fbref_links.json"))).items()}
 
 
 res = tm.apply(match_player, axis=1, result_type="expand")
@@ -456,7 +462,7 @@ if _fm is not None:
     df = pd.concat([df, _fm], axis=1)
 # Injuries and youth internationals (Transfermarkt; see src/extras.py), as of today, season from 1 Aug 2026
 from extras import injury_youth_features  # noqa: E402
-_iy = injury_youth_features(df["id"], df["dob"], df["international_caps"], TODAY, date(2026, 8, 1))
+_iy = injury_youth_features(df["id"], df["dob"], df["international_caps"], TODAY, date(2026, 8, 1), df["fm_id"])
 _iy.index = df.index
 df = pd.concat([df, _iy], axis=1)
 df["is_forward"] = fwd_mask.astype(int)
