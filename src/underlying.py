@@ -338,7 +338,14 @@ def build():
     # ---------- pooled, shrunk per-90 rates (toward role average)
     role_of = dict(zip(cur.id, cur.role))
     long["role"] = long["id"].map(role_of)
+    # FotMob's season lists leave these stats out for players with few minutes. That is "not published", not zero, so
+    # those minutes are left out of the rates (def_cov = share of a season's minutes that carry them). Blank xG, xA,
+    # chances, big chances, goals and assists are real zeros (checked against the match records, Dec 2026).
+    WITHHELD = {FM_BASE[k] for k in PER90}
+    cov = long["def_cov"].fillna(0)
     g = long.assign(wn90=long.w * long.n90)
+    g["cov90"] = g.wn90 * cov
+    g.loc[cov == 0, [c for c in g if c in WITHHELD or c in ("np_shots", "shots_pl", "sot_pl")]] = np.nan
     feats = pd.DataFrame({"id": cur["id"]}).set_index("id")
     pooled_n90 = g.groupby("id").wn90.sum()
     feats["u_pooled_90s"] = pooled_n90
@@ -352,13 +359,16 @@ def build():
             continue
         tot = (g.w * g[col].fillna(0)).groupby(g.id).sum()
         has = g[col].notna().groupby(g.id).any()
-        n = (g.wn90.where(g[col].notna(), 0)).groupby(g.id).sum()
+        n = (g["cov90" if m in WITHHELD else "wn90"].where(g[col].notna(), 0)).groupby(g.id).sum()
+        if m == "press_wins":   # published for 2026-27 only
+            n = (g["cov90"].where(g[col].notna() & (g.season.astype(str) == "27"), 0)).groupby(g.id).sum()
+            has = n > 0
         role_prior = (tot / n.replace(0, np.nan)).groupby(pd.Series(role_of)).median()
         prior = pd.Series(role_of).map(role_prior).reindex(tot.index)
         k_ = K_M.get(m, K)
         feats["u_" + m] = ((tot + k_ * prior) / (n + k_)).where(has)
     for r, (a, b, pr0, k0) in RATIOS.items():
-        na = (g.w * g[a].fillna(0)).groupby(g.id).sum(); nb = (g.w * g[b].fillna(0)).groupby(g.id).sum()
+        na = (g.w * g[a].where(g[b].notna()).fillna(0)).groupby(g.id).sum(); nb = (g.w * g[b].fillna(0)).groupby(g.id).sum()
         feats["u_" + r] = ((na + pr0 * k0) / (nb + k0)).where(nb > 0)
     feats["u_xgxa"] = feats["u_npxg"] + feats["u_xa"]
     if not PIT:
