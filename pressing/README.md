@@ -136,7 +136,7 @@ reported beside the run-back grade and doesn't replace it. Steadiness across dif
 - For the same players it beat the old score in all six comparisons, but every range includes no difference. The clear gain
   is that it scores far more players. Against Hugh's 18 definite calls it does no better (0.49, old score 0.57).
 - Players published sources praise for defensive work averaged the 62nd percentile for their position, and four known for
-  staying up the 19th. The list is short, two praised names had no source, and two praised players came out low.
+  staying up the 19th. The list is short, two praised names had no source and two came from article titles only, and two praised players came out low.
 
 *Reasons.* `reasons()` names Hugh's three cases beside a grade. It never changes the grade: "didn't go and had no reason"
 was not steady from match to match, so it can't be a player score. The 7-behind-the-ball line was picked after seeing data.
