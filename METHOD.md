@@ -96,6 +96,8 @@ An older, frozen experiment compared feature sets on 153 forwards, using a 50/50
 
 Every Monday the FotMob and FBref numbers are pulled again with the weekend's matches and every model is retrained and re-tested the same way. Transfermarkt values only change at Transfermarkt's own updates.
 
+Before a new page can go live, `src/checks.py` looks for the kinds of mistake found by hand in December 2026: a match event scored twice for a role, unpublished stats counted as zero, a FotMob total that means different things in different leagues, players without a record or with somebody else's, players scored in a role they don't play, players still counted as injured after playing, a stats view that reacts to the player's own Transfermarkt value, and numbers that jump from one week to the next. A broken rule, or several broken players, stops the update and the old page stays up. One or a few broken players are listed for a person to look at. The checks can't tell whether a stat is a good measure of a player, only whether it was counted and matched properly.
+
 ## Likely ranges
 
 Each estimate has a range meant to contain the true Transfermarkt value 80% of the time. A second model learns how far off the estimate tends to be for players like him (young, few minutes, stale valuation, injured, little-known: wider), and a calibration step sets the scale on held-out players. Hover a Model figure or open a scouting card to see it.

@@ -17,6 +17,7 @@ log "merge weekly pulls";            python3 src/merge_weekly.py
 log "dataset (five leagues)";        BIG5=1 OUTFILE=players_b5.csv python3 src/build_dataset.py > out/build.txt 2>&1
 log "roles from match positions";    python3 src/roles.py > out/roles.txt 2>&1
 log "underlying + match features";   python3 src/underlying.py > out/underlying.txt 2>&1
+log "checks on the inputs";          python3 -W ignore src/checks.py inputs
 log "fee model";                     python3 src/fee.py > out/fee.txt 2>&1
 log "past-season rows";              python3 src/history.py > out/history.txt 2>&1
 log "winter-history model";          python3 src/winter.py > out/winter.txt 2>&1
@@ -60,6 +61,10 @@ cd ../..
 log "v25 shadow forecast";           timeout 600 python3 src/v25/forecast.py > out/v25.txt 2>&1 || log "v25 shadow forecast FAILED (page not affected), see out/v25.txt"
 log "swap in v24 stats view";        python3 src/swap_estimates.py
 log "validate";                      python3 src/validate.py
+# the kinds of mistake found by hand in Dec 2026 (src/checks.py). If one is back, build_page.py leaves docs/index.html as
+# it is and writes only the preview (dashboard/scouting_report.html), and this script ends with an error.
+CHECKS=ok
+log "checks on the results";         python3 -W ignore src/checks.py outputs || CHECKS=failed
 log "page";                          python3 src/build_page.py
 grep -h "^ALL\|^GB1\|yardstick" out/sf.txt || true
 grep -h "'ALL'\|'PL_ALL'" out/main.txt | cut -c1-140 || true
@@ -68,4 +73,6 @@ grep -h "range coverage\|forecast lean" out/export.txt || true
 grep -h "STRICT OOF\|up to date" out/v24_s06.txt || true
 grep -h "overall coverage\|cells with" out/v24_s07.txt || true
 grep -h "backtest\|median change\|shadow log" out/v24_s08.txt || true
+grep -h "^LOOK\|^STOP" out/checks_inputs.txt out/checks_outputs.txt || true
+if [ "$CHECKS" != ok ]; then log "NOT PUBLISHED: a check failed, docs/index.html was left as it was. See out/checks_outputs.txt"; exit 1; fi
 log "done"

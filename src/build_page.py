@@ -1,6 +1,8 @@
-"""Fill dashboard/template.html with out/site_data.json -> dashboard/scouting_report.html and docs/index.html.
+"""Fill dashboard/template.html with out/site_data.json -> dashboard/scouting_report.html (preview) and docs/index.html
+(the live site). docs/index.html is written only if src/checks.py passed on this exact site_data.json.
 The page has no calculator any more (removed 2026-11-22), so the exported trees, ridge and Extra Trees weights and the
 per-player feature vectors are dropped; only what the page shows is kept."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -50,6 +52,10 @@ cols = list(dict.fromkeys(k for p in d["players"] for k in p))
 d["players"] = {"cols": cols, "rows": [[p.get(k) for k in cols] for p in d["players"]]}
 html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
         .replace("__STATS_DATE__", stats_date).replace("__MATCHDAYS__", str(matchdays)))
-for out in (ROOT / "dashboard/scouting_report.html", ROOT / "docs/index.html"):
-    out.write_text(html)
+(ROOT / "dashboard/scouting_report.html").write_text(html)
+mark = ROOT / "out/checks_passed"
+if mark.exists() and mark.read_text() == hashlib.sha256((ROOT / "out/site_data.json").read_bytes()).hexdigest():
+    (ROOT / "docs/index.html").write_text(html)
+else:
+    print("PREVIEW ONLY: src/checks.py has not passed on this data, so docs/index.html was not touched")
 print("page bytes", len(html.encode()))

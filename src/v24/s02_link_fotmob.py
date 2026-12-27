@@ -70,7 +70,7 @@ dup = L.duplicated('fm_id', keep=False) & (L.groupby('fm_id').s1.transform('max'
 L = L[~dup].drop_duplicates('fm_id')
 # players this step misses but the page's own matching (src/fotmob.py: names, clubs and src/player_links.json) finds.
 # Links set by hand win over the fuzzy match above. Without a link the stats view is made with no match stats at all.
-hand = {k: v[0] for k, v in json.load(open(ROOT / 'src/player_links.json')).items()}
+hand = {k: v[0] for k, v in json.load(open(ROOT / 'src/player_links.json')).items() if v[0]}   # null: no FotMob record
 L = L[~L.tm_id.isin(hand) & ~L.fm_id.isin(hand.values())]
 page = pd.read_csv(ROOT / 'data/interim/players_b5.csv', usecols=['id', 'fm_id'], dtype={'id': str}, low_memory=False).dropna()
 page = {i: str(int(float(f))) for i, f in zip(page.id, page.fm_id)}
