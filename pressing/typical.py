@@ -23,7 +23,10 @@ GROUPS = ['Centre-back', 'Full-back', 'Midfielder', 'Attacking midfielder', 'Win
 STEP = 10        # frames looked ahead (1 s)
 OPPONENTS, MATES = 6, 5   # nearest players the model sees
 SHAPE = 7        # of 9 other outfielders behind the ball: the team is already in shape
+SET = 6          # the same, but enough for staying to be right if he also has a man or is the outlet
 MARKING = 4.0    # m, goal side of an opponent who isn't on the ball
+CLOSING = 5.0    # m from the man he has gone to by the end
+HIS_MAN = 12.0   # m from that man at the start
 UPFIELD = 2.0    # m ahead of the ball: caught upfield
 
 
@@ -108,9 +111,33 @@ def reasons(m, p, start, end):
     for t in range(start, end):
         gap = (m.xy[t, them] - m.xy[t, p]) * sg
         close.append(np.any((np.linalg.norm(gap, axis=1) < MARKING) & (gap[:, 0] >= 0) & (them != m.carrier[t])))
-    if np.mean(close) >= .5:
+    if np.mean(close) >= .5 or stays_with_a_man(m, p, them, start, end):
         out.append('marking a man')
     return out
+
+
+def stays_with_a_man(m, p, them, start, end):
+    """The same opponent, not the man on the ball, is his nearest throughout, and he closes at least 2 m on him
+    to end up close."""
+    far = np.linalg.norm(m.xy[start:end, them] - m.xy[start:end, p][:, None], axis=2)
+    far = np.where(np.isnan(far), 99, far)
+    on_ball = m.carrier[start:end, None] == them
+    free = np.where(on_ball, 99, far)
+    q = np.argmin(free.mean(0))
+    end_gap = far[-10:, q].mean()
+    return bool(far[0, q] < HIS_MAN and end_gap < CLOSING and far[0, q] - end_gap >= 2 and on_ball[:, q].mean() < .2
+                and np.mean(np.argmin(free, 1) == q) >= .7)
+
+
+def right_to_stay(m, p, start, end):
+    """Enough team-mates are back, and he has a man or is the outlet. One of those alone isn't enough:
+    any single reason covers 8 in 10 of the players who stay, which would excuse nearly everyone."""
+    d = m.team[p]
+    mates = np.where((m.team == d) & (m.group != 'Goalkeeper'))[0]
+    sg = m.sign(d)[start]
+    back = np.sum(m.xy[start, mates[mates != p], 0] * sg < m.ball[start, 0] * sg)
+    why = reasons(m, p, start, end)
+    return bool(back >= SET and ('left up as an outlet' in why or 'marking a man' in why))
 
 
 def cover(m, p, t, reach=12.0):

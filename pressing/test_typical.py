@@ -5,7 +5,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 from test_measures import play  # noqa: E402
-from typical import cover, lanes, reasons, rows, score  # noqa: E402
+from typical import cover, lanes, reasons, right_to_stay, rows, score  # noqa: E402
 
 BALL = ('carrier', 0, 'Midfielder')
 
@@ -79,3 +79,11 @@ def test_react_is_when_he_sets_off():
     finally:
         measures.losses = old
     assert abs(late - 2.5) < .5 and abs(soon - .5) < .5 and np.isnan(never)
+
+
+def test_right_to_stay_needs_team_mates_back_and_a_man():
+    man = {('man', 0, 'Full-back'): lambda s: (-28 + s, 0)}      # comes from 9 m to 3 m away on the wrong side
+    up = {('up1', 1, 'Striker'): lambda s: (-40, 20), ('up2', 1, 'Striker'): lambda s: (-40, -20)}
+    def ok(n, extra):
+        return right_to_stay(scene({**mates(n, 20), **up, **extra}, at=(-19, 0)), 1, 0, 60)
+    assert ok(6, man) and not ok(3, man) and not ok(6, {})
