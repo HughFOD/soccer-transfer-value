@@ -40,7 +40,8 @@ if missing:
 
 # --- band offsets from strict out-of-sample stats-view residuals (prediction minus actual, log)
 O["sres"] = O.stats_lv - O.y
-O["band"] = pd.cut(np.exp(O.y), BANDS, labels=BLAB).astype(str)
+band_of = lambda v: BLAB[int(np.searchsorted(BANDS, round(float(v)), side="right") - 1)]   # whole euros: €2m is "2-5m" here and below
+O["band"] = np.exp(O.y).map(band_of)
 off = O.groupby("band").sres.median().reindex(BLAB)
 print("stats-view lean by value band (median log, removed from the gap):", off.round(3).to_dict())
 
@@ -50,7 +51,7 @@ for p in P:
     r = st.loc[str(p["id"])]
     mv = p["market_value_eur"]
     p["pred_stats"] = float(np.exp(r.stats_lv))
-    b = BLAB[int(np.searchsorted(BANDS, mv, side="right") - 1)]
+    b = band_of(mv)
     p["sv_gap"] = float(100 * (np.exp(r.stats_lv - np.log(mv) - off[b]) - 1))
     low = not (r.n_hist >= 2)
     big = max(mv, p["pred_stats"]) >= BIG

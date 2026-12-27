@@ -40,6 +40,15 @@ TRF = {i: g.sort_values('date') for i, g in trf.groupby('id')}
 INJ = {i: (g.start.values.astype('datetime64[D]'), g.end.fillna(pd.Timestamp('2100-01-01')).values.astype('datetime64[D]'))
        for i, g in inj.groupby('id')}
 NAT = {i: g for i, g in nat.groupby('id')}
+# an injury with no end date in the November snapshot ends when he next plays
+_lk = pd.read_csv(C + 'link.csv', dtype=str).set_index('tm_id').fm_id.to_dict()
+_pl = pd.read_pickle(C + 'fm_rows.pkl'); _pl = _pl[_pl['min'] > 0].groupby('fm_id').date.apply(lambda x: np.sort(x.values.astype('datetime64[D]'))).to_dict()
+for i, (s, e) in INJ.items():
+    d = _pl.get(_lk.get(i))
+    if d is not None:
+        k = np.searchsorted(d, s, side='right')
+        nxt = np.array([d[j] if j < len(d) else np.datetime64('2100-01-01') for j in k])
+        INJ[i] = (s, np.minimum(e, nxt))
 wiki = json.load(open(R + 'wiki_pageviews.json'))['pv']
 
 def hist_feats(i, t, own_club):
@@ -175,7 +184,9 @@ def window(g, t, start, pref, pg, xrcol):
         f[pref + 'npxgxa90'] = (allm.npxg.sum() + allm.xa.sum() + 5 * 0.25) / (M / 90 + 5)
         if pref == 'w_':
             f['w_def90'] = (allm.defact.sum() + 5 * 8) / (M / 90 + 5)
-            f['w_prog90'] = (allm.lbp.sum() + allm.f3.sum() + 5 * 8) / (M / 90 + 5)
+            f['w_f390'] = (allm.f3.sum() + 5 * 4) / (M / 90 + 5)
+            L = allm.lbp_min.sum()
+            f['w_lbp90'] = (allm.lbp.sum() + 5 * 4) / (L / 90 + 5) if L > 0 else np.nan
             f['w_pass'] = (allm.pass_w.sum() + 50 * 0.8) / (allm.pass_a.sum() + 50)
             f['w_aer'] = (allm.aerial_w.sum() + 10 * 0.5) / (allm.aerial_a.sum() + 10)
             if pg == 'GK':

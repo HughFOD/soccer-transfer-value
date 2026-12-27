@@ -60,6 +60,15 @@ def main():
     ok = (p.fm_min >= 900) & (p.share >= 0.6) & p.fm_role.isin(["FB", "W", "CB"]) & (p.fm_role != p.tm_role) & (p.tm_role != "GK")
     ok &= ~(((p.tm_role == "FB") & (p.fm_role == "W")) | ((p.tm_role == "W") & (p.fm_role == "FB")))   # wing-back slots are ambiguous
     p["role"] = np.where(ok, p.fm_role, p.tm_role)
+    # Transfermarkt's "Left/Right Midfield" are wide players, not central midfielders: wing-back or winger, whichever
+    # he plays more, and winger without match positions
+    wide = p.position.isin(["Left Midfield", "Right Midfield"])
+    fb, w_ = (p.fm_id.map(g[k] if k in g else {}).fillna(0) for k in ("FB", "W"))
+    p.loc[wide, "role"] = np.where(fb[wide] > w_[wide], "FB", "W")
+    # central or defensive midfielders who mostly play as a number 10
+    ten = p.tm_role.isin(["CM", "DM"]) & (p.fm_role == "AM") & (p.fm_min >= 900) & (p.share >= 0.6)
+    p.loc[ten, "role"] = "AM"
+    ok = p.role != p.tm_role
     p[["id", "role", "tm_role", "fm_role", "share"]].to_csv(ROOT / "data/interim/roles.csv", index=False)
     ch = p[ok]
     print("re-roled", len(ch), "players:", ch.groupby(["tm_role", "role"]).size().to_dict())

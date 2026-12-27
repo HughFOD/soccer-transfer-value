@@ -10,7 +10,16 @@ E = E[E.t >= cfg['since']]
 cs = feats(Tg, 'stats'); p = params(cfg['leaves'], cfg['mcs'])
 X = pd.concat([E[cs], Tg[cs]]); y = np.r_[E.y_lv, Tg.y_lv]; w = np.r_[np.ones(len(E)), np.full(len(Tg), cfg['tw'])]
 m = fit(X, y, w, p, NIT)
-out = pd.DataFrame({'id': F.id.values, 'stats_lv': m.predict(F[cs]), 'w_min': F.w_min.values, 'n_hist': F.n_hist.values,
+# Each player's price comes from models that never saw his own current value: with it in the training rows the stats
+# view was pulled toward Transfermarkt and every gap came out too small. Three random splits, averaged.
+assert (Tg.id.values == F.id.values).all()
+pred = np.zeros(len(F)); nE = len(E); REP = 3
+for r in range(REP):
+    h = np.random.default_rng(r).integers(0, 5, len(F))
+    for k in range(5):
+        keep = np.r_[np.ones(nE, bool), h != k]
+        pred[h == k] += fit(X[keep], y[keep], w[keep], dict(p, seed=7 + r), NIT).predict(F[cs][h == k]) / REP
+out = pd.DataFrame({'id': F.id.values, 'stats_lv': pred, 'w_min': F.w_min.values, 'n_hist': F.n_hist.values,
                     'age': F.age.values, 'pg': F.pg.astype(str).values, 'linked': F.linked.values})
 out.to_csv(C + 'stats_today.csv', index=False)
 g = pd.Series(m.feature_importance('gain'), index=cs); g = (g / g.sum()).sort_values(ascending=False)
