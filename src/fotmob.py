@@ -92,8 +92,12 @@ def fotmob_features(tm, fm=None, cur_key="premier_league|2026/2027", prev_season
         b = norm(fm_team)
         return max(fuzz.partial_ratio(a, b), fuzz.token_set_ratio(a, b))
 
+    # links set by hand (Transfermarkt id -> [FotMob id, name]) where names differ too much or are shared
+    by_hand = {k: v[0] for k, v in json.load(open(Path(__file__).with_name("player_links.json"))).items()}
     ids, how = [], []
     for r in tm.itertuples():
+        if str(r.id) in by_hand:
+            ids.append(by_hand[str(r.id)]); how.append("by_hand"); continue
         n = norm(r.name)
         best, score = None, 0
         for c in cur.itertuples():
@@ -122,6 +126,8 @@ def fotmob_features(tm, fm=None, cur_key="premier_league|2026/2027", prev_season
             ids.append(None); how.append("none")
     out = pd.DataFrame({"fm_id": ids, "fm_match": how}, index=tm.index)
     # a FotMob id claimed twice: drop both (ambiguous)
+    taken = out["fm_id"].isin(by_hand.values()) & (out["fm_match"] != "by_hand")
+    out.loc[taken, ["fm_id", "fm_match"]] = [None, "ambiguous"]
     dup = out["fm_id"].notna() & out["fm_id"].duplicated(keep=False)
     team_of = dict(zip(cur.fm_id, cur.fm_team))
     for fid in out.loc[dup, "fm_id"].unique():
