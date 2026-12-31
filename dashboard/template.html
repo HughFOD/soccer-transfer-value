@@ -69,11 +69,12 @@ section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .sc-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .sc-name{font:700 clamp(32px,4.4vw,46px)/1.05 var(--display);scroll-margin-top:70px}
 .sc-sub{font:14px/1.45 var(--sans);color:var(--soft)}.sc-name+.sc-sub{margin-top:6px}
-.sc-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:12px}
-.sc-nums>div{padding:14px 14px 12px;border-left:1px solid var(--rule)}.sc-nums>div:first-child{border-left:0;padding-left:0}
-.sc-nums .v{font:700 26px/1.25 var(--serif,Georgia,serif)}.sc-nums .lead .v{font:700 clamp(34px,4vw,46px)/1 var(--display)}.sc-nums .s{font:13px/1.45 var(--sans);color:var(--soft);margin-top:4px}.sc-nums .v{display:flex;align-items:flex-end;min-height:46px}.sc-nums .l{min-height:24px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sc-nums .l .pill{letter-spacing:0;text-transform:none;font-size:12px;min-width:0}.sc-nums .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+.sc-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:12px}
+.sc-nums>div{padding:14px 14px 12px;border-left:1px solid var(--rule)}.sc-nums>div:nth-child(odd){border-left:0;padding-left:0}.sc-nums>div:nth-child(n+3){border-top:1px solid var(--rule)}
+.sc-nums .v{font:600 18px/1.3 var(--sans)}.sc-nums .main .v{font:700 clamp(34px,4vw,46px)/1 var(--display);min-height:46px}.sc-nums .s{font:13px/1.45 var(--sans);color:var(--soft);margin-top:4px}.sc-nums .v{display:flex;align-items:flex-end}.sc-nums .l{min-height:24px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sc-nums .l .pill{letter-spacing:0;text-transform:none;font-size:12px;min-width:0}.sc-nums .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}.sc-nums .main .l{font-size:14px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--ink)}
+.what{justify-self:start;color:var(--green);font:500 15px var(--sans);text-underline-offset:3px;padding:4px 0}
 .sc-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
-@media (max-width:760px){.sc-grid{grid-template-columns:1fr}.sc-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.sc-grid{grid-template-columns:1fr}}
 .pct{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.2em;gap:10px;align-items:center;font:14px var(--sans);padding:5px 0}
 .pct .t{height:10px;background:var(--wash);border-radius:5px;overflow:hidden}.pct .t i{display:block;height:100%;border-radius:5px}
 .pct .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
@@ -166,8 +167,6 @@ ul b{color:var(--ink);font-weight:600}
 .cellsub{display:block;font-size:12px;color:var(--faint);font-weight:400;white-space:nowrap}
 .minibar{display:inline-block;vertical-align:middle;width:40px;height:6px;background:var(--wash);border-radius:3px;margin-left:6px;overflow:hidden}.minibar i{display:block;height:100%;background:var(--green)}
 .hero-search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 420px;font-size:17px}
-@media (max-width:760px){
-  .sc-nums>div:nth-child(3){border-left:0;padding-left:0}.sc-nums>div:nth-child(n+3){border-top:1px solid var(--rule)}}
 @media (max-width:600px){.pct{grid-template-columns:1fr 3em}.pct>span:first-child{grid-column:1/-1}
   .themebtn{min-height:36px}}
 #tbl td:first-child,#tbl th:first-child{position:sticky;left:0;background:var(--paper);z-index:1}#tbl thead th:first-child{z-index:2}#tbl tbody tr:hover td:first-child{background:var(--wash)}
@@ -223,9 +222,9 @@ main{display:block}main:focus{outline:none}
 .onward b{font:700 20px/1.2 var(--display);color:var(--ink)}.onward a:hover b{color:var(--green)}
 #gapfilter{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#gapfilter[hidden]{display:none}#gapfilter span{overflow-wrap:anywhere}
 #disagree .sim>span:last-child{text-align:right}@media (min-width:380px){#disagree .sim>span:last-child{flex:none}}
-@media (max-width:360px){nav.site a{padding:5px 0}.sc-nums .lead .v{font-size:27px}}
+@media (max-width:360px){nav.site a{padding:5px 0}.sc-nums .main .v{font-size:27px}}
 @media (max-width:760px){.sc-nums .word .v{font-size:25px}}
-@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}nav.site{flex-wrap:nowrap;gap:10px}nav.site .mark{font-size:17px;margin-right:4px}nav.site .by{font-size:13px;white-space:nowrap}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .v{min-height:36px}.onward{grid-template-columns:1fr;gap:8px}.hero-search input{flex:1 1 100%}}
+@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}nav.site{flex-wrap:nowrap;gap:10px}nav.site .mark{font-size:17px;margin-right:4px}nav.site .by{font-size:13px;white-space:nowrap}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .main .v{min-height:36px}.sc-nums .main .l{min-height:37px;align-items:flex-start}.onward{grid-template-columns:1fr;gap:8px}.hero-search input{flex:1 1 100%}}
 </style>
 <script>
 (function(){
@@ -262,6 +261,7 @@ main{display:block}main:focus{outline:none}
   <div class="label">Stats to __STATS_DATE__ · Transfermarkt <span class="wide">values from </span><span id="snap"></span></div>
   <h1>What is a footballer worth?</h1>
   <p class="lede">Transfermarkt puts a value on footballers, but those values are opinions. This site gives <span class="nplayers"></span> players in Europe's big five leagues a second one, built from their stats, age, contract and past prices, and predicts where Transfermarkt will go next.</p>
+  <a class="what" href="https://hughod.com/notes/transfer.html">What is this?</a>
 </header>
 <div class="hero-search"><label for="heroq" class="sr">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Look up a player, e.g. Saka" autocomplete="off"><span class="note" id="heromsg" role="status"></span></div>
   <div class="onward"><a href="#prices" data-go="prices"><b>All <span class="nplayers"></span> prices</b>Filter by league, club or position.</a>
@@ -589,8 +589,8 @@ function showCard(i){
   $("#sc").innerHTML = `<div class="sc-head"><div><h2 class="sc-name" tabindex="-1">${p.name}</h2><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div></div>
     <div class="sc-sub">Role score <b style="font-size:22px;color:var(--ink)">${p.role_score == null ? "–" : Math.round(p.role_score * 100)}</b> / 100 among ${ROLE_NAME[p.role]}${(p.u_pooled_90s || 0) < 15 ? ` <span class="pill fair" title="Under 15 full matches of data: percentiles can swing a lot">small sample</span>` : ""}<div class="sc-act"><button class="linkbtn" type="button" data-act="compare">Compare ↓</button><button class="linkbtn" type="button" data-act="share">Share</button></div></div></div>
     <div class="sc-nums">${[
-      ["", eur(p.market_value_eur), "Transfermarkt", "His published value."],
-      [p.priceless ? "lead word" : "lead", eur(p.pred_full), "Model estimate", p.priceless ? "We don't put a number on him." : "Where Transfermarkt's next update should land." + (p.range_lo ? ` Likely ${eur(p.range_lo)}–${eur(p.range_hi)}.` : "")],
+      ["main", eur(p.market_value_eur), "Transfermarkt price now", "Transfermarkt is a website that estimates what players are worth."],
+      [p.priceless ? "main word" : "main", eur(p.pred_full), "My prediction of its next update", p.priceless ? "We don't put a number on him." : "The model estimate." + (p.range_lo ? ` Likely ${eur(p.range_lo)}–${eur(p.range_hi)}.` : "")],
       ["", eur(p.pred_stats), `Stats view ${gap == null ? "" : `<span class="pill ${sCls(p, gap)}" title="Gap to Transfermarkt after removing the stats view's usual lean at this value level">${pct(gap)}${p.sv_gap != null ? " adj." : ""}</span>`}`, p.priceless ? "His match numbers are below." : `Ignores his past Transfermarkt values. ${svNote(p)}.`],
       ["", eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club might pay: ${eur(p.fee_lo)}–${eur(p.fee_hi)}.${p.ask ? ` His club could ask up to ${eur(p.ask)}.` : ""}${p.pos_group === "GK" && p.age >= 26 ? " Keepers 26+ get no premium: they have sold below their value." : ""}`],
     ].map(([c, v, l, t]) => `<div class="${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join("")}</div>
