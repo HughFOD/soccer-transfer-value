@@ -72,7 +72,7 @@ section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .sc-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-bottom:12px}
 .sc-nums>div{padding:14px 14px 12px;border-left:1px solid var(--rule)}.sc-nums>div:nth-child(odd){border-left:0;padding-left:0}.sc-nums>div:nth-child(n+3){border-top:1px solid var(--rule)}
 .sc-nums .v{font:600 18px/1.3 var(--sans)}.sc-nums .main .v{font:700 clamp(34px,4vw,46px)/1 var(--display);min-height:46px}.sc-nums .s{font:13px/1.45 var(--sans);color:var(--soft);margin-top:4px}.sc-nums .v{display:flex;align-items:flex-end}.sc-nums .l{min-height:24px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sc-nums .l .pill{letter-spacing:0;text-transform:none;font-size:12px;min-width:0}.sc-nums .l{font:600 11px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}.sc-nums .main .l{font-size:14px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--ink)}
-.what{justify-self:start;color:var(--green);font:500 15px var(--sans);text-underline-offset:3px;padding:4px 0}
+.what{margin:-7px 0;justify-self:start;color:var(--green);font:500 15px var(--sans);text-underline-offset:3px;padding:11px 0}
 .sc-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
 @media (max-width:760px){.sc-grid{grid-template-columns:1fr}}
 .pct{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.2em;gap:10px;align-items:center;font:14px var(--sans);padding:5px 0}
@@ -81,6 +81,10 @@ section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .pct small{display:block;color:var(--faint);font-size:12px}
 .sim{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:7px 0;border-bottom:1px solid var(--rule);font:14px var(--sans);cursor:pointer}
 .sim:hover b{color:var(--green)}
+.combo{position:relative;flex:0 1 420px;min-width:min(320px,100%)}.combo input{width:100%}#cmpbox .combo{flex-basis:240px;min-width:0}#h2h:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.combo ul{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);margin:0;padding:0;gap:0;max-width:none;list-style:none;background:var(--surface);border:1px solid var(--border-strong);border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.12);font:15px/1.35 var(--sans);color:var(--ink)}.combo ul[hidden]{display:none}
+.combo li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 12px;cursor:pointer}.combo li+li{border-top:1px solid var(--rule)}.combo li small{display:block;font-size:13px;color:var(--soft)}
+.combo li[role=presentation]{min-height:0;cursor:default;font-size:13px;color:var(--soft)}.combo li[role=option]:hover,.combo li[aria-selected=true]{background:var(--green-wash)}
 .card{border:1px solid var(--rule);border-radius:4px;padding:22px;background:var(--surface)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
 .tile{padding:20px 18px 18px;display:grid;gap:4px;align-content:start;border-left:1px solid var(--rule)}
@@ -97,7 +101,7 @@ svg text{fill:var(--faint);font:12px var(--sans)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-family:var(--sans)}
 input,select,button{font:15px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--field);border-radius:4px;padding:7px 11px;min-height:44px}
-input:focus-visible,select:focus-visible,button:focus-visible,th:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 button{cursor:pointer;font-weight:500}
 .controls select{max-width:100%}
 button:hover{border-color:var(--green);color:var(--green)}
@@ -113,6 +117,7 @@ thead th[aria-sort]{color:var(--green)}
 thead th[aria-sort="ascending"]::after{content:" ↑"}
 thead th[aria-sort="descending"]::after{content:" ↓"}
 td b{font-weight:600}
+#tbl thead th{padding-top:0;padding-bottom:0}#tbl th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;min-height:44px;min-width:32px}#tbl thead th[aria-sort]::after{content:none}#tbl th[aria-sort="ascending"] button::after{content:" ↑"}#tbl th[aria-sort="descending"] button::after{content:" ↓"}
 tbody tr:hover td{background:var(--wash)}
 tbody tr{cursor:pointer}
 .pill{display:inline-block;min-width:58px;text-align:center;padding:1px 8px;border-radius:3px;font:600 13px var(--sans)}
@@ -162,11 +167,11 @@ ul b{color:var(--ink);font-weight:600}
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]) .tip{box-shadow:0 8px 24px rgba(0,0,0,.35)}}
 .pct .t{position:relative}.pct .t::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--faint);opacity:.5}
 .sim:focus{outline:2px solid var(--green);outline-offset:2px}
-.cellsub.clubsub{display:none}
+.cellsub.clubsub,.narrow{display:none}
 @media (max-width:600px){#tbl th:nth-child(2),#tbl td:nth-child(2){display:none}.cellsub.clubsub{display:block}}
 .cellsub{display:block;font-size:12px;color:var(--faint);font-weight:400;white-space:nowrap}
 .minibar{display:inline-block;vertical-align:middle;width:40px;height:6px;background:var(--wash);border-radius:3px;margin-left:6px;overflow:hidden}.minibar i{display:block;height:100%;background:var(--green)}
-.hero-search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hero-search input{min-width:min(320px,100%);flex:0 1 420px;font-size:17px}
+.hero-search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hero-search input{font-size:17px}
 @media (max-width:600px){.pct{grid-template-columns:1fr 3em}.pct>span:first-child{grid-column:1/-1}
   .themebtn{min-height:36px}}
 #tbl td:first-child,#tbl th:first-child{position:sticky;left:0;background:var(--paper);z-index:1}#tbl thead th:first-child{z-index:2}#tbl tbody tr:hover td:first-child{background:var(--wash)}
@@ -202,7 +207,7 @@ details.more ul{padding:4px 0 8px 18px;gap:6px}details.more>p{padding:4px 0 8px}
 .sc-name:focus{outline:none}
 @media (min-width:601px){.swipe{display:none}}
 @media (max-width:600px){input,select{font-size:16px}#tbl th:nth-child(3),#tbl td:nth-child(3){display:none}
-  .tablewrap{max-height:70vh}.wide{display:none}#v-prices .controls{display:grid;grid-template-columns:1fr 1fr}#v-prices .controls>label{display:none}#v-prices .controls>*{min-width:0}#q{grid-column:1/-1}#rolef{grid-column:1/-1}#v-prices .controls .linkbtn{justify-self:start}
+  .tablewrap{max-height:70vh}.wide{display:none}#v-prices .controls{display:grid;grid-template-columns:1fr 1fr}#v-prices .controls>label{display:none}#v-prices .controls>*{min-width:0}#q{grid-column:1/-1}#rolef{grid-column:1/-1}.narrow{display:inline}#sc .pct{grid-template-columns:1fr auto;gap:5px 10px;padding:6px 0}#sc .pct>span:first-child{grid-column:auto}#sc .pct small{display:inline;margin-left:7px}#sc .pct .n{order:1;color:var(--ink);font-weight:600}#sc .pct .t{order:2;grid-column:1/-1;height:8px}#v-prices .controls .linkbtn{justify-self:start}
   #tbl{font-size:14px}#tbl .cellsub{font-size:11px}#tbl td:first-child{max-width:29vw;white-space:normal}#tbl th,#tbl td{padding-left:5px;padding-right:5px}#tbl th:first-child,#tbl td:first-child{padding-left:0}#tbl thead th{letter-spacing:.02em}
   #cmp2 table{table-layout:fixed}#cmp2 th,#cmp2 td{white-space:normal;padding:9px 6px;overflow-wrap:anywhere}#cmp2 .pct>span:first-child{grid-column:auto}
   .defs{grid-template-columns:minmax(0,1fr);gap:2px}.defs dd{margin-bottom:8px}}
@@ -216,15 +221,17 @@ main{display:block}main:focus{outline:none}
 #v-player{gap:22px}h1:focus,h2:focus{outline:none}
 .skip{position:absolute;left:-9999px}.skip:focus{position:static;display:inline-block;width:fit-content;padding:10px 14px;font:600 14px var(--sans)}
 .linkbtn{border:0;background:none;color:var(--green);padding:0 4px 0 0;text-decoration:underline;text-underline-offset:3px;font:500 14px var(--sans)}
-.sc-act{display:flex;gap:4px 16px;flex-wrap:wrap}
+.sc-club{color:inherit;display:inline-block;padding:4px 0;text-underline-offset:3px}.sc-act{display:flex;gap:4px 16px;flex-wrap:wrap}
 .onward{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:14px}#eg[hidden],.onward[hidden]{display:none}
 .onward a{display:grid;align-content:start;gap:3px;border-top:2px solid var(--ink);padding:14px 0;text-decoration:none;color:var(--soft);font:14px/1.45 var(--sans)}
 .onward b{font:700 20px/1.2 var(--display);color:var(--ink)}.onward a:hover b{color:var(--green)}
 #gapfilter{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#gapfilter[hidden]{display:none}#gapfilter span{overflow-wrap:anywhere}
 #disagree .sim>span:last-child{text-align:right}@media (min-width:380px){#disagree .sim>span:last-child{flex:none}}
+@media (max-width:600px){#tbl td:first-child .cellsub{white-space:normal}}
+@media (max-width:380px){#tbl th,#tbl td{padding-left:3px;padding-right:3px}}
 @media (max-width:360px){nav.site a{padding:5px 0}.sc-nums .main .v{font-size:27px}}
 @media (max-width:760px){.sc-nums .word .v{font-size:25px}}
-@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}nav.site{flex-wrap:nowrap;gap:10px}nav.site .mark{font-size:17px;margin-right:4px}nav.site .by{font-size:13px;white-space:nowrap}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .main .v{min-height:36px}.sc-nums .main .l{min-height:37px;align-items:flex-start}.onward{grid-template-columns:1fr;gap:8px}.hero-search input{flex:1 1 100%}}
+@media (max-width:600px){.tablewrap{scroll-padding-left:33vw}.wrap{gap:18px;padding:0 20px 32px}nav.site{flex-wrap:nowrap;gap:10px}nav.site .mark{font-size:17px;margin-right:4px}nav.site .by{font-size:13px;white-space:nowrap}header{gap:8px;padding-top:4px}header .label{letter-spacing:0;text-transform:none}header .lede{font-size:16px}.secnav{font-size:clamp(13.5px,3.9vw,15px);gap:10px;justify-content:space-between}.view{gap:44px}#v-player{gap:16px}#v-player .card{border:0;padding:0;background:none}.sc-head{gap:6px 16px;margin-bottom:12px}.sc-nums>div{padding:8px 12px 8px}.sc-nums .main .v{min-height:36px}.sc-nums .main .l{min-height:37px;align-items:flex-start}.onward{grid-template-columns:1fr;gap:8px}.hero-search .combo{flex:1 1 100%}}
 </style>
 <script>
 (function(){
@@ -258,19 +265,19 @@ main{display:block}main:focus{outline:none}
 <main id="main" tabindex="-1">
 <div class="view" id="v-player">
 <header>
-  <div class="label">Stats to __STATS_DATE__ · Transfermarkt <span class="wide">values from </span><span id="snap"></span></div>
+  <div class="label">Stats to __STATS_DATE__ · Transfermarkt <span class="wide">values from </span><span class="snap"></span></div>
   <h1>What is a footballer worth?</h1>
   <p class="lede">Transfermarkt puts a value on footballers, but those values are opinions. This site gives <span class="nplayers"></span> players in Europe's big five leagues a second one, built from their stats, age, contract and past prices, and predicts where Transfermarkt will go next.</p>
   <a class="what" href="https://hughod.com/notes/transfer.html">What is this?</a>
 </header>
-<div class="hero-search"><label for="heroq" class="sr">Look up a player</label><input id="heroq" list="cmplist" type="search" placeholder="Look up a player, e.g. Saka" autocomplete="off"><span class="note" id="heromsg" role="status"></span></div>
-  <div class="onward"><a href="#prices" data-go="prices"><b>All <span class="nplayers"></span> prices</b>Filter by league, club or position.</a>
+<div class="hero-search"><label for="heroq" class="sr">Look up a player</label><span class="combo"><input id="heroq" type="search" placeholder="Look up a player, e.g. Saka"><ul id="herolist" role="listbox" aria-label="Players" hidden></ul></span><span class="note" id="heromsg" role="status"></span></div>
+  <div class="onward"><a href="#prices" data-go="prices"><b>All <span class="nplayers"></span> prices</b>Filter by club, position or age.</a>
     <a href="#gaps" data-go="gaps"><b>Biggest gaps</b><span id="teaser"></span></a></div>
 <section id="scout" aria-label="Scouting card">
   <h3 id="eg">For example</h3>
   <div class="card" id="sc"></div>
   <div class="controls" style="margin-top:18px" id="cmpbox"><label for="cmpq" class="muted">Compare with</label>
-    <input id="cmpq" list="cmplist" placeholder="Type a player's name" autocomplete="off"><datalist id="cmplist"></datalist>
+    <span class="combo"><input id="cmpq" placeholder="Type a player's name"><ul id="cmplist" role="listbox" aria-label="Players" hidden></ul></span>
     <button id="cmpclear" class="note" style="border:0;background:none;cursor:pointer;text-decoration:underline">clear</button><span class="note" id="cmpmsg" role="status"></span></div>
   <div id="cmp2"></div>
 </section>
@@ -278,7 +285,7 @@ main{display:block}main:focus{outline:none}
 <div class="view" id="v-prices" hidden>
 <section>
   <h1 tabindex="-1">Prices</h1>
-  <p class="muted">Green: the model is 25%+ above Transfermarkt. Red: 25%+ below.</p>
+  <p class="muted">Green: prediction 25%+ above Transfermarkt. Red: 25%+ below. Colours show gap size, not certainty.</p>
   <div class="controls">
     <label for="q" class="muted">Search</label><input id="q" type="search" aria-label="Search" placeholder="Player or club">
     <select id="lgf" aria-label="Filter by league"><option value="">All leagues</option></select>
@@ -288,17 +295,19 @@ main{display:block}main:focus{outline:none}
       <optgroup label="Midfield"><option value="g:MF">All midfielders</option><option value="r:AM">Attacking midfielders</option><option value="r:CM">Central midfielders</option><option value="r:DM">Defensive midfielders</option></optgroup>
       <optgroup label="Defence"><option value="g:DF">All defenders</option><option value="r:FB">Full-backs</option><option value="r:CB">Centre-backs</option></optgroup>
       <optgroup label="Goalkeepers"><option value="r:GK">Goalkeepers</option></optgroup></select>
+    <select id="agef" aria-label="Filter by age"><option value="">Any age</option><option value="u21">Under 21</option><option value="u23">Under 23</option><option value="u26">Under 26</option><option value="o30">30 and over</option></select>
+    <select id="maxf" aria-label="Filter by Transfermarkt price"><option value="">Any price</option><option value="5">Under €5m</option><option value="10">Under €10m</option><option value="20">Under €20m</option><option value="50">Under €50m</option></select>
     <span class="note" id="count" aria-live="polite"></span><button class="linkbtn" id="clearf" type="button" hidden>Clear filters</button><span class="note swipe">Swipe for more columns</span>
   </div>
   <details class="more"><summary>What the columns mean</summary>
     <dl class="defs">
-      <dt>Transfermarkt</dt><dd>His value as published. Most were set last summer, before this season began.</dd>
-      <dt>Model</dt><dd>Our forecast of Transfermarkt's next update (December–March), with the likely range below it.</dd>
-      <dt>Model vs TM</dt><dd>How far the model sits above or below Transfermarkt. Goalkeepers stay grey: we don't flag them.</dd>
+      <dt>Transfermarkt</dt><dd>His price as published on <span class="snap"></span> ("TM" on a phone). Many date from before this season began.</dd>
+      <dt>Prediction</dt><dd>My prediction of Transfermarkt's next update (December–March). The range below it should hold 8 times in 10.</dd>
+      <dt>Prediction vs TM</dt><dd>How far my prediction sits above or below Transfermarkt ("Gap" on a phone). Goalkeepers stay grey: we don't flag them.</dd>
       <dt>Stats view</dt><dd>A price from his performances, age, club level and past transfer fees, ignoring his past Transfermarkt values. Rough: typically <span data-v24="stats_median_ape">28.2</span>% off, worse for keepers. Check €100m+ values by hand.</dd>
       <dt>xG+xA/90</dt><dd>Goals and assists you'd expect per 90 minutes from the chances he gets and makes. No penalties, several seasons, in Premier League terms.</dd>
-      <dt>Role score</dt><dd>His average percentile on the stats that matter for his role. Stats that come easier in some leagues are adjusted to Premier League level. Centre-backs aren't scored on clearances or recoveries, because defenders on weaker teams get more of them. Winning the ball back is 10% of it for strikers, 15% for wingers and 20% for attacking midfielders. Pressing runs and tracking back aren't measured.</dd>
-      <dt>Likely fee</dt><dd>What a Premier League club would typically pay, based on 2,211 real transfers.</dd>
+      <dt>Role score</dt><dd>Uses up to five seasons. The card ranks only players with 15+ full matches. His average percentile on the stats that matter for his role. Stats that come easier in some leagues are adjusted to Premier League level. Centre-backs aren't scored on clearances or recoveries, because defenders on weaker teams get more of them. Winning the ball back is 10% of it for strikers, 15% for wingers and 20% for attacking midfielders. Pressing runs and tracking back aren't measured.</dd>
+      <dt>Likely fee</dt><dd>What a Premier League club would typically pay, based on <span id="feen"></span> real transfers. Half of similar deals fell inside the range.</dd>
       <dt>Prev. value</dt><dd>His Transfermarkt value before the current one.</dd>
     </dl></details>
   <a class="skip" href="#more-chart">Skip the table</a>
@@ -306,16 +315,16 @@ main{display:block}main:focus{outline:none}
   <p><button id="more" type="button" hidden>Show 150 more</button></p>
 </section>
 <section>
-  <h2 id="more-chart" tabindex="-1">Model forecast vs Transfermarkt today</h2>
+  <h2 id="more-chart" tabindex="-1">My prediction vs Transfermarkt today</h2>
   <p class="muted">Tap a dot for his scouting card.</p>
   <div class="card">
     <div class="legend" style="margin-bottom:8px">
-      <span><span class="sw" style="background:var(--under)"></span>Model 25%+ higher</span>
+      <span><span class="sw" style="background:var(--under)"></span>Prediction 25%+ higher</span>
       <span><span class="sw" style="background:var(--mid)"></span>Within 25%</span>
-      <span><span class="sw" style="background:var(--over)"></span>Model 25%+ lower</span>
+      <span><span class="sw" style="background:var(--over)"></span>Prediction 25%+ lower</span>
       <span><span class="sw" style="border:2px solid var(--ink)"></span>On the scouting card</span>
     </div>
-    <div class="chartbox" id="scatterbox" style="position:relative"><svg id="scatter" role="img" aria-label="Scatter of the model's forecast against today's Transfermarkt value for each player"></svg><div class="tip" id="tip"></div></div>
+    <div class="chartbox" id="scatterbox" style="position:relative"><svg id="scatter" role="img" aria-label="Scatter of my prediction against today's Transfermarkt value for each player"></svg><div class="tip" id="tip"></div></div>
     <p class="note" style="margin-top:6px">Estimates under €0.3m sit on the bottom line. Goalkeepers are always grey: we don't flag them.</p>
   </div>
 </section>
@@ -342,7 +351,7 @@ main{display:block}main:focus{outline:none}
   <div class="how-grid">
     <table>
       <thead><tr><td></td>
-        <th scope="col">Model estimate<small>Where will Transfermarkt go next?</small></th>
+        <th scope="col">Prediction<small>Where will Transfermarkt go next?</small></th>
         <th scope="col">Stats view<small>What if we ignored his price history?</small></th>
         <th scope="col">Likely fee<small>What would a Premier League club pay?</small></th></tr></thead>
       <tbody>
@@ -369,7 +378,7 @@ main{display:block}main:focus{outline:none}
   <h2>How accurate is it?</h2>
   <div class="tiles" id="tiles"></div>
   <details class="more"><summary>Accuracy by position and league</summary>
-    <p>These tables test our next model. It already supplies the stats view, but its main estimate isn't live: it differs from the Model prices on this page and is being tested first. It is also scored more strictly, so don't compare it with the tile above. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md#how-the-models-are-scored">How we test ↗</a></p>
+    <p>These tables test our next model. It already supplies the stats view, but its main estimate isn't live: it differs from the predictions on this page and is being tested first. It is also scored more strictly, so don't compare it with the tile above. <a href="https://github.com/HughFOD/soccer-transfer-value/blob/main/METHOD.md#how-the-models-are-scored">How we test ↗</a></p>
     <div class="tablewrap" style="max-height:none;margin-bottom:28px"><table id="bypos"><thead></thead><tbody></tbody></table></div>
     <div class="tablewrap" style="max-height:none"><table id="bylg"><thead></thead><tbody></tbody></table></div>
   </details>
@@ -378,13 +387,13 @@ main{display:block}main:focus{outline:none}
   <h2>What the model leans on</h2>
   <p class="muted">Share of each model's decisions.</p>
   <div class="two">
-    <div class="card"><h3 style="margin-bottom:12px">Model estimate</h3><div class="bars" id="imp_full"></div></div>
+    <div class="card"><h3 style="margin-bottom:12px">Prediction</h3><div class="bars" id="imp_full"></div></div>
     <div class="card"><h3 style="margin-bottom:12px">Stats view</h3><div class="bars" id="imp_stats"></div></div>
   </div>
 </section>
 </div>
 </main>
-<footer><span>© 2026 Hugh O'Donnell</span><span>Data: Transfermarkt (16 Nov 2026), FotMob and FBref (to __STATS_DATE__) · <a href="https://github.com/HughFOD/soccer-transfer-value">code on GitHub ↗</a></span></footer>
+<footer><span>© <span id="year">2026</span> Hugh O'Donnell</span><span>Data: Transfermarkt (<span class="snap"></span>), FotMob and FBref (to __STATS_DATE__) · <a href="https://github.com/HughFOD/soccer-transfer-value">code on GitHub ↗</a></span></footer>
 </div>
 
 <script>
@@ -402,14 +411,15 @@ const gapCls = p => p.pos_group === "GK" ? "fair" : cls(p.gap_pct);
 // stats view: its typical error is ~30% (keepers ~42%), so a pill is coloured only beyond that position's typical miss
 const SV_ERR = Object.fromEntries((M.by_pos || []).map(r => [r.group, r.stats ? r.stats.median_ape : 30]));
 const sCls = (p, g) => { if (p.pos_group === "GK" || p.sv_ok === 0) return "fair"; const e = SV_ERR[p.pos_group] || 30; return g >= e ? "under" : g <= -e * 0.77 ? "over" : "fair"; };
-$("#snap").textContent = (([y, m, d]) => `${+d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1]} ${y}`)(M.snapshot.split("-").map(Number));
+{ const d = (([y, m, d]) => `${+d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m - 1]} ${y}`)(M.snapshot.split("-").map(Number));
+  document.querySelectorAll(".snap").forEach(e => e.textContent = d); $("#feen").textContent = M.fee.n.toLocaleString("en-GB"); $("#year").textContent = new Date().getFullYear(); }
 
 // ---------- tiles
 const mm = M.metrics, HL = M.headline || {metrics: mm, naive_median_ape: M.naive_median_ape};
 $("#how_miss").textContent = HL.metrics.median_ape;
 $("#tiles").innerHTML = [
-  ["lead", HL.metrics.median_ape + "%", "Model estimate", `typical miss, scored less strictly than the stats view. Repeating his last value misses by ${HL.naive_median_ape}%`],
-  ["", HL.metrics.within_25pct + "%", "Within 25%", "share of model estimates that close to Transfermarkt"],
+  ["lead", HL.metrics.median_ape + "%", "Prediction", `typical miss, scored less strictly than the stats view. Repeating his last value misses by ${HL.naive_median_ape}%`],
+  ["", HL.metrics.within_25pct + "%", "Within 25%", "share of predictions that close to Transfermarkt"],
   ["", M.metrics_stats.median_ape + "%", "Stats view", `typical miss${SV_ERR.GK ? `. Goalkeepers: ${SV_ERR.GK.toFixed(1)}%` : ""}`],
   ["", M.metrics_stats.within_25pct + "%", "Within 25%", "share of stats-view prices that close to Transfermarkt"],
 ].map(([c, v, l, s]) => `<div class="tile ${c}"><div class="v">${v}</div><div class="l">${l}</div><div class="s">${s}</div></div>`).join("");
@@ -436,9 +446,9 @@ function drawScatter(){
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${tk(t)}</text>`;
   });
   s += `<line x1="${x(3e5)}" y1="${y(3e5)}" x2="${x(3e8)}" y2="${y(3e8)}" stroke="var(--ink-muted)" stroke-dasharray="4 4"/>`;
-  s += `<text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">Transfermarkt value (log scale)</text>`;
-  s += `<text x="${x(1.1e6)}" y="${y(6e7)}" style="font-weight:600;fill:var(--under)">Model higher</text><text x="${x(4e7)}" y="${y(1.4e6)}" style="font-weight:600;fill:var(--over)">Model lower</text>`;
-  s += `<text x="${m.l}" y="12" text-anchor="start">↑ Model estimate</text>`;
+  s += `<text x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">Transfermarkt ${W < 300 ? "" : "value "}(log scale)</text>`;
+  s += `<text x="${x(1.1e6)}" y="${y(6e7)}" style="font-weight:600;fill:var(--under)">Prediction higher</text><text x="${W - m.r}" y="${y(1.4e6)}" text-anchor="end" style="font-weight:600;fill:var(--over)">Prediction lower</text>`;
+  s += `<text x="${m.l}" y="12" text-anchor="start">↑ Prediction</text>`;
   const col = {under:"var(--under)", over:"var(--over)", fair:"var(--mid)"};
   const sorted = P.map((p, i) => [p, i]).sort((a, b) => Math.abs(a[0].gap_pct) - Math.abs(b[0].gap_pct));
   sorted.forEach(([p, i]) => {
@@ -459,7 +469,7 @@ const tip = $("#tip");
 $("#scatter").addEventListener("mousemove", e => {
   const c = e.target.closest("circle"); if (!c) { tip.style.display = "none"; return; }
   const p = P[+c.dataset.i], r = $("#scatterbox").getBoundingClientRect();
-  tip.innerHTML = `<b>${p.name}</b><br><span class="muted">${p.club}</span><br>Transfermarkt ${eur(p.market_value_eur)}<br>Model ${eur(p.pred_full)}${p.priceless ? "" : ` <span class="pill ${gapCls(p)}">${pct(p.gap_pct)}</span>`}`;
+  tip.innerHTML = `<b>${p.name}</b><br><span class="muted">${p.club}</span><br>Transfermarkt ${eur(p.market_value_eur)}<br>Prediction ${eur(p.pred_full)}${p.priceless ? "" : ` <span class="pill ${gapCls(p)}">${pct(p.gap_pct)}</span>`}`;
   tip.style.display = "block";
   let lx = e.clientX - r.left + 14; if (lx + 190 > r.width) lx -= 210;
   tip.style.left = lx + "px"; tip.style.top = (e.clientY - r.top - 10) + "px";
@@ -471,29 +481,29 @@ $("#scatter").addEventListener("mouseleave", () => tip.style.display = "none");
 P.forEach((p, i) => p.i = i);
 const SLUG = (() => {   // the most valuable of them keeps the plain name
   const sl = t => norm(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), top = {}; P.forEach(p => { const k = sl(p.name); if (!top[k] || p.market_value_eur > top[k].market_value_eur) top[k] = p; }); return P.map(p => top[sl(p.name)] === p ? sl(p.name) : sl(p.name + " " + p.club)); })();
-P.forEach(p => { p.ga_cur = (p.c_goals || 0) + (p.c_assists || 0); p.xgxa = p.u_npxg == null ? null : p.u_npxg + p.u_xa; });
+P.forEach(p => { p.ga_cur = p.c_goals == null && p.c_assists == null ? null : (p.c_goals || 0) + (p.c_assists || 0); p.xgxa = p.u_npxg == null ? null : p.u_npxg + p.u_xa; });
 const XGXA95 = (() => { const v = P.map(p => p.u_npxg == null ? null : p.u_npxg + p.u_xa).filter(v => v != null).sort((a, b) => a - b); return v[Math.floor(v.length * .95)] || 1; })();
 const COLS = [
-  ["name", "Player", "l", p => `<a href="#player/${SLUG[p.i]}"><b>${p.name}</b></a><span class="cellsub clubsub">${p.club}</span>`],
+  ["name", "Player", "l", p => `<a href="#player/${SLUG[p.i]}"><b>${p.name}</b></a><span class="cellsub clubsub">${p.club}, ${Math.floor(p.age)}</span>`],
   ["club", "Club", "l", p => p.club],
   ["age", "Age", "", p => p.age.toFixed(1)],
-  ["market_value_eur", "Transfermarkt", "", p => eur(p.market_value_eur)],
-  ["pred_full", "Model", "", p => eur(p.pred_full) + (p.range_lo ? `<span class="cellsub">${eur(p.range_lo)}–${eur(p.range_hi)}</span>` : "")],
-  ["gap_pct", "Model vs TM", "", p => p.priceless ? "–" : `<span class="pill ${gapCls(p)}">${pct(p.gap_pct)}</span>`],
+  ["market_value_eur", "Transfermarkt", "", p => eur(p.market_value_eur), "TM"],
+  ["pred_full", "Prediction", "", p => eur(p.pred_full) + (p.range_lo ? `<span class="cellsub">${eur(p.range_lo)}–${eur(p.range_hi)}</span>` : "")],
+  ["gap_pct", "Prediction vs TM", "", p => p.priceless ? "–" : `<span class="pill ${gapCls(p)}">${pct(p.gap_pct)}</span>`, "Gap"],
   ["pred_stats", "Stats view", "", p => eur(p.pred_stats)],
   ["xgxa", "xG+xA/90", "", p => p.xgxa == null ? "–" : `${p.xgxa.toFixed(2)}<span class="minibar" aria-hidden="true"><i style="width:${Math.min(100, 100 * p.xgxa / XGXA95)}%"></i></span>`],
-  ["role_score", "Role score", "", p => p.role_score == null ? "–" : Math.round(p.role_score * 100)],
+  ["role_score", "Role score", "", p => p.role_score == null ? "–" : Math.round(p.role_score * 100) + ((p.u_pooled_90s || 0) < 15 ? `<span class="cellsub">few games</span>` : "")],
   ["fee_mid", "Likely fee", "", p => eur(p.fee_mid) + (p.priceless ? "" : `<span class="cellsub">${eur(p.fee_lo)}–${eur(p.fee_hi)}</span>`)],
   ["league", "League", "l", p => LG_SHORT[p.league] || p.league],
   ["pos_group", "Pos", "l", p => ({FW:"FW", MF:"MF", DF:"DF", GK:"GK"})[p.pos_group]],
   ["prev_val", "Prev. value", "", p => eur(p.prev_nom == null ? null : p.prev_nom * 1e6)],
-  ["ga_cur", "G+A 26-27", "", p => (p.c_goals || 0) + (p.c_assists || 0)],
+  ["ga_cur", "G+A 26-27", "", p => p.ga_cur == null ? "–" : p.ga_cur],
   ["min_cur", "Mins 26-27", "", p => Math.round(p.min_cur).toLocaleString()],
   ["contract_years_left", "Contract", "", p => p.on_loan ? "loan" : p.contract_years_left == null ? "–" : p.contract_years_left.toFixed(1) + "y"],
   ["annual_wage_eur", "Wage/yr", "", p => eur(p.annual_wage_eur)],
 ];
 let sortKey = "market_value_eur", sortDir = -1;
-$("#tbl thead").innerHTML = "<tr>" + COLS.map(c => `<th class="${c[2]}" data-k="${c[0]}" tabindex="0" aria-sort="${c[0] === sortKey ? "descending" : "none"}">${c[1]}</th>`).join("") + "</tr>";
+$("#tbl thead").innerHTML = "<tr>" + COLS.map(c => `<th class="${c[2]}" data-k="${c[0]}"${c[0] === sortKey ? ` aria-sort="descending"` : ""}><button type="button" aria-label="${c[1]}">${c[4] ? `<span class="wide">${c[1]}</span><span class="narrow">${c[4]}</span>` : c[1]}</button></th>`).join("") + "</tr>";
 const LG_NAME = {GB1: "Premier League", ES1: "La Liga", L1: "Bundesliga", IT1: "Serie A", FR1: "Ligue 1"};
 const LG_SHORT = {GB1: "ENG", ES1: "ESP", L1: "GER", IT1: "ITA", FR1: "FRA"};
 const LGS = Object.keys(LG_NAME).filter(l => P.some(p => p.league === l));
@@ -503,13 +513,23 @@ function fillClubs(){ const lf = $("#lgf").value; const cs = [...new Set(P.filte
 fillClubs();
 document.querySelectorAll(".nplayers").forEach(e => e.textContent = P.length.toLocaleString());
 function norm(t){ return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[øœæłđðıßþ]/g, c => ({ø:"o", œ:"oe", æ:"ae", ł:"l", đ:"d", ð:"d", ı:"i", ß:"ss", þ:"th"})[c]); }
+// Search words. Each typed word must start a word of his name or club, in any order; accents don't matter.
+const NICK = [[/\bpsg\b/, "paris saint germain"], [/\bman city\b/, "manchester city"], [/\bman (u|utd|united)\b/, "manchester united"], [/\butd\b/, "united"], [/\bspurs\b/, "tottenham"], [/\bbarca\b/, "fc barcelona"], [/\bgladbach\b/, "monchengladbach"], [/\bcologne\b/, "koln"], [/\bjr\b/, "junior"]];
+const split = t => t.split(/[^a-z0-9]+/).filter(Boolean);
+const words = t => split(NICK.reduce((q, [a, b]) => q.replace(a, b), norm(t).replace(/[.]/g, " ")));
+P.forEach(p => { const n = norm(p.name), join = split(n.replace(/['’-]/g, "")); p.nw = [...new Set(split(n).concat(join, words(p.name)))]; p.cw = split(norm(p.club)); });
+const starts = (ws, w) => ws.some(x => x.startsWith(w));
+const wordsMatch = (p, qs) => qs.every(w => starts(p.nw, w) || (!/^[a-z]$/.test(w) && starts(p.cw, w)));   // one letter: his name only, so "bruno f" isn't every FC
 function passes(p){   // the table's filters, shared with the "disagree" lists
-  const q = norm($("#q").value.trim()), cf = $("#clubf").value, lf = $("#lgf").value, rf = $("#rolef").value;
-  return (!q || norm(p.name + " " + p.club).includes(q)) && (!cf || p.club === cf) && (!lf || p.league === lf)
-    && (!rf || (rf[0] === "g" ? p.pos_group === rf.slice(2) : p.role === rf.slice(2)));
+  const cf = $("#clubf").value, lf = $("#lgf").value, rf = $("#rolef").value, af = $("#agef").value, mx = +$("#maxf").value;
+  return wordsMatch(p, QW) && (!cf || p.club === cf) && (!lf || p.league === lf)
+    && (!rf || (rf[0] === "g" ? p.pos_group === rf.slice(2) : p.role === rf.slice(2)))
+    && (!af || (af[0] === "u" ? p.age < +af.slice(1) : p.age >= +af.slice(1))) && (!mx || p.market_value_eur < mx * 1e6);
 }
+let QW = [];   // the words in the Prices search box
 let SHOWN = 150, DIS_N = 5;   // rows shown in the table, and in each "disagree" list
 function renderTable(){
+  QW = words($("#q").value); if (!QW.length && $("#q").value.trim()) QW = ["?"];   // only symbols or another alphabet: nobody
   let rows = P.map((p, i) => [p, i]).filter(([p]) => passes(p));
   rows.sort((a, b) => { const x = a[0][sortKey], y = b[0][sortKey]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
   $("#tbl tbody").innerHTML = rows.slice(0, SHOWN).map(([p, i]) => `<tr data-i="${i}">` + COLS.map(c => `<td class="${c[2]}">${c[3](p)}</td>`).join("") + "</tr>").join("");
@@ -521,17 +541,16 @@ function renderTable(){
 }
 // the filters in words, for Big gaps, which follows them
 function filterText(){ const t = id => { const e = $(id); return e.value ? e.options[e.selectedIndex].text : ""; };
-  return [$("#q").value.trim() && `“${$("#q").value.trim()}”`, t("#lgf"), t("#clubf"), t("#rolef")].filter(Boolean).join(", "); }
-function clearFilters(){ $("#q").value = $("#lgf").value = $("#rolef").value = ""; fillClubs(); SHOWN = 150; renderTable(); }
+  return [$("#q").value.trim() && `“${$("#q").value.trim()}”`, t("#lgf"), t("#clubf"), t("#rolef"), t("#agef"), t("#maxf")].filter(Boolean).join(", "); }
+function clearFilters(){ $("#q").value = $("#lgf").value = $("#rolef").value = $("#agef").value = $("#maxf").value = ""; fillClubs(); SHOWN = 150; renderTable(); }
 $("#clearf").addEventListener("click", () => { clearFilters(); $("#q").focus(); });
 $("#gapfilter button").addEventListener("click", () => { clearFilters(); $("#v-gaps h1").focus({preventScroll: true}); });
 $("#tbl thead").addEventListener("click", e => { const th = e.target.closest("th"); if (!th) return; const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : (["name", "club"].includes(k) ? 1 : -1); sortKey = k; document.querySelectorAll("#tbl th").forEach(t => t.removeAttribute("aria-sort")); th.setAttribute("aria-sort", sortDir > 0 ? "ascending" : "descending"); renderTable(); });
-$("#tbl thead").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
 $("#more").addEventListener("click", () => { SHOWN += 150; renderTable(); });
-["#q", "#clubf", "#lgf", "#rolef"].forEach(id => $(id).addEventListener(id === "#q" ? "input" : "change", () => { SHOWN = 150; }, true));
+["#q", "#clubf", "#lgf", "#rolef", "#agef", "#maxf"].forEach(id => $(id).addEventListener(id === "#q" ? "input" : "change", () => { SHOWN = 150; }, true));
 $("#q").addEventListener("input", renderTable); $("#clubf").addEventListener("change", renderTable);
 $("#lgf").addEventListener("change", () => { fillClubs(); renderTable(); });
-$("#rolef").addEventListener("change", renderTable);
+["#rolef", "#agef", "#maxf"].forEach(id => $(id).addEventListener("change", renderTable));
 renderTable();
 
 const FULL = DATA.models.full, STATS = DATA.models.stats_only;
@@ -554,7 +573,7 @@ function pctRow(p, k){
   const j = PCOL[k], v = j == null ? null : p.pct[j]; if (v == null) return "";
   const m = MET[k] || [k], raw = m[1] ? p[m[1]] : null;
   const rv = m[3] === "def" ? "tackles, interceptions, recoveries" : raw == null ? "" : m[3] === "x100" ? (raw * 100).toFixed(1) : m[3] === "pts" ? (raw >= 0 ? "+" : "") + (raw * 100).toFixed(1) + " points" : m[3] === "%" ? Math.round(raw * 100) + "%" : m[3] === "" ? raw.toFixed(m[2]) : m[3] === "per90low" ? "dribbled past " + raw.toFixed(m[2]) + " times per 90" : raw.toFixed(m[2]) + " per 90";
-  const col = v >= .8 ? "var(--green)" : v <= .25 ? "var(--red)" : "var(--mid)";
+  const col = v >= .8 ? "var(--green)" : v <= .25 ? "var(--red)" : "var(--field)";
   return `<div class="pct"><span>${m[0]}<small>${rv}</small></span><span class="t"><i style="width:${Math.max(3, v * 100)}%;background:${col}"></i></span><span class="n">${Math.round(v * 100)}</span></div>`;
 }
 const ROLE_XGXA = (() => { const by = {}; P.forEach(p => { if (p.xgxa != null && (p.u_pooled_90s || 0) >= 10) (by[p.role] = by[p.role] || []).push(p.xgxa); });
@@ -580,64 +599,111 @@ function seriesSvg(p){
   if (avg) g += `<line x1="${pad}" x2="${W}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".55"/><text x="${pad - 4}" y="${Y(avg) + 4}" text-anchor="end" style="font:12px var(--sans);fill:var(--soft)">avg</text>`;
   return g + `</svg><div class="legend note" style="margin-top:4px"><span><span class="sw" style="background:var(--green)"></span>npxG per 90</span><span><span class="sw" style="background:var(--xa)"></span>xA per 90</span><span><span class="sw" style="border:1px dashed var(--green);background:none"></span>projected next season</span><span>··· average ${ROLE_NAME[p.role].replace(/s$/, "")}</span></div><p class="note">Past seasons are actual numbers. The projection is in Premier League terms, so it can look lower.${S.some(r => r[1] < 450) ? " Faded: under 5 games." : ""}</p>`;
 }
+// how his role score ranks among players in his role with at least 15 full matches of data
+const RANK = (() => { const by = {}, o = new Map(); P.forEach(p => { if (p.role_score != null && (p.u_pooled_90s || 0) >= 15) (by[p.role] = by[p.role] || []).push(p); });
+  for (const k in by) { const v = by[k].sort((a, b) => b.role_score - a.role_score); v.forEach(p => o.set(p, [1 + v.findIndex(q => q.role_score === p.role_score), v.length])); } return o; })();
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"), many = (n, w) => `${n.toLocaleString("en-GB")} ${w}${n === 1 ? "" : "s"}`;
+const STATS_DAY = Date.parse("__STATS_DATE__");   // contract years left are counted from here
+function seasonLine(p){   // a loanee's stored contract date is usually the end of the loan, so it is left out
+  const yr = p.on_loan || p.contract_years_left == null ? null : new Date(STATS_DAY + p.contract_years_left * 365.25 * 864e5).getFullYear(), mins = Math.round(p.min_cur || 0);
+  return [yr && `Contract to ${yr}.`, (mins ? many(mins, "league minute") + (p.role === "GK" || p.ga_cur == null ? "" : `, ${many(p.c_goals || 0, "goal")}, ${many(p.c_assists || 0, "assist")}`) : "No league minutes recorded") + " this season."].filter(Boolean).join(" "); }
+function moveLine(p){   // what the prediction says next to today's price; keepers are never flagged
+  if (p.priceless || p.pos_group === "GK" || !p.range_lo || p.gap_pct == null) return "";
+  const g = Math.round(p.gap_pct), v = p.market_value_eur, gap = g ? `Predicted ${Math.abs(g)}% ${g > 0 ? "higher" : "lower"}` : "No change predicted";
+  return gap + (v < p.range_lo && eur(v) !== eur(p.range_lo) ? ", and the whole likely range is higher: the model expects a rise." : v > p.range_hi && eur(v) !== eur(p.range_hi) ? ", and the whole likely range is lower: the model expects a fall." : g ? ", but today's price is inside the likely range: no clear move." : "."); }
+const rival = () => P[CMP].name + (P[CMP].name === P[CUR].name ? ` (${P[CMP].club})` : "");   // two Vitinhas
+function setTitle(){ document.title = (VIEW === "player" ? P[CUR].name + (CMP != null && CMP !== CUR ? " v " + rival() : "") + " | " : {prices: "Prices | ", gaps: "Big gaps | ", how: "How it works | "}[VIEW]) + "Soccer transfer value model"; }
 function showCard(i){
   const p = P[i]; if (!p || !DATA.deep) return;
   const keys = (DATA.deep.role_keys[p.role] || []);
+  const ofP = k => PCOL[k] == null ? null : p.pct[PCOL[k]], best = ks => ks.filter(k => ofP(k) != null).sort((a, b) => ofP(b) - ofP(a)), rated = best(keys), rank = RANK.get(p), line = moveLine(p);
   const extra = ["npxg", "xa", "chances", "dribbles", "passes", "tackles", "recoveries"].filter(k => !keys.includes(k) && p.role !== "GK").slice(0, 4);
   const gap = p.priceless || p.sv_lowconf || p.sv_big ? null : p.sv_gap != null ? p.sv_gap : p.pred_stats && p.market_value_eur ? 100 * (p.pred_stats / p.market_value_eur - 1) : null;
   const wasOpen = !!$("#sc details[open]");   // keep "More on his season" open while flicking between players
-  $("#sc").innerHTML = `<div class="sc-head"><div><h2 class="sc-name" tabindex="-1">${p.name}</h2><div class="sc-sub">${p.club} · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div></div>
-    <div class="sc-sub">Role score <b style="font-size:22px;color:var(--ink)">${p.role_score == null ? "–" : Math.round(p.role_score * 100)}</b> / 100 among ${ROLE_NAME[p.role]}${(p.u_pooled_90s || 0) < 15 ? ` <span class="pill fair" title="Under 15 full matches of data: percentiles can swing a lot">small sample</span>` : ""}<div class="sc-act"><button class="linkbtn" type="button" data-act="compare">Compare ↓</button><button class="linkbtn" type="button" data-act="share">Share</button></div></div></div>
+  $("#sc").innerHTML = `<div class="sc-head"><div><h2 class="sc-name" tabindex="-1">${p.name}</h2><div class="sc-sub"><a class="sc-club" href="#prices?${new URLSearchParams({club: p.club})}" data-club aria-label="${p.club}: all players">${p.club}</a> · ${LG_NAME[p.league] || ""} · ${p.position}${p.plays_as ? ` <span class="muted">(plays as ${ROLE_NAME[p.plays_as].replace(/s$/, "").toLowerCase()})</span>` : ""}${p.on_loan ? ` · <span class="muted">on loan</span>` : ""} · ${p.age.toFixed(1)} yrs</div><div class="sc-sub">${seasonLine(p)}</div></div>
+    <div class="sc-sub">${p.role_score == null ? "No role score" : `Role score <b style="font-size:22px;color:var(--ink)">${Math.round(p.role_score * 100)}</b> / 100${rank ? ` · ${nth(rank[0])} of ${rank[1]}` : " among"} ${ROLE_NAME[p.role]}`}${p.role_score != null && (p.u_pooled_90s || 0) < 15 ? ` <span class="pill fair" title="Under 15 full matches of data: percentiles can swing a lot">small sample</span>` : ""}<div class="sc-act"><button class="linkbtn" type="button" data-act="compare">Compare ↓</button>${(p.similar || []).length ? `<button class="linkbtn" type="button" data-act="similar">Similar ↓</button>` : ""}<button class="linkbtn" type="button" data-act="share">Share</button></div></div></div>
     <div class="sc-nums">${[
       ["main", eur(p.market_value_eur), "Transfermarkt price now", "Transfermarkt is a website that estimates what players are worth."],
       [p.priceless ? "main word" : "main", eur(p.pred_full), "My prediction of its next update", p.priceless ? "We don't put a number on him." : "The model estimate." + (p.range_lo ? ` Likely ${eur(p.range_lo)}–${eur(p.range_hi)}.` : "")],
       ["", eur(p.pred_stats), `Stats view ${gap == null ? "" : `<span class="pill ${sCls(p, gap)}" title="Gap to Transfermarkt after removing the stats view's usual lean at this value level">${pct(gap)}${p.sv_gap != null ? " adj." : ""}</span>`}`, p.priceless ? "His match numbers are below." : `Ignores his past Transfermarkt values. ${svNote(p)}.`],
       ["", eur(p.fee_mid), "Likely fee", p.priceless ? "No fee would be enough." : `What a Premier League club might pay: ${eur(p.fee_lo)}–${eur(p.fee_hi)}.${p.ask ? ` His club could ask up to ${eur(p.ask)}.` : ""}${p.pos_group === "GK" && p.age >= 26 ? " Keepers 26+ get no premium: they have sold below their value." : ""}`],
     ].map(([c, v, l, t]) => `<div class="${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join("")}</div>
-    ${p.priceless ? "" : `<p class="note" style="margin-bottom:24px;max-width:none">Typical model miss: ${HL.metrics.median_ape}%, scored less strictly than the stats view. Repeating the last value: ${HL.naive_median_ape}%. <a href="#how" data-go="how">How it works</a>${gap != null && p.sv_gap != null ? " · adj.: usual lean removed" : ""}</p>`}
-    <div class="sc-grid"><div><h3 style="margin-bottom:10px">What he's judged on as ${/^[aeiou]/.test(ROLE_NAME[p.role]) ? "an" : "a"} ${ROLE_NAME[p.role].replace(/s$/, "")}</h3><p class="note" style="margin-bottom:6px">Ranked against others in his role: 100 is best, 50 is the middle.</p>${keys.map(k => pctRow(p, k)).join("")}
-      ${extra.length ? `<h3 style="margin:18px 0 10px">Also</h3>` + extra.map(k => pctRow(p, k)).join("") : ""}
-      ${["CB", "FB", "DM"].includes(p.role) ? `<p class="note" style="margin-top:8px">Good positioning doesn't show up in these stats, so a defender who rarely needs to tackle can rank low.</p>` : ""}
+    ${p.priceless ? "" : `<p class="note" style="margin-bottom:24px;max-width:none">${line}${line ? " " : ""}<a href="#how" data-go="how">How it works</a>${gap != null && p.sv_gap != null ? " · adj.: usual lean removed" : ""}</p>`}
+    <div class="sc-grid"><div><h3 style="margin-bottom:10px">What he's judged on as ${/^[aeiou]/.test(ROLE_NAME[p.role]) ? "an" : "a"} ${ROLE_NAME[p.role].replace(/s$/, "")}</h3>${rated.length ? `<p class="note" style="margin-bottom:6px">Against other ${ROLE_NAME[p.role]} over several seasons: 100 is top, 50 the middle.</p>${rated.map(k => pctRow(p, k)).join("")}` : `<p class="muted">${(p.u_pooled_90s || 0) < 15 ? "Not enough matches to rate him yet." : "We have no rating for him."}</p>`}
+      ${best(extra).length ? `<h3 style="margin:18px 0 10px">Also</h3>` + best(extra).map(k => pctRow(p, k)).join("") : ""}
+      ${rated.length && ["CB", "FB", "DM"].includes(p.role) ? `<p class="note" style="margin-top:8px">Good positioning doesn't show up in these stats, so a defender who rarely needs to tackle can rank low.</p>` : ""}
       <details class="more"${wasOpen ? " open" : ""}><summary>More on his season</summary><p>${p.u_pooled_90s ? Math.round(p.u_pooled_90s) + " weighted matches of data" : ""}${p.team_xg_pm ? ` · team xG ${p.team_xg_pm.toFixed(2)} for, ${p.team_xga_pm.toFixed(2)} against per match` : ""}${p.involvement && p.role !== "GK" ? ` · ${Math.round(p.involvement * 100)}% of his team's xG per match comes from his own xG + xA` : ""}</p>
       <p>${[p.m_form5 ? `Last five league games: rated ${p.m_form5.toFixed(2)} on average` : "", p.m_start_share != null ? `started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games in the last 12 months` : "",
         p.eu_minutes > 0 ? `Europe (last two seasons): ${Math.round(p.eu_minutes)} minutes${p.eu_xgxa90 != null && p.role !== "GK" ? `, ${p.eu_xgxa90.toFixed(2)} xG + xA per 90` : ""}` : "no European club football in the last two seasons",
         p.wc_minutes > 0 ? `2026 World Cup: ${Math.round(p.wc_minutes)} minutes${p.role !== "GK" ? `, ${p.wc_ga} goals + assists` : ""}` : "", p.wiki_langs ? `Wikipedia articles in ${p.wiki_langs} languages` : ""].filter(Boolean).join(" · ")}.</p></details></div>
       <div>${p.role === "GK" ? `<h3 style="margin-bottom:10px">Standing</h3><div class="note" style="font-size:14px;line-height:1.7">${p.gk_no1_seasons != null ? `<b>${p.gk_no1_seasons}</b> season${p.gk_no1_seasons == 1 ? "" : "s"} as a No. 1 (2,000+ minutes in one of the five leagues, since 2022-23)<br>` : ""}${p.m_start_share != null ? `Started ${Math.round(Math.min(1, p.m_start_share) * 100)}% of his team's league games in the last 12 months<br>` : ""}${p.eu_minutes ? `${Math.round(p.eu_minutes).toLocaleString()} minutes in Europe (last two seasons)<br>` : ""}${p.wc_minutes ? `${Math.round(p.wc_minutes)} minutes at the 2026 World Cup<br>` : ""}${p.team_xga_pm ? `His team concedes ${p.team_xga_pm.toFixed(2)} xG per match` : ""}</div><p class="note">For keepers, standing tracks Transfermarkt value far better than a season of saves.</p>` : `<h3 style="margin-bottom:10px">xG + xA per 90, season by season</h3>${seriesSvg(p)}`}
-      <h3 style="margin:${p.role === "GK" ? 0 : 18}px 0 6px">Most similar ${ROLE_NAME[p.role]}</h3>${(p.similar || []).map(j => `<div class="sim" data-i="${j}" tabindex="0" role="button"><span><b>${P[j].name}</b> <span class="muted">${P[j].club}, ${P[j].age.toFixed(0)}</span></span><span>${eur(P[j].market_value_eur)}</span></div>`).join("")}
-      <p class="note">Closest in stats and age. Not used in the prices.</p></div></div>`;
+      ${(p.similar || []).length ? `<h3 style="margin:${p.role === "GK" ? 0 : 18}px 0 6px" id="similar">Most similar ${ROLE_NAME[p.role]}</h3>${(p.similar || []).map(j => `<div class="sim" data-i="${j}" tabindex="0" role="button"><span><b>${P[j].name}</b> <span class="muted">${P[j].club}, ${Math.floor(P[j].age)}</span></span><span>${eur(P[j].market_value_eur)}</span></div>`).join("")}
+      <p class="note">By stats, age and price. Not used in the prices.</p>` : ""}</div></div>`;
 }
 var CUR = 0;
 const _show = showCard;
 showCard = function(i){ CUR = i; _show(i); renderCompare(); drawScatter(); };   // redraw moves the ring to him
-$("#cmplist").innerHTML = P.map(p => `<option value="${p.name} (${p.club})">`).join("");
 let CMP = null;
-$("#cmpq").addEventListener("change", e => { const v = e.target.value; const j = findPlayer(v); CMP = j >= 0 ? j : null;
-  $("#cmpmsg").textContent = v && j < 0 ? "No player found" : j >= 0 && j === CUR ? "That's the player on the card" : ""; renderCompare(); syncUrl(); });
-function findPlayer(v){ const q = norm(v || ""); if (!q) return -1;
-  let j = P.findIndex(p => `${p.name} (${p.club})` === v || norm(p.name) === q); if (j >= 0) return j;
-  const byVal = (a, b) => b[0].market_value_eur - a[0].market_value_eur, toks = p => norm(p.name).split(/[\s\-']+/);
-  for (const test of [p => toks(p).includes(q), p => toks(p).some(t => t.startsWith(q)), p => norm(p.name).includes(q)]) {
-    const hits = P.map((p, i) => [p, i]).filter(([p]) => test(p)).sort(byVal); if (hits.length) return hits[0][1]; }
-  return -1; }
-const heroGo = () => { const v = $("#heroq").value, j = findPlayer(v); $("#heromsg").textContent = v && j < 0 ? "No player found" : ""; if (j >= 0) { $("#heroq").value = ""; $("#heroq").blur(); openPlayer(j); } };
-$("#heroq").addEventListener("change", heroGo);
-$("#heroq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); heroGo(); } });
-$("#cmpclear").addEventListener("click", () => { CMP = null; $("#cmpq").value = $("#cmpmsg").textContent = ""; renderCompare(); syncUrl(); });
+const setCmp = j => { CMP = j; $("#cmpmsg").textContent = j === CUR ? "That's the player on the card" : ""; $("#cmpq").value = j == null ? "" : `${P[j].name} (${P[j].club})`; renderCompare(); syncUrl(); setTitle(); };
+// one wrong letter (a missing, extra or swapped one counts) in words of 4+ letters, two in words over 7
+function near(a, b){ const max = a.length > 7 ? 2 : 1; if (a.length < 4 || Math.abs(a.length - b.length) > max) return false;
+  let p2 = [], p1 = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1); } p2 = p1; p1 = c; }
+  return p1[b.length] <= max; }
+function findPlayers(t){   // best first; sure: Enter may open the first one (the only match, or worth three times any namesake)
+  const qs = words(t); if (!qs.length) return {hits: [], sure: false, guess: false};
+  const whole = p => qs.every(w => p.nw.includes(w)), full = p => whole(p) && split(norm(p.name)).length === qs.length, rate = p => full(p) ? 0 : whole(p) ? 1 : qs.every(w => starts(p.nw, w)) ? 2 : 3;
+  let hits = P.filter(p => wordsMatch(p, qs)), guess = false;
+  if (!hits.length) { guess = true; hits = P.filter(p => qs.every(w => starts(p.nw, w) || starts(p.cw, w) || p.nw.some(x => near(w, x)))); }
+  const r = new Map(hits.map(p => [p, rate(p)])); hits.sort((a, b) => r.get(a) - r.get(b) || b.market_value_eur - a.market_value_eur);
+  const fulls = qs.length > 1 ? hits.filter(full) : [], w = fulls.length ? fulls : hits.filter(whole), only = hits.length === 1 && qs.every(x => hits[0].nw.includes(x) || hits[0].cw.includes(x));
+  return {hits, guess, sure: !guess && (only || w.length === 1 || (w.length > 1 && w[0] === hits[0] && w[0].market_value_eur >= 3 * Math.max(...w.slice(1).map(p => p.market_value_eur))))}; }
+function combo(input, list, msg, pick){   // a box that lists matching players as you type
+  const q = $(input), ul = $(list), say = t => $(msg).textContent = t, live = document.createElement("span"), hear = t => live.textContent = t; let at = -1, res = {hits: [], sure: false};
+  live.className = "sr"; live.setAttribute("role", "status"); q.after(live);
+  Object.entries({role: "combobox", "aria-expanded": "false", "aria-controls": ul.id, "aria-autocomplete": "list", autocomplete: "off", autocorrect: "off", spellcheck: "false"}).forEach(([k, v]) => q.setAttribute(k, v));
+  const opts = () => ul.querySelectorAll("[role=option]"), close = () => { ul.hidden = true; at = -1; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); };
+  const mark = k => { at = k; opts().forEach((o, n) => o.setAttribute("aria-selected", n === k)); k < 0 ? q.removeAttribute("aria-activedescendant") : q.setAttribute("aria-activedescendant", ul.id + k); };
+  const choose = i => { close(); say(""); pick(i); };
+  function draw(){
+    res = findPlayers(q.value); const top = res.hits.slice(0, 6); close(); hear(""); if (!q.value.trim()) return say("");
+    if (!top.length) { ul.innerHTML = ""; return say("No player found. Big five leagues only."); }
+    say(""); const n = res.hits.length; hear((res.guess ? "Did you mean: " : "") + (n > 6 ? `top 6 of ${n}` : n === 1 ? "1 player" : n + " players"));
+    ul.innerHTML = (res.guess ? `<li role="presentation">Did you mean</li>` : "") + top.map((p, k) => `<li role="option" id="${ul.id + k}" aria-selected="false" data-i="${p.i}"><span><b>${p.name}</b><small>${p.club}</small></span><span>${eur(p.market_value_eur)}</span></li>`).join("") + (n > 6 ? `<li role="presentation">Top 6 of ${n.toLocaleString("en-GB")}. Keep typing to narrow it.</li>` : "");
+    ul.hidden = false; q.setAttribute("aria-expanded", "true");
+    const vv = window.visualViewport, over = ul.getBoundingClientRect().bottom + 8 - (vv ? vv.offsetTop + vv.height : innerHeight), room = q.getBoundingClientRect().top - 60; if (over > 0 && room > 0) scrollBy(0, Math.min(over, room)); }
+  q.addEventListener("input", draw);
+  q.addEventListener("focus", () => { if (q.value && ul.hidden && !$(msg).textContent && input === "#heroq") draw(); });
+  q.addEventListener("blur", close);
+  ul.addEventListener("mousedown", e => e.preventDefault());   // keep the box focused until the click lands
+  ul.addEventListener("click", e => { const o = e.target.closest("[role=option]"); if (o) choose(+o.dataset.i); });
+  q.addEventListener("keydown", e => { const n = opts().length;
+    if (e.key === "Escape" && !ul.hidden) { e.preventDefault(); return close(); }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (ul.hidden) draw(); if (!ul.hidden) mark(e.key === "ArrowDown" ? (at + 1) % opts().length : (at <= 0 ? n : at) - 1); return; }
+    if (e.key !== "Enter") return; e.preventDefault(); if (ul.hidden) draw(); if (ul.hidden) return;
+    if (at >= 0) choose(+opts()[at].dataset.i); else if (res.sure) choose(res.hits[0].i); else { hear("Pick a player from the list."); if (!ul.querySelector(".pick")) ul.insertAdjacentHTML("afterbegin", `<li role="presentation" class="pick">Several players match. Pick one:</li>`); } }); }
+combo("#heroq", "#herolist", "#heromsg", i => { $("#heroq").value = ""; $("#heroq").blur(); openPlayer(i); });
+combo("#cmpq", "#cmplist", "#cmpmsg", i => { $("#cmpq").blur(); setCmp(i); if ($("#h2h")) $("#h2h").focus({preventScroll: true}); });
+$("#cmpq").addEventListener("focus", e => e.target.select());
+$("#cmpq").addEventListener("blur", e => { if (CMP != null && e.target.value.trim()) { e.target.value = `${P[CMP].name} (${P[CMP].club})`; $("#cmpmsg").textContent = ""; } });   // unfinished typing: put the name back
+$("#cmpq").addEventListener("change", e => { if (!e.target.value.trim()) setCmp(null); });
+$("#cmpclear").addEventListener("click", () => setCmp(null));
 function renderCompare(){
-  const el = $("#cmp2"); if (CMP == null || CMP === CUR) { el.innerHTML = ""; return; }
+  const el = $("#cmp2"), on = CMP != null && CMP !== CUR, cb = $("#sc [data-act=compare]"); $("#cmpclear").hidden = CMP == null; if (cb) cb.textContent = on ? `v ${rival()} ↓` : "Compare ↓";
+  if (!on) { el.innerHTML = ""; return; }
   const a = P[CUR], b = P[CMP];
   const val = (p, k) => { const j = PCOL[k]; return j == null || p.pct[j] == null ? null : p.pct[j]; };
   const ka = DATA.deep.role_keys[a.role] || [], kb = DATA.deep.role_keys[b.role] || [];
   const same = a.role === b.role;
   const keys = (same ? ka : ka.filter(k => kb.includes(k)).concat(["npxg", "xa", "chances", "dribbles", "tackles", "recoveries"].filter(k => !ka.includes(k) || !kb.includes(k))))
     .filter((k, i, arr) => arr.indexOf(k) === i && (val(a, k) != null || val(b, k) != null));
-  const bar = (v, win) => v == null ? '<span class="muted">–</span>' : `<span class="pct" style="grid-template-columns:1fr 2.4em;padding:0"><span class="t"><i style="width:${Math.max(3, v * 100)}%;background:${win ? "var(--green)" : "var(--mid)"}"></i></span><span class="n">${Math.round(v * 100)}</span></span>`;
+  const bar = (v, win) => v == null ? '<span class="muted">–</span>' : `<span class="pct" style="grid-template-columns:1fr 2.4em;padding:0"><span class="t"><i style="width:${Math.max(3, v * 100)}%;background:${win ? "var(--green)" : "var(--field)"}"></i></span><span class="n">${Math.round(v * 100)}</span></span>`;
   const row = (label, x, y, fmt, higher = true) => { const w = higher != null && x != null && y != null && x !== y ? ((x > y) === higher ? 0 : 1) : -1;
     return `<tr style="cursor:default"><td class="l">${label}</td><td${w === 0 ? ' style="font-weight:700"' : ""}>${fmt(x)}</td><td${w === 1 ? ' style="font-weight:700"' : ""}>${fmt(y)}</td></tr>`; };
   const m = v => v == null ? "–" : eur(v), n2 = v => v == null ? "–" : v.toFixed(2), r100 = v => v == null ? "–" : Math.round(v * 100);
-  el.innerHTML = `<div class="tablewrap" style="max-height:none;margin-top:12px"><table><thead><tr><th class="l">Head to head</th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>
-    ${row("Club", a.club, b.club, v => v, null)}${row("Age", a.age, b.age, v => v.toFixed(1), false)}
-    ${row("Transfermarkt", a.market_value_eur, b.market_value_eur, m)}${row("Model estimate", a.pred_full, b.pred_full, m)}${row("Stats view", a.pred_stats, b.pred_stats, m)}${row("Likely fee", a.fee_mid, b.fee_mid, m)}
+  el.innerHTML = `<div class="tablewrap" style="max-height:none;margin-top:12px"><table><thead><tr><th class="l" id="h2h" tabindex="-1">Head to head</th><th>${a.name}</th><th>${b.name}</th></tr></thead><tbody>
+    ${row("Club", a.club, b.club, v => v, null)}${row("Age", a.age, b.age, v => v.toFixed(1), null)}
+    ${row("Transfermarkt", a.market_value_eur, b.market_value_eur, m, null)}${row("Prediction", a.pred_full, b.pred_full, m, null)}${row("Stats view", a.pred_stats, b.pred_stats, m, null)}${row("Likely fee", a.fee_mid, b.fee_mid, m, null)}
     ${row("Role score", a.role_score, b.role_score, r100, same ? true : null)}${row("npxG + xA per 90", a.xgxa, b.xgxa, n2)}${row("Projected next season", a.proj_xgxa90, b.proj_xgxa90, n2)}
     ${keys.map(k => { const x = val(a, k), y = val(b, k); const w = same && x != null && y != null && x !== y ? (x > y ? 0 : 1) : -1;
       return `<tr style="cursor:default"><td class="l">${(MET[k] || [k])[0]} <span class="muted">percentile</span></td><td>${bar(x, w === 0)}</td><td>${bar(y, w === 1)}</td></tr>`; }).join("")}
@@ -647,7 +713,7 @@ function renderDisagree(){
   const pool = P.map((p, i) => [p, i]).filter(([p]) => p.pred_stats && !p.priceless && p.market_value_eur >= 3e6 && (p.sv_ok == null ? (p.u_pooled_90s || 0) >= 15 : p.sv_ok === 1) && p.pos_group !== "GK" && passes(p));
   const g = ([p]) => p.sv_gap != null ? 1 + p.sv_gap / 100 : p.pred_stats / p.market_value_eur;
   const up = pool.filter(x => g(x) >= 1.5).sort((x, y) => g(y) - g(x)).slice(0, 10), dn = pool.filter(x => g(x) <= 2 / 3).sort((x, y) => g(x) - g(y)).slice(0, 10);
-  const li = ([p, i]) => `<div class="sim" data-i="${i}" tabindex="0" role="button"><span><b>${p.name}</b> <span class="muted">${p.club}, ${p.age.toFixed(0)}</span></span><span>${eur(p.market_value_eur)} → ${eur(p.pred_stats)} <span class="pill ${cls(100 * (g([p]) - 1))}" title="Gap after removing the stats view's usual lean at this value level">${pct(100 * (g([p]) - 1))}${p.sv_gap != null ? " adj." : ""}</span></span></div>`;
+  const li = ([p, i]) => `<div class="sim" data-i="${i}" tabindex="0" role="button"><span><b>${p.name}</b> <span class="muted">${p.club}, ${Math.floor(p.age)}</span></span><span>${eur(p.market_value_eur)} → ${eur(p.pred_stats)} <span class="pill ${cls(100 * (g([p]) - 1))}" title="Gap after removing the stats view's usual lean at this value level">${pct(100 * (g([p]) - 1))}${p.sv_gap != null ? " adj." : ""}</span></span></div>`;
   const none = `<p class="muted">${$("#rolef").value === "r:GK" ? "Keepers aren't listed: the stats view is too unreliable for them." : "None with these filters."}</p>`;
   $("#dis_up").innerHTML = up.slice(0, DIS_N).map(li).join("") || none;
   $("#dis_dn").innerHTML = dn.slice(0, DIS_N).map(li).join("") || none;
@@ -661,7 +727,9 @@ renderDisagree();
 $("#sc").addEventListener("click", e => { const r = e.target.closest(".sim"); if (r) return openPlayer(+r.dataset.i);
   const b = e.target.closest("[data-act]"); if (!b) return;
   if (b.dataset.act === "back") { b.disabled = true; history.go(-history.state.d); }   // once: a double click must not leave the site
-  if (b.dataset.act === "compare") { $("#cmpbox").scrollIntoView({block: "center"}); $("#cmpq").focus({preventScroll: true}); }
+  if (b.dataset.act === "similar") { $("#similar").scrollIntoView(); $("#sc .sim").focus({preventScroll: true}); }
+  if (b.dataset.act === "compare" && $("#h2h")) { $("#cmpbox").scrollIntoView(); $("#h2h").focus({preventScroll: true}); }
+  else if (b.dataset.act === "compare") { $("#cmpbox").scrollIntoView({block: "center"}); $("#cmpq").focus({preventScroll: true}); }
   if (b.dataset.act === "share") share(b); });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".sim[data-i]")) { e.preventDefault(); e.target.click(); } });
 $("#tbl tbody").addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; const tr = e.target.closest("tr"); if (tr) { e.preventDefault(); openPlayer(+tr.dataset.i); } });
@@ -674,7 +742,7 @@ $("#scatter").addEventListener("click", e => { const c = e.target.closest("circl
 // Each entry in the browser's history keeps its scroll position (y), the table's (ty), and, for a player opened from a list, that list (from) and how many steps back it is (d).
 const VIEWS = ["player", "prices", "gaps", "how"], OLD = {scout: "player", cmpbox: "player", disagree: "gaps"};
 let VIEW = "player", saveTimer = 0;
-const listQuery = () => { const u = new URLSearchParams(); [["q", "#q"], ["lg", "#lgf"], ["club", "#clubf"], ["pos", "#rolef"]].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) u.set(k, v); });
+const listQuery = () => { const u = new URLSearchParams(); [["q", "#q"], ["lg", "#lgf"], ["club", "#clubf"], ["pos", "#rolef"], ["age", "#agef"], ["max", "#maxf"]].forEach(([k, id]) => { const v = $(id).value.trim(); if (v) u.set(k, v); });
   if (sortKey !== "market_value_eur" || sortDir !== -1) u.set("sort", (sortDir > 0 ? "" : "-") + sortKey); const t = u.toString(); return t ? "?" + t : ""; };
 const hashFor = v => v === "player" ? (CUR === START && (CMP == null || CMP === CUR) ? "#player" : "#player/" + SLUG[CUR]) + (CMP != null && CMP !== CUR ? "?vs=" + SLUG[CMP] : "") : v === "how" ? "#how" : "#" + v + listQuery();
 var READY = false;
@@ -690,7 +758,7 @@ function openPlayer(i){ const st = history.state || {}, list = VIEW === "prices"
 function applyList(u){   // filters and sort from an address; left alone when they already match, so the table keeps its place
   if ("?" + u.toString() === (listQuery() || "?")) return;
   const set = (id, v) => { $(id).value = v || ""; if ($(id).selectedIndex < 0) $(id).value = ""; };
-  $("#q").value = u.get("q") || ""; set("#lgf", u.get("lg")); fillClubs(); set("#clubf", u.get("club")); set("#rolef", u.get("pos"));
+  $("#q").value = u.get("q") || ""; set("#lgf", u.get("lg")); fillClubs(); set("#clubf", u.get("club")); set("#rolef", u.get("pos")); set("#agef", u.get("age")); set("#maxf", u.get("max"));
   const s = u.get("sort") || "-market_value_eur", k = s.replace(/^-/, ""); if (COLS.some(c => c[0] === k)) { sortKey = k; sortDir = s[0] === "-" ? -1 : 1; }
   document.querySelectorAll("#tbl th").forEach(t => t.dataset.k === sortKey ? t.setAttribute("aria-sort", sortDir > 0 ? "ascending" : "descending") : t.removeAttribute("aria-sort"));
   SHOWN = 150; const was = READY; READY = false; renderTable(); READY = was; }
@@ -707,7 +775,7 @@ function route(moved){   // show what the address says; moved: the visitor went 
     if (st.from) $("#sc .sc-act").insertAdjacentHTML("afterbegin", `<button class="linkbtn" type="button" data-act="back">← Back to ${st.from === "gaps" ? "big gaps" : "prices"}</button>`);
   } else if (VIEW !== "how") applyList(u);
   if (VIEW === "prices") { if (st.n > SHOWN) { SHOWN = st.n; renderTable(); } drawScatter(); if (st.ty != null) $("#tblbox").scrollTop = st.ty; }
-  document.title = (VIEW === "player" ? P[CUR].name + " | " : {prices: "Prices | ", gaps: "Big gaps | ", how: "How it works | "}[VIEW]) + "Soccer transfer value model";
+  setTitle();
   READY = true; syncLinks();
   if (moved) { const h = (st.open != null && $(VIEW === "prices" ? `#tbl tr[data-i="${st.open}"] a` : `#v-gaps .sim[data-i="${st.open}"]`)) || $(VIEW === "player" ? "#sc .sc-name" : `#v-${VIEW} h1`); if (h) h.focus({preventScroll: true}); }
   // back or reload: where they were. A named player: his card, past the intro. Anything else: the top
@@ -715,7 +783,7 @@ function route(moved){   // show what the address says; moved: the visitor went 
   scrollTo({top: st.y != null ? st.y : top, behavior: "instant"});
 }
 function share(b){ const url = location.href.split("#")[0] + hashFor("player").replace(/^#player$/, "#player/" + SLUG[CUR]), done = t => { b.textContent = t; setTimeout(() => b.textContent = "Share", 2000); };
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({title: P[CUR].name, url}).catch(() => {});
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({title: document.title.split(" | ")[0], url}).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => done("Link copied"), () => done("Copy the address bar")); else done("Copy the address bar"); }
 history.scrollRestoration = "manual";
 addEventListener("scroll", () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveScroll, 120); }, {passive: true});
@@ -723,6 +791,7 @@ $("#tblbox").addEventListener("scroll", () => { clearTimeout(saveTimer); saveTim
 addEventListener("popstate", () => route(true));
 document.addEventListener("click", e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
   if (e.target.closest("[data-home]")) { e.preventDefault(); if (location.hash === "#player") scrollTo({top: 0, behavior: "instant"}); else go("#player"); return; }
+  const c = e.target.closest("[data-club]"); if (c) { e.preventDefault(); go(c.getAttribute("href")); return; }   // his club's players
   const a = e.target.closest("#secnav a, [data-go]"); if (a) { e.preventDefault(); const v = a.dataset.v || a.dataset.go; if (v !== VIEW) go(hashFor(v)); else scrollTo({top: 0, behavior: "instant"}); return; }
   const k = e.target.closest(".skip"); if (k) { e.preventDefault(); $(k.getAttribute("href")).focus(); } });
 

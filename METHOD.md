@@ -53,7 +53,7 @@ A keeper's role score weights goals prevented per xG on target faced 25% (shrunk
 
 ## How the models are scored
 
-Two models feed the page. The Model column and the model estimate on the scouting cards come from **v23**. The stats view and the lists of players the numbers rate above or below Transfermarkt come from the newer **v24**.
+Two models feed the page. The Prediction column and the prediction on the scouting cards come from **v23**. The stats view and the lists of players the numbers rate above or below Transfermarkt come from the newer **v24**.
 
 v24 is scored strictly out of sample: the players' latest Transfermarkt values were grouped into update rounds, and each round was predicted by a model trained only on valuations dated before it (every past update since July 2019 in the five leagues, including players who have since left), with every input rebuilt as of that date. Its main estimate has a 10.7% median error and its stats view 27.9%. v23 scored 11.7% and 31.0%, but less strictly, so the two aren't directly comparable. "Typical miss" on the page is this median error; "average miss" is the mean, which a few big misses pull up.
 
@@ -74,7 +74,7 @@ An older, frozen experiment compared feature sets on 153 forwards, using a 50/50
 
 ## Reading the page
 
-- **Model vs TM** is (model estimate − Transfermarkt value) ÷ Transfermarkt value. Transfermarkt values are as published.
+- **Prediction vs TM** is (prediction − Transfermarkt value) ÷ Transfermarkt value. Transfermarkt values are as published.
 - **Chart:** both axes are logarithmic. Values below €0.3m are drawn on the axis.
 - **Percentiles** compare a player with everyone in his role across the five leagues, using up to five seasons of FotMob data, with recent seasons counting more. Attacking numbers are in Premier League terms and defensive counts are partly adjusted for possession (see "Underlying metrics").
 - **Winning the ball back in the role score:** for strikers, wingers and attacking midfielders, the plain average of their percentiles for tackles, interceptions and ball recoveries is 10%, 15% and 20% of the role score. Other outfield roles already had defensive stats among their own. The shares are a football judgement, not fitted. Seasons where FotMob gives no defensive stats are left out rather than read as zero. Possession won in the final third is not used (published for 2026-27 only), nor is share of duels won (for attackers, mostly dribbles and fouls won). It measures how often a player wins the ball, not pressing runs, tracking back or quality of defending. Rank correlation with Transfermarkt value (15+ full matches): strikers 0.49 to 0.48, wingers 0.62 to 0.60, attacking midfielders 0.58 to 0.60; adjusted for age, wingers fall from 0.70 to 0.66. The new formula lowers most top scores (the old top 20 by about 5 points for strikers, 6 for wingers and 7 for attacking midfielders), which says nothing about form. It only changes the page: the models still use the earlier score.
@@ -101,7 +101,7 @@ Before a new page can go live, `src/checks.py` looks for the kinds of mistake fo
 
 ## Likely ranges
 
-Each estimate has a range meant to contain the true Transfermarkt value 80% of the time. A second model learns how far off the estimate tends to be for players like him (young, few minutes, stale valuation, injured, little-known: wider), and a calibration step sets the scale on held-out players. Hover a Model figure or open a scouting card to see it.
+Each estimate has a range meant to contain the true Transfermarkt value 80% of the time. A second model learns how far off the estimate tends to be for players like him (young, few minutes, stale valuation, injured, little-known: wider), and a calibration step sets the scale on held-out players. The Prices table and the scouting cards show it.
 
 ## Tested and left out
 
