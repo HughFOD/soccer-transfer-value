@@ -249,6 +249,7 @@ if "u_pooled_90s" in f:
     players.loc[(f["u_pooled_90s"].fillna(0) < 5).to_numpy(), "pred_stats"] = None
 full_feats = list(dict.fromkeys(sum((m["features"] for m in models.values()), [])))   # union for the calculator
 # nominal (as-published) history for the calculator inputs
+from datetime import date as _date
 raw = {str(k): v["mvh"] for k, v in json.load(open(ROOT / "data/raw/transfermarkt_big5_extra_2026.json")).items()}
 for r in json.load(open(ROOT / "data/raw/transfermarkt_2026.json")):
     raw.setdefault(str(r["id"]), r["mvh"])
