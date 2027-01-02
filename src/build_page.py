@@ -25,6 +25,13 @@ def _r(x):
     if isinstance(x, list): return [_r(v) for v in x]
     if isinstance(x, dict): return {k: _r(v) for k, v in x.items()}
     return x
+# the page's words about Transfermarkt's dates follow the data: when its next update is due, and whether many values are old
+nx = ROOT / "data/interim/next_update.json"
+next_when = json.load(open(nx))["when"] if nx.exists() else "December–March"
+snap_y, snap_m = (int(x) for x in d["meta"]["snapshot"].split("-")[:2])
+season = f"{snap_y if snap_m >= 8 else snap_y - 1}-08-01"
+old = [str(p.get("mv_date") or "") < season for p in d["players"]]
+tm_old = " Many date from before this season began." if sum(old) > 0.25 * len(old) else ""
 for p in d["players"]:
     for k in UNUSED:
         p.pop(k, None)
@@ -51,7 +58,7 @@ hide_prices(d["players"])
 cols = list(dict.fromkeys(k for p in d["players"] for k in p))
 d["players"] = {"cols": cols, "rows": [[p.get(k) for k in cols] for p in d["players"]]}
 html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
-        .replace("__STATS_DATE__", stats_date).replace("__MATCHDAYS__", str(matchdays)))
+        .replace("__STATS_DATE__", stats_date).replace("__NEXT_UPDATE__", next_when).replace("__TM_OLD__", tm_old).replace("__MATCHDAYS__", str(matchdays)))
 (ROOT / "dashboard/scouting_report.html").write_text(html)
 mark = ROOT / "out/checks_passed"
 if mark.exists() and mark.read_text() == hashlib.sha256((ROOT / "out/site_data.json").read_bytes()).hexdigest():

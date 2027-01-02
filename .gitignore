@@ -5,6 +5,7 @@ out/*.png
 data/interim/players_infl_*.csv
 # scraped data stays local (Transfermarkt / FBref content)
 data/raw/
+data/raw_before_tm/
 data/interim/
 data/v24_cache/
 out/site_data*.json

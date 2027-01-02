@@ -36,6 +36,20 @@ python3 src/build_page.py           # -> dashboard/scouting_report.html (preview
   publishes xG/xA/passing stats.
 
 
+## Loading new Transfermarkt values
+
+Transfermarkt moves prices in rounds (mid to late March, June, late September to mid October, December), so this runs after
+each round, not weekly:
+
+1. Paste `scrape/tm_update.js` into the console of a transfermarkt.com tab; copy the download to `data/raw/tm_update.json`.
+2. `python3 src/merge_tm.py --need` prints the ids for step 2. In the same tab set `window.TM_IDS = <that line>`, paste the
+   script again, and copy `tm_update2.json` to `data/raw/`.
+3. `python3 src/merge_tm.py`, then `./refresh.sh`. `src/snapshot.py` moves every "today" to the day of the pull and
+   `src/winter.py` aims the forecast at each player's next update after it. Old files are kept in `data/raw_before_tm/`.
+
+When a new season starts, change `SEASON` in the script and the season keys listed elsewhere. A pull is refused if any squad is missing.
+
+
 ## Version history
 
 v17 (2026-11-21): Premier League only, 545 players. v19: all five leagues. v20–v21: deep FotMob match data and popularity. v22: goalkeeper features.

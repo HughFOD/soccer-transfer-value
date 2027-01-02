@@ -5,7 +5,7 @@ the trees don't extrapolate the latest round's regime past the training dates. N
 forecast panel showed out of time that a shift learned on one December hurts the other).
 Upside cap (panel condition): players worth <= EUR 1m with thin or no minutes (under 900 league minutes in the last
 365 days, or no linked match data) can rise at most +100%.
-Backtests: the same calendar month one and two years before AS_OF (train on updates before the month before it, score
+Backtests: the same calendar month one and two years before AS_OF, or the last month before it with 50 updates (train on updates before the month before it, score
 that month's round), all players and big-5 players, with and without the cap, against repeat-last.
 80% range: residual quantiles of the latest backtest by previous-value band x age band (in-round, so optimistic).
 Writes cache/forecast.csv, cache/forecast_report.json and out/estimates_<AS_OF>_v24shadow.csv
@@ -36,7 +36,11 @@ M0 = AS_OF.replace(day=1)
 rep = {'as_of': str(AS_OF.date()), 'backtests': []}
 bt = None
 for k in (2, 1):
-    ts = M0 - pd.DateOffset(years=k); te_end = ts + pd.DateOffset(months=1)
+    ts = M0 - pd.DateOffset(years=k)
+    # almost nothing is revalued in January, February and a few other months: go back to the last month that had a round
+    while ((E.t >= ts) & (E.t < ts + pd.DateOffset(months=1))).sum() < 50 and ts > M0 - pd.DateOffset(years=k, months=6):
+        ts -= pd.DateOffset(months=1)
+    te_end = ts + pd.DateOffset(months=1)
     tr = E[E.t < ts - pd.DateOffset(months=1)]; te = E[(E.t >= ts) & (E.t < te_end)].copy()
     if len(te) < 50:
         print('backtest', ts.date(), 'skipped: only', len(te), 'rows'); continue

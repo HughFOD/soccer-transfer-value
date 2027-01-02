@@ -14,13 +14,13 @@ from rapidfuzz import fuzz
 from unidecode import unidecode
 
 from fbref_ids import one_id
+from snapshot import SNAPSHOT as TODAY  # the day the Transfermarkt data was collected
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW, INTERIM = ROOT / "data/raw", ROOT / "data/interim"
 INTERIM.mkdir(parents=True, exist_ok=True)
-TODAY = date(2026, 11, 16)
-ONE_YEAR_AGO = date(2025, 11, 16)
-TWO_YEARS_AGO = date(2024, 11, 16)
+ONE_YEAR_AGO = (pd.Timestamp(TODAY) - pd.DateOffset(years=1)).date()
+TWO_YEARS_AGO = (pd.Timestamp(TODAY) - pd.DateOffset(years=2)).date()
 FORWARD_POSITIONS = {"Centre-Forward", "Left Winger", "Right Winger", "Second Striker"}
 
 

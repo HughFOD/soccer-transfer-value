@@ -27,10 +27,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from derive import derive_season  # noqa: E402
 from extras import injury_youth_features  # noqa: E402
+from snapshot import SNAPSHOT as TODAY  # noqa: E402  (same anchor as build_dataset.py)
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW, INTERIM = ROOT / "data/raw", ROOT / "data/interim"
-TODAY = date(2026, 11, 16)          # same anchor as build_dataset.py
 LEAGUE_FM = {"GB1": 47, "ES1": 87, "IT1": 55, "L1": 54, "FR1": 53}
 FM_LEAGUE_TM = {v: k for k, v in LEAGUE_FM.items()}
 CUR = "2026/2027"
