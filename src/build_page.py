@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from priceless import hide_prices
+from value_history import pack
 
 ROOT = Path(__file__).resolve().parents[1]
 d = json.load(open(ROOT / "out/site_data.json"))
@@ -15,6 +16,9 @@ for p in d["players"]:
     p.pop("fvec", None)
 for k in ("median_fvec", "features_union", "priors", "medians"):
     d["meta"].pop(k, None)
+
+# every Transfermarkt price, with clubs and fees, for the card's chart and the dates beside each price
+hist = pack([p["id"] for p in d["players"]], [p["market_value_eur"] for p in d["players"]], [p["club"] for p in d["players"]], d["meta"]["snapshot"])
 
 # Shrink the page: drop player fields the page never reads, and round numbers (whole euros, 3 decimals otherwise).
 UNUSED = ["actual_value_reported", "c_shots", "c_shots_on_target", "current_intl", "days_out_season", "def_contrib_p90", "english", "fm_rating", "foot", "ga_per90", "height_cm", "id", "injured_now", "international_caps", "intl_goals", "is_winger", "min_prev", "model_used", "months_since_prev", "mv_1y_ago", "mv_2y_ago", "mv_date", "mv_peak_1y_ago", "nat", "p_assists", "p_goals", "p_shots", "p_shots_on_target", "peak_before", "peak_nom", "prev_months_ago", "prev_season_league", "senior_intl", "sh_per90", "starts_cur", "starts_prev", "trend_xgxa90", "v12_nom", "val_12m_before", "xa_p90", "xg_p90", "years_at_club", "years_since_extension", "youth_caps"]
@@ -50,7 +54,8 @@ d = rnd(d)
 hide_prices(d["players"])
 cols = list(dict.fromkeys(k for p in d["players"] for k in p))
 d["players"] = {"cols": cols, "rows": [[p.get(k) for k in cols] for p in d["players"]]}
-html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")))
+html = (open(ROOT / "dashboard/template.html").read().replace("__DATA__", json.dumps(d, separators=(",", ":")).replace("</", "<\\/"))
+        .replace("__HIST__", json.dumps(hist, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/"))
         .replace("__STATS_DATE__", stats_date).replace("__MATCHDAYS__", str(matchdays)))
 (ROOT / "dashboard/scouting_report.html").write_text(html)
 mark = ROOT / "out/checks_passed"
