@@ -23,10 +23,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from extras import extra, injury_youth_features  # noqa: E402
 from fotmob import fotmob_features  # noqa: E402
+from snapshot import SNAPSHOT as TODAY  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW, INTERIM = ROOT / "data/raw", ROOT / "data/interim"
-TODAY = date(2026, 11, 16)
 INFLATION = 0.10
 POS_GROUP = {"Goalkeeper": "GK", "Centre-Back": "DF", "Left-Back": "DF", "Right-Back": "DF",
              "Defensive Midfield": "MF", "Central Midfield": "MF", "Attacking Midfield": "MF",

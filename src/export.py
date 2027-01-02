@@ -31,7 +31,9 @@ for k in ("lgbm", "ridge", "et", "blend"):
     oof[k] = oof[k].copy()
 FORECAST = os.environ.get("FORECAST") == "1" and T.PIT
 INFL = float(os.environ.get("INFLATION", "0.10"))                                     # same as build_dataset.py
-NEXT_UPDATE = pd.Timestamp(os.environ.get("NEXT_UPDATE", "2026-12-15"))               # mid-point of TM's winter round
+from snapshot import SNAPSHOT  # noqa: E402
+_nx = INTERIM / "next_update.json"                                                     # the usual day of the next update, from src/winter.py
+NEXT_UPDATE = pd.Timestamp(os.environ.get("NEXT_UPDATE") or (json.load(open(_nx))["date"] if _nx.exists() else "2026-12-15"))
 if FORECAST:
     # Accuracy, ranges and drivers come from the point-in-time model (features as of each valuation date). The
     # estimate shown for each player is that model's forecast from today's numbers, with his current value as
@@ -212,7 +214,7 @@ if FORECAST:
     # money. TM doesn't inflate its values: in past winters summer-valued players' median move was exactly 0, so the
     # restated figure made every estimate look ~4% low. The forecast is converted to money of TM's next update
     # (mid-December) the same way, so a "no change" forecast equals the published value.
-    _k = (1 + INFL) ** ((NEXT_UPDATE - pd.Timestamp("2026-11-16")).days / 365.25)
+    _k = (1 + INFL) ** ((NEXT_UPDATE - pd.Timestamp(SNAPSHOT)).days / 365.25)
     f["tm_restated"] = f["market_value_eur"]
     f["market_value_eur"] = f["actual_value_reported"].astype(float)
     for c in ("pred_full", "pred_stats", "range_lo", "range_hi"):
@@ -247,7 +249,6 @@ if "u_pooled_90s" in f:
     players.loc[(f["u_pooled_90s"].fillna(0) < 5).to_numpy(), "pred_stats"] = None
 full_feats = list(dict.fromkeys(sum((m["features"] for m in models.values()), [])))   # union for the calculator
 # nominal (as-published) history for the calculator inputs
-from datetime import date as _date
 raw = {str(k): v["mvh"] for k, v in json.load(open(ROOT / "data/raw/transfermarkt_big5_extra_2026.json")).items()}
 for r in json.load(open(ROOT / "data/raw/transfermarkt_2026.json")):
     raw.setdefault(str(r["id"]), r["mvh"])
@@ -259,7 +260,7 @@ def nominal(pid):
     if not before:
         return None, None, None, None
     pd_, pv = before[-1]
-    months = round((_date(2026, 11, 16) - pd_).days / 30.44, 1)
+    months = round((SNAPSHOT - pd_).days / 30.44, 1)
     anchor = _date(cur_d.year - 1, cur_d.month, min(cur_d.day, 28))
     old = [v for d, v in before if d <= anchor]
     return pv / 1e6, months, (old[-1] / 1e6 if old else None), max(v for _, v in before) / 1e6
@@ -268,10 +269,11 @@ players["prev_nom"], players["prev_months_ago"], players["v12_nom"], players["pe
 # v18: likely transfer fee = current TM value (today's money) x learned fee/value ratio
 # (ratios were learned against the TM value at the time of each move, so the published value is the like-for-like base) (src/fee.py, 610 real transfers)
 import pickle
+FEE_YEAR = round(SNAPSHOT.year + SNAPSHOT.timetuple().tm_yday / 366, 1)
 FEE = pickle.load(open(ROOT / "data/interim/fee_model.pkl", "rb"))
 def fee_ratio(val, age, tenure, seller_pl):
     x = np.c_[np.log(np.minimum(val, FEE["cap"])), age, (age - 25) ** 2, np.clip(tenure, 0, 8),
-              np.ones(len(val)), seller_pl, np.full(len(val), 2026.9)]   # PL buyer, seller's league, today
+              np.ones(len(val)), seller_pl, np.full(len(val), FEE_YEAR)]   # PL buyer, seller's league, today
     return (x - FEE["mu"]) / FEE["sd"] @ FEE["coef"] + FEE["b"]
 _ten = f["years_at_club"].fillna(2.5).to_numpy(copy=True)
 _seller_pl = (f.league == "GB1").astype(float).to_numpy(copy=True)
@@ -302,7 +304,7 @@ if "flat30" in FEE:   # v23: stars (€30m+) get the flat Premier League-buyer m
 _ti = json.load(open(ROOT / "data/raw/tm_big5_raw.json"))["P"]
 _loan = {k for k, r in _ti.items() if isinstance(r.get("info"), dict) and "On loan from:" in r["info"]}
 _trf = json.load(open(ROOT / "data/raw/transfermarkt_transfers_2026.json"))
-_loan |= {k for k, rows in _trf.items() if any(len(r) > 3 and r[3] == "End of loan" and str(r[0]) > "2026-12-21" for r in rows)}
+_loan |= {k for k, rows in _trf.items() if any(len(r) > 3 and r[3] == "End of loan" and str(r[0]) > max(SNAPSHOT.isoformat(), "2026-12-21") for r in rows)}
 _onloan = f["id"].astype(str).isin(_loan).to_numpy()     # a loan's end is not his contract's end
 # buy-back clauses (TM "Contract option", plus ones TM misses, e.g. Real Madrid's on Nico Paz): no asking price
 BUYBACK_EXTRA = {"Nico Paz"}
@@ -428,7 +430,7 @@ site = {
     "deep": DEEP_META,
     "range_report": RANGE_REPORT,
     "forecast_drift": DRIFT if FORECAST else None,
-    "meta": {"snapshot": "2026-11-16", "n_players": int(len(f)), "n_training": int(len(df)), "by_pos": by_pos,
+    "meta": {"snapshot": SNAPSHOT.isoformat(), "n_players": int(len(f)), "n_training": int(len(df)), "by_pos": by_pos,
              "features_union": full_feats, "logged": "2026-11-20", "youth_age": YOUTH_AGE,
              # walk-forward test (src/aug_eval.py): trained only on earlier summers, predicting a later summer
              "walk_forward": [
@@ -446,7 +448,7 @@ site = {
                            for lg in ["GB1", "ES1", "L1", "IT1", "FR1"] if (df.league == lg).any()], "priors": priors, "medians": med,
              "max_minutes_cur": float(T.df.min_cur.max()), "median_fvec": med_vec,
              "fee": {"mu": FEE["mu"].tolist(), "sd": FEE["sd"].tolist(), "coef": FEE["coef"].tolist(), "b": float(FEE["b"]),
-                     "cap": FEE["cap"], "bands": FEE["bands"], "n": FEE["n"], "year": 2026.9}},
+                     "cap": FEE["cap"], "bands": FEE["bands"], "n": FEE["n"], "year": FEE_YEAR}},
     "comparison": comp.to_dict("records"),
     "players": players.to_dict("records"),
     "clubs": club.round(4).to_dict("records"),
